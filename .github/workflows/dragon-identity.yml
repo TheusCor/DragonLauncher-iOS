@@ -1,0 +1,143 @@
+name: Dragon Launcher - v0.1 Alpha
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Install build dependencies
+        run: |
+          brew install ldid make
+          command -v cmake || brew install cmake
+          java -version
+          cmake --version
+          gmake --version
+
+      - name: Apply isolated Dragon Launcher identity
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          original_id = "org.angelauramc.amethyst"
+          dragon_id = "org.theuscor.dragonlauncher"
+
+          def load(path):
+              return plistlib.loads(Path(path).read_bytes())
+
+          def save(path, data):
+              Path(path).write_bytes(plistlib.dumps(data, sort_keys=False))
+
+          path = "Natives/Info.plist"
+          info = load(path)
+          assert info["CFBundleIdentifier"] == original_id
+          info["CFBundleIdentifier"] = dragon_id
+          info["CFBundleDisplayName"] = "Dragon Launcher"
+          info["CFBundleName"] = "DragonLauncher"
+          info["CFBundleShortVersionString"] = "0.1"
+          info["CFBundleVersion"] = "1"
+          for item in info.get("CFBundleURLTypes", []):
+              if item.get("CFBundleURLName") == original_id + ".urlscheme":
+                  item["CFBundleURLName"] = dragon_id + ".urlscheme"
+              item["CFBundleURLSchemes"] = [
+                  "dragonlauncher" if scheme == "amethyst" else scheme
+                  for scheme in item.get("CFBundleURLSchemes", [])
+              ]
+          for key in ("NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription"):
+              if key in info:
+                  info[key] = info[key].replace("Angel Aura Amethyst", "Dragon Launcher")
+          save(path, info)
+
+          path = "entitlements.sideload.xml"
+          ent = load(path)
+          for key in ("application-identifier", "com.apple.private.security.container-required"):
+              assert ent[key] == original_id
+              ent[key] = dragon_id
+          save(path, ent)
+
+          def replace_exact(path, old, new):
+              p = Path(path)
+              data = p.read_text()
+              assert data.count(old) == 1, path
+              p.write_text(data.replace(old, new))
+
+          # Keep the native executable name, runtime paths and Java ABI unchanged.
+          # Separate the non-sandboxed fallback storage and keychain service too.
+          replace_exact("Natives/main.m", '@"/AngelAuraAmethyst"', '@"/DragonLauncher"')
+          replace_exact("Natives/authenticator/MicrosoftAuthenticator.m", '@"AccountToken"', '@"DragonLauncherAccountToken"')
+          PY
+          plutil -lint Natives/Info.plist entitlements.sideload.xml
+
+      - name: Build iOS IPA
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+        run: |
+          gmake -j2 package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin" SLIMMED=1
+
+      - name: Verify IPA identities and prepare downloads
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import plistlib, shutil, zipfile
+          out = Path("artifacts")
+          variants = {
+              "org.angelauramc.amethyst-1.0-ios.ipa": "DragonLauncher-v0.1-alpha-full.ipa",
+              "org.angelauramc.amethyst.slimmed-1.0-ios.ipa": "DragonLauncher-v0.1-alpha-slim.ipa",
+          }
+          dist = out / "dragon"
+          dist.mkdir(exist_ok=True)
+          for source, target in variants.items():
+              ipa = out / source
+              assert ipa.is_file(), str(ipa)
+              with zipfile.ZipFile(ipa) as z:
+                  prefix = "Payload/AngelAuraAmethyst.app/"
+                  info = plistlib.loads(z.read(prefix + "Info.plist"))
+                  assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
+                  assert info["CFBundleDisplayName"] == "Dragon Launcher"
+                  assert prefix + info["CFBundleExecutable"] in z.namelist()
+                  if "full" in target:
+                      for java in ("8", "17"):
+                          assert prefix + "java_runtimes/java-" + java + "-openjdk/release" in z.namelist()
+              shutil.copy2(ipa, dist / target)
+              print("Verified:", target)
+          PY
+
+      - name: Upload Dragon Launcher full IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DragonLauncher-v0.1-alpha-full
+          path: artifacts/dragon/DragonLauncher-v0.1-alpha-full.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Dragon Launcher slim IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DragonLauncher-v0.1-alpha-slim
+          path: artifacts/dragon/DragonLauncher-v0.1-alpha-slim.ipa
+          if-no-files-found: error
+          retention-days: 7
