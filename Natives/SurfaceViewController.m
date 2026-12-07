@@ -131,8 +131,8 @@ static GameSurfaceView* pojavWindow;
     [self sendMask:DragonMovementMask(dx,dy,travel,self.deadzone)];
     // Move the base with the thumb when it crosses the travel limit.
     if (distance > travel) {
-        self.origin.x = point.x - dx * travel / distance;
-        self.origin.y = point.y - dy * travel / distance;
+        self.origin = CGPointMake(point.x - dx * travel / distance,
+                                  point.y - dy * travel / distance);
         dx = point.x - self.origin.x;
         dy = point.y - self.origin.y;
         distance = travel;
