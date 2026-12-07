@@ -261,3 +261,9 @@
 "preference.title.done.erase_demo_data" = "Dados da demonstração apagados.";
 "preference.title.confirm.reset_settings" = "As preferências personalizadas, incluindo resolução, controles e argumentos Java, serão restauradas.";
 "dragon.not_configured" = "Não configurado";
+"dragon.greeting" = "Pronto para jogar?";
+"dragon.desc_general" = "Aparência e comportamento";
+"dragon.desc_video" = "Renderização, resolução e áudio";
+"dragon.desc_controls" = "Toque, gamepad e sensibilidade";
+"dragon.desc_java" = "Versões, memória e argumentos";
+"dragon.desc_advanced" = "Depuração e opções extras";

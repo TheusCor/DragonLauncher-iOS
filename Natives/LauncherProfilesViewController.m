@@ -6,6 +6,7 @@
 #import "LauncherPrefContCfgViewController.h"
 #import "LauncherProfileEditorViewController.h"
 #import "LauncherProfilesViewController.h"
+#import "DragonGlassStyle.h"
 //#import "NSFileManager+NRFileManager.h"
 #import "PLProfiles.h"
 #pragma clang diagnostic push
@@ -43,6 +44,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
 - (id)init {
     self = [super init];
     self.title = localize(@"Profiles", nil);
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     return self;
 }
 
@@ -92,7 +94,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
 
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
-    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    DragonStyleTable(self.tableView, @"DragonProfileBackdrop");
     if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 12;
 }
 
@@ -269,7 +271,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
         [self setupProfileCell:cell atRow:indexPath.row];
     }
 
-    cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
+    cell.backgroundColor = DragonGlassCard();
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
@@ -278,7 +280,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     if (indexPath.section == kProfiles) {
         BOOL selected = [PLProfiles.current.selectedProfileName isEqualToString:PLProfiles.current.profiles.allValues[indexPath.row][@"name"]];
         if (selected) {
-            cell.backgroundColor = [UIColor colorWithRed:0.22 green:0.10 blue:0.11 alpha:1];
+            cell.backgroundColor = DragonGlassSelected();
             cell.accessoryType = UITableViewCellAccessoryCheckmark;
             cell.accessibilityTraits |= UIAccessibilityTraitSelected;
         } else {
@@ -352,7 +354,7 @@ static UIColor *DragonRed(void) {
     return [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
 }
 static UIColor *DragonPanel(void) {
-    return [UIColor colorWithWhite:34/255.0 alpha:1];
+    return DragonGlassCard();
 }
 
 @interface DragonHomeViewController ()
@@ -369,7 +371,10 @@ static UIColor *DragonPanel(void) {
 @implementation DragonHomeViewController
 
 - (instancetype)init {
-    if ((self = [super init])) self.title = localize(@"dragon.home", nil);
+    if ((self = [super init])) {
+        self.title = localize(@"dragon.home", nil);
+        self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+    }
     return self;
 }
 
@@ -396,21 +401,27 @@ static UIColor *DragonPanel(void) {
     return stack;
 }
 
-- (UIStackView *)panel:(NSArray<UIView *> *)views {
+- (UIView *)panel:(NSArray<UIView *> *)views {
     UIStackView *stack = [self column:views spacing:7];
     stack.layoutMargins = UIEdgeInsetsMake(12, 12, 12, 12);
     stack.layoutMarginsRelativeArrangement = YES;
-    stack.backgroundColor = DragonPanel();
-    stack.layer.cornerRadius = 16;
-    stack.layer.borderWidth = 0.5;
-    stack.layer.borderColor = [UIColor colorWithWhite:0.24 alpha:1].CGColor;
-    return stack;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *panel = DragonMaterialPanel();
+    [panel.contentView addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.leadingAnchor constraintEqualToAnchor:panel.contentView.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:panel.contentView.trailingAnchor],
+        [stack.topAnchor constraintEqualToAnchor:panel.contentView.topAnchor],
+        [stack.bottomAnchor constraintEqualToAnchor:panel.contentView.bottomAnchor]
+    ]];
+    return panel;
 }
 
 - (UIButton *)action:(NSString *)title icon:(NSString *)icon selector:(SEL)selector {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     if (@available(iOS 15.0, *)) {
-        UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
+        UIButtonConfiguration *config = [UIButtonConfiguration tintedButtonConfiguration];
+        if (@available(iOS 26.0, tvOS 26.0, *)) config = [UIButtonConfiguration glassButtonConfiguration];
         config.title = title;
         config.image = [UIImage systemImageNamed:icon];
         config.imagePlacement = NSDirectionalRectEdgeLeading;
@@ -423,6 +434,10 @@ static UIColor *DragonPanel(void) {
             return attrs;
         };
         config.baseForegroundColor = DragonGold();
+        if ([icon isEqualToString:@"square.stack"]) config.baseBackgroundColor = [UIColor colorWithRed:0.48 green:0.12 blue:0.16 alpha:1];
+        else if ([icon isEqualToString:@"shippingbox"]) config.baseBackgroundColor = [UIColor colorWithRed:0.30 green:0.18 blue:0.43 alpha:1];
+        else if ([icon isEqualToString:@"gauge"]) config.baseBackgroundColor = [UIColor colorWithRed:0.50 green:0.28 blue:0.10 alpha:1];
+        else config.baseBackgroundColor = [UIColor colorWithWhite:0.25 alpha:1];
         button.configuration = config;
     } else {
         [button setTitle:title forState:UIControlStateNormal];
@@ -433,7 +448,8 @@ static UIColor *DragonPanel(void) {
     button.titleLabel.numberOfLines = 2;
     button.titleLabel.textAlignment = NSTextAlignmentCenter;
     button.accessibilityLabel = title;
-    button.backgroundColor = DragonPanel();
+    if (@available(iOS 15.0, *)) button.backgroundColor = UIColor.clearColor;
+    else button.backgroundColor = DragonPanel();
     button.layer.cornerRadius = 14;
     [button addTarget:self action:selector forControlEvents:UIControlEventPrimaryActionTriggered];
     [button.heightAnchor constraintGreaterThanOrEqualToConstant:48].active = YES;
@@ -450,7 +466,10 @@ static UIColor *DragonPanel(void) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    self.view.backgroundColor = [UIColor colorWithRed:0.065 green:0.035 blue:0.04 alpha:1];
+    UIImageView *backdrop = DragonBackdrop(@"DragonBackdrop");
+    backdrop.frame = self.view.bounds;
+    [self.view addSubview:backdrop];
 
     UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     logo.contentMode = UIViewContentModeScaleAspectFit;
@@ -464,12 +483,14 @@ static UIColor *DragonPanel(void) {
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
 
+    UILabel *greeting = [self label:localize(@"dragon.greeting", nil) style:UIFontTextStyleTitle2 color:DragonGold()];
     self.profileName = [self label:@"" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
     self.profileButton = [UIButton buttonWithType:UIButtonTypeSystem];
     if (@available(iOS 15.0, *)) {
         UIButtonConfiguration *selectConfig = [UIButtonConfiguration tintedButtonConfiguration];
+        if (@available(iOS 26.0, tvOS 26.0, *)) selectConfig = [UIButtonConfiguration glassButtonConfiguration];
         selectConfig.title = localize(@"dragon.change_profile", nil);
         selectConfig.image = [UIImage systemImageNamed:@"chevron.down"];
         selectConfig.imagePadding = 8;
@@ -484,6 +505,7 @@ static UIColor *DragonPanel(void) {
     self.playButton = [UIButton buttonWithType:UIButtonTypeSystem];
     if (@available(iOS 15.0, *)) {
         UIButtonConfiguration *playConfig = [UIButtonConfiguration filledButtonConfiguration];
+        if (@available(iOS 26.0, tvOS 26.0, *)) playConfig = [UIButtonConfiguration prominentGlassButtonConfiguration];
         playConfig.title = localize(@"Play", nil);
         playConfig.image = [UIImage systemImageNamed:@"play.fill"];
         playConfig.imagePadding = 9;
@@ -505,8 +527,8 @@ static UIColor *DragonPanel(void) {
     banner.clipsToBounds = YES;
     banner.layer.cornerRadius = 15;
     banner.accessibilityElementsHidden = YES;
-    [banner.heightAnchor constraintEqualToConstant:94].active = YES;
-    UIStackView *hero = [self panel:@[
+    [banner.heightAnchor constraintEqualToConstant:116].active = YES;
+    UIView *hero = [self panel:@[
         banner,
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
         self.profileName, self.profileVersion, self.installStatus, self.playButton, self.profileButton
@@ -520,14 +542,14 @@ static UIColor *DragonPanel(void) {
     self.ramLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
     self.javaLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
     self.jitLabel = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
-    UIStackView *stats = [self panel:@[
+    UIView *stats = [self panel:@[
         [self label:localize(@"dragon.game_config", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
         [self pair:self.ramLabel second:self.javaLabel],
         [self label:localize(@"dragon.fps_target", nil) style:UIFontTextStyleSubheadline color:UIColor.labelColor],
         self.jitLabel
     ]];
 
-    UIStackView *body = [self column:@[header, hero, quick, stats] spacing:11];
+    UIStackView *body = [self column:@[header, greeting, hero, quick, stats] spacing:11];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -646,13 +668,16 @@ static UIColor *DragonPanel(void) {
 
 @implementation DragonControlsViewController
 - (instancetype)init {
-    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) self.title = localize(@"dragon.controls", nil);
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        self.title = localize(@"dragon.controls", nil);
+        self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
+    }
     return self;
 }
 - (NSString *)imageName { return @"gamecontroller"; }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    DragonStyleTable(self.tableView, @"DragonBackdrop");
     self.selectedMode = 0;
     NSMutableArray<UIButton *> *buttons = [NSMutableArray new];
     NSArray *titles = @[localize(@"dragon.touch", nil), localize(@"dragon.gamepad", nil)];
@@ -678,10 +703,12 @@ static UIColor *DragonPanel(void) {
     mode.layoutMargins = UIEdgeInsetsMake(3, 3, 3, 3);
     mode.layoutMarginsRelativeArrangement = YES;
     mode.backgroundColor = DragonPanel();
+    mode.layer.borderWidth = 0.5;
+    mode.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.17].CGColor;
     mode.layer.cornerRadius = 12;
     mode.translatesAutoresizingMaskIntoConstraints = NO;
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 200)];
-    UIImageView *preview = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonLandscape"]];
+    UIImageView *preview = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonControlLandscape"]];
     preview.contentMode = UIViewContentModeScaleAspectFill;
     preview.clipsToBounds = YES;
     preview.layer.cornerRadius = 14;
@@ -745,7 +772,7 @@ static UIColor *DragonPanel(void) {
 - (void)updateControlMode {
     for (UIButton *button in self.modeButtons) {
         BOOL selected = button.tag == self.selectedMode;
-        button.backgroundColor = selected ? DragonRed() : UIColor.clearColor;
+        button.backgroundColor = selected ? [DragonRed() colorWithAlphaComponent:0.88] : UIColor.clearColor;
         button.tintColor = selected ? UIColor.whiteColor : DragonGold();
         [button setTitleColor:button.tintColor forState:UIControlStateNormal];
         button.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);

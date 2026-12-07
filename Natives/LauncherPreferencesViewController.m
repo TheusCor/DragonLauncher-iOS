@@ -6,6 +6,7 @@
 #import "LauncherMenuViewController.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
+#import "DragonGlassStyle.h"
 #import "LauncherPrefContCfgViewController.h"
 #import "LauncherPrefManageJREViewController.h"
 #import "UIKit+hook.h"
@@ -23,6 +24,7 @@
 - (id)init {
     self = [super init];
     self.title = localize(@"Settings", nil);
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     return self;
 }
 
@@ -409,7 +411,7 @@
     if (self.navigationController == nil) {
         self.tableView.alpha = 0.9;
     } else {
-        self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+        DragonStyleTable(self.tableView, @"DragonBackdrop");
         if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 0;
         self.tableView.sectionHeaderHeight = 8;
         self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
@@ -438,7 +440,7 @@
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [super tableView:tableView cellForRowAtIndexPath:indexPath];
     if (self.navigationController) {
-        cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
+        cell.backgroundColor = DragonGlassCard();
         cell.textLabel.font = [UIFont preferredFontForTextStyle:indexPath.row == 0 ? UIFontTextStyleHeadline : UIFontTextStyleBody];
         cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
         cell.textLabel.adjustsFontForContentSizeCategory = YES;
@@ -446,6 +448,9 @@
         if (indexPath.row == 0) {
             cell.textLabel.text = localize(@[@"dragon.settings_general", @"dragon.settings_video", @"dragon.settings_controls", @"dragon.settings_java", @"dragon.settings_advanced"][indexPath.section], nil);
             UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:[self.prefSectionsVisibility[indexPath.section] boolValue] ? @"chevron.up" : @"chevron.down"]];
+            cell.detailTextLabel.text = localize(@[@"dragon.desc_general", @"dragon.desc_video", @"dragon.desc_controls", @"dragon.desc_java", @"dragon.desc_advanced"][indexPath.section], nil);
+            cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+            cell.detailTextLabel.numberOfLines = 2;
             chevron.tintColor = UIColor.secondaryLabelColor;
             cell.accessoryView = chevron;
         }

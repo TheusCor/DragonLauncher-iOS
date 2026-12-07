@@ -9,6 +9,7 @@
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
 #import "LauncherProfilesViewController.h"
+#import "DragonGlassStyle.h"
 #import "LauncherPreferencesViewController.h"
 #import "LauncherNewsViewController.h"
 #import "MinecraftResourceDownloadTask.h"
@@ -40,6 +41,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic) UIBarButtonItem* buttonInstallItem;
 @property(nonatomic) int profileSelectedAt;
 @property(nonatomic, strong) UIStackView *dragonTabStrip;
+@property(nonatomic, strong) UIVisualEffectView *dragonTabGlass;
 @property(nonatomic, strong) NSArray<UIButton *> *dragonTabs;
 @property(nonatomic, weak) UIViewController *dragonInsetOwner;
 @property(nonatomic) UIEdgeInsets dragonOriginalInsets;
@@ -56,6 +58,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     if ([self respondsToSelector:@selector(setNeedsUpdateOfScreenEdgesDeferringSystemGestures)]) {
         [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
     }
+    self.navigationBar.prefersLargeTitles = YES;
     UIToolbar *targetToolbar = self.toolbar;
     UIColor *dragonRed = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
     BOOL hasLiquidGlass = _UISolariumEnabled && _UISolariumEnabled();
@@ -258,14 +261,20 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     strip.spacing = 4;
     strip.layoutMargins = UIEdgeInsetsMake(3, 7, 3, 7);
     strip.layoutMarginsRelativeArrangement = YES;
-    strip.backgroundColor = [UIColor colorWithWhite:27/255.0 alpha:1];
-    strip.layer.cornerRadius = 19;
-    strip.layer.borderWidth = 0.5;
-    strip.layer.borderColor = [UIColor colorWithWhite:0.28 alpha:1].CGColor;
-    strip.clipsToBounds = YES;
-    strip.hidden = YES;
+    strip.backgroundColor = UIColor.clearColor;
+    strip.translatesAutoresizingMaskIntoConstraints = NO;
+    UIVisualEffectView *glass = DragonGlassBar();
+    glass.hidden = YES;
+    self.dragonTabGlass = glass;
     self.dragonTabStrip = strip;
-    [self.view addSubview:strip];
+    [glass.contentView addSubview:strip];
+    [NSLayoutConstraint activateConstraints:@[
+        [strip.leadingAnchor constraintEqualToAnchor:glass.contentView.leadingAnchor],
+        [strip.trailingAnchor constraintEqualToAnchor:glass.contentView.trailingAnchor],
+        [strip.topAnchor constraintEqualToAnchor:glass.contentView.topAnchor],
+        [strip.bottomAnchor constraintEqualToAnchor:glass.contentView.bottomAnchor]
+    ]];
+    [self.view addSubview:glass];
     [self dragonUpdateChrome];
 }
 
@@ -297,7 +306,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         if (self.dragonInsetOwner) self.dragonInsetOwner.additionalSafeAreaInsets = self.dragonOriginalInsets;
         self.dragonInsetOwner = nil;
     }
-    self.dragonTabStrip.hidden = !show;
+    self.dragonTabGlass.hidden = !show;
     if (show) {
         CGFloat height = 54;
         CGFloat bottom = CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom;
@@ -308,7 +317,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         CGFloat left = self.view.safeAreaInsets.left + 10;
         CGFloat right = self.view.safeAreaInsets.right + 10;
         CGRect frame = CGRectMake(left, bottom-height-5, MAX(0, CGRectGetWidth(self.view.bounds)-left-right), height);
-        if (!CGRectEqualToRect(frame, self.dragonTabStrip.frame)) self.dragonTabStrip.frame = frame;
+        if (!CGRectEqualToRect(frame, self.dragonTabGlass.frame)) self.dragonTabGlass.frame = frame;
         if (self.dragonInsetOwner != top) {
             self.dragonOriginalInsets = top.additionalSafeAreaInsets;
             self.dragonInsetOwner = top;
@@ -321,10 +330,14 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             [root isKindOfClass:LauncherPreferencesViewController.class] ? 3 :
             [root isKindOfClass:DragonControlsViewController.class] ? 2 : -1;
         UIColor *gold = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
-        UIColor *red = [UIColor colorWithRed:241/255.0 green:76/255.0 blue:85/255.0 alpha:1];
+        UIColor *red = UIColor.whiteColor;
         for (UIButton *button in self.dragonTabs) {
             BOOL active = button.tag == selected;
             UIColor *color = active ? red : gold;
+            UIColor *fill = active ? [DragonGlassRed() colorWithAlphaComponent:0.64] : UIColor.clearColor;
+            if (![button.backgroundColor isEqual:fill]) button.backgroundColor = fill;
+            button.layer.cornerRadius = 22;
+            button.layer.masksToBounds = YES;
             if (@available(iOS 15.0, *)) {
                 UIButtonConfiguration *cfg = button.configuration;
                 if (![cfg.baseForegroundColor isEqual:color]) {
@@ -337,7 +350,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             UIAccessibilityTraits traits = UIAccessibilityTraitButton | (active ? UIAccessibilityTraitSelected : 0);
             if (button.accessibilityTraits != traits) button.accessibilityTraits = traits;
         }
-        [self.view bringSubviewToFront:self.dragonTabStrip];
+        [self.view bringSubviewToFront:self.dragonTabGlass];
     }
     self.dragonUpdatingChrome = NO;
 }

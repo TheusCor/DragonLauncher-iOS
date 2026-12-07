@@ -371,3 +371,9 @@
 "dragon.settings_advanced" = "Advanced";
 
 "dragon.not_configured" = "Not configured";
+"dragon.greeting" = "Ready to play?";
+"dragon.desc_general" = "Appearance and behavior";
+"dragon.desc_video" = "Rendering, resolution and audio";
+"dragon.desc_controls" = "Touch, gamepad and sensitivity";
+"dragon.desc_java" = "Versions, memory and arguments";
+"dragon.desc_advanced" = "Debugging and extra options";

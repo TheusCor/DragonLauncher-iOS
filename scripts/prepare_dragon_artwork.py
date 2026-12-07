@@ -96,3 +96,97 @@ for x in range(0,w,4):
         draw.rectangle((x,y,x+2,y+1),fill=(42,43,45))
 image_asset("DragonLandscape", scene.resize((960,408), Image.Resampling.NEAREST), "landscape.png")
 print("Dragon launch screen and original landscape prepared")
+
+
+# Richer original voxel artwork and static launcher backdrops, no runtime GPU shader.
+# Use a painter's algorithm over a height field; the warm sun and cool night
+# variants share the geometry but use different palettes.
+import math
+
+def mix(a, b, t):
+    t = max(0, min(1, t))
+    return tuple(int(x+(y-x)*t) for x,y in zip(a,b))
+
+def voxel_scene(night=False):
+    W,H = 800,450
+    im = Image.new("RGB",(W,H))
+    d = ImageDraw.Draw(im)
+    sky1, sky2 = ((13,18,48),(76,71,126)) if night else ((30,13,28),(225,106,65))
+    for y in range(H):
+        d.line((0,y,W,y),fill=mix(sky1,sky2,y/(H*.77)))
+    sun = (211,222,255) if night else (255,212,144)
+    sx, sy = 595,90
+    glow = Image.new("RGBA",(W,H))
+    gd = ImageDraw.Draw(glow)
+    for rad in range(128,0,-4):
+        gd.ellipse((sx-rad,sy-rad,sx+rad,sy+rad),fill=(*sun,int(35*(1-rad/132))))
+    im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB")
+    d=ImageDraw.Draw(im)
+    d.rectangle((sx-26,sy-26,sx+26,sy+26),fill=sun)
+    rand=random.Random(61)
+    for _ in range(25):
+        cx,cy=rand.randrange(W),rand.randrange(30,190)
+        if night: d.rectangle((cx,cy,cx+2,cy+2),fill=(163,172,207))
+        else:
+            cw=rand.randrange(20,110)
+            d.rectangle((cx,cy,cx+cw,cy+3),fill=mix(sky2,sky1,.62))
+    for ridge,base,amp,col in [(0,233,64,(92,53,74)),(1,286,85,(64,46,59)),(2,331,70,(43,39,48))]:
+        pts=[(0,H)]
+        for x in range(0,W+16,16):
+            y=base-int(amp*(.5+.5*math.sin(x*.009+ridge*2)+.19*math.sin(x*.034+ridge)))
+            pts.extend([(x,y),(x+16,y)])
+        pts.append((W,H))
+        d.polygon(pts,fill=mix(col,(32,40,76),.48 if night else 0))
+    def point(x,z,y):
+        return (400+(x-z)*15,292+(x+z)*7-y*19)
+    def block(x,z,y,top,left,right):
+        p0=point(x,z,y); p1=point(x+1,z,y); p2=point(x+1,z+1,y); p3=point(x,z+1,y)
+        q1=point(x+1,z,y-1);q2=point(x+1,z+1,y-1);q3=point(x,z+1,y-1)
+        d.polygon([p0,p1,p2,p3],fill=top)
+        d.polygon([p1,q1,q2,p2],fill=right)
+        d.polygon([p3,p2,q2,q3],fill=left)
+    for x,z in sorted(((x,z) for x in range(-15,17) for z in range(-12,20)),key=lambda v:sum(v)):
+        height=round(1.9*math.sin(x*.28)+1.7*math.cos(z*.26)+1.1*math.sin((x+z)*.34))
+        green=(57,84,60) if night else (100,119,50)
+        tint=rand.uniform(0,.23)
+        top=mix(green,(155,153,91),tint)
+        left=mix((64,49,40),(28,31,49),.55 if night else 0)
+        right=mix(left,(15,18,25),.32)
+        for level in range(height-3,height+1):
+            block(x,z,level,top,left,right)
+        if rand.random()<.027 and height>0:
+            for k in range(1,4): block(x,z,height+k,(98,75,48),(60,42,33),(40,31,29))
+            for k in range(3,5):
+                for dx,dz in sorted(((i,j) for i in (-1,0,1) for j in (-1,0,1)),key=lambda v:sum(v)):
+                    if k==4 and abs(dx)+abs(dz)>1: continue
+                    leaves=mix(green,(25,43,32),.32)
+                    block(x+dx,z+dz,height+k,leaves,mix(leaves,(12,24,21),.3),mix(leaves,(12,24,21),.5))
+    return im
+
+sunset=voxel_scene(False)
+night=voxel_scene(True)
+image_asset("DragonLandscape",sunset,"landscape.png")
+image_asset("DragonControlLandscape",night,"night.png")
+
+def backdrop(with_scene):
+    W,H=540,960
+    bg=Image.new("RGB",(W,H))
+    pix=bg.load()
+    for y in range(H):
+        for x in range(W):
+            hot=math.exp(-(((x-W*.30)/(W*.76))**2+((y-H*.10)/(H*.38))**2)*2)
+            lower=math.exp(-(((x-W*.86)/(W*.70))**2+((y-H*.84)/(H*.50))**2)*2)
+            pix[x,y]=(int(12+54*hot+22*lower),int(8+7*hot+5*lower),int(12+13*hot+8*lower))
+    if with_scene:
+        terrain=sunset.resize((W,round(W*450/800)),Image.Resampling.LANCZOS)
+        layer=Image.new("RGB",(W,H))
+        layer.paste(terrain,(0,H-terrain.height))
+        mask=Image.new("L",(W,H)); md=ImageDraw.Draw(mask)
+        for y in range(H-terrain.height,H):
+            md.line((0,y,W,y),fill=int(105*min(1,(y-(H-terrain.height))/150)))
+        bg=Image.composite(layer,bg,mask)
+    return bg
+
+image_asset("DragonBackdrop",backdrop(False),"backdrop.png")
+image_asset("DragonProfileBackdrop",backdrop(True),"profiles.png")
+print("Liquid Glass edition backdrops and voxel scenes prepared")

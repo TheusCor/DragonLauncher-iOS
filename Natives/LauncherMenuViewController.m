@@ -8,6 +8,7 @@
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
 #import "LauncherProfilesViewController.h"
+#import "DragonGlassStyle.h"
 #import "PLProfiles.h"
 #import "UIButton+AFNetworking.h"
 #import "UIImageView+AFNetworking.h"
@@ -132,7 +133,7 @@
     
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.rowHeight = 54;
-    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    DragonStyleTable(self.tableView, @"DragonBackdrop");
     
     self.navigationController.toolbarHidden = NO;
     UIActivityIndicatorViewStyle indicatorStyle = UIActivityIndicatorViewStyleMedium;
@@ -235,7 +236,7 @@
     cell.backgroundColor = UIColor.clearColor;
     cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
     UIView *selection = [UIView new];
-    selection.backgroundColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:0.20];
+    selection.backgroundColor = DragonGlassSelected();
     selection.layer.cornerRadius = 10;
     cell.selectedBackgroundView = selection;
     cell.imageView.image = nil;
