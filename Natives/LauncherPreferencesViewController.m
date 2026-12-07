@@ -409,6 +409,10 @@
         self.tableView.alpha = 0.9;
     } else {
         self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+        if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 0;
+        self.tableView.sectionHeaderHeight = 8;
+        self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
+        self.tableView.estimatedSectionFooterHeight = 8;
     }
     if (NSProcessInfo.processInfo.isMacCatalystApp) {
         UIButton *closeButton = [UIButton buttonWithType:UIButtonTypeClose];
@@ -434,6 +438,19 @@
     UITableViewCell *cell = [super tableView:tableView cellForRowAtIndexPath:indexPath];
     if (self.navigationController) {
         cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
+        cell.textLabel.font = [UIFont preferredFontForTextStyle:indexPath.row == 0 ? UIFontTextStyleHeadline : UIFontTextStyleBody];
+        cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+        cell.textLabel.adjustsFontForContentSizeCategory = YES;
+        cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+        if (indexPath.row == 0) {
+            cell.textLabel.text = localize(@[@"dragon.settings_general", @"dragon.settings_video", @"dragon.settings_controls", @"dragon.settings_java", @"dragon.settings_advanced"][indexPath.section], nil);
+            UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:[self.prefSectionsVisibility[indexPath.section] boolValue] ? @"chevron.up" : @"chevron.down"]];
+            chevron.tintColor = UIColor.secondaryLabelColor;
+            cell.accessoryView = chevron;
+        }
+        if ([cell.accessoryView isKindOfClass:UISwitch.class]) {
+            ((UISwitch *)cell.accessoryView).onTintColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
+        }
         if (! [cell.imageView.tintColor isEqual:UIColor.systemRedColor]) {
             cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
         }
@@ -442,13 +459,14 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == 0) { // Add to general section
+    if (section == (self.navigationController ? self.prefSections.count - 1 : 0)) {
         return [NSString stringWithFormat:@"Dragon Launcher %@-%s (%s/%s)\n%@ on %@ (%s)\nPID: %d",
             NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
             CONFIG_TYPE, CONFIG_BRANCH, CONFIG_COMMIT,
             UIDevice.currentDevice.completeOSVersion, [HostManager GetModelName], getenv("AME_DETECTEDINST"), getpid()];
     }
 
+    if (self.navigationController && ![self.prefSectionsVisibility[section] boolValue]) return nil;
     NSString *footer = NSLocalizedStringWithDefaultValue(([NSString stringWithFormat:@"preference.section.footer.%@", self.prefSections[section]]), @"Localizable", NSBundle.mainBundle, @" ", nil);
     if ([footer isEqualToString:@" "]) {
         return nil;

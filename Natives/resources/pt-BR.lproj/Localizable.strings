@@ -209,3 +209,9 @@
 "dragon.control_settings" = "Opções de controle";
 "dragon.touch_next" = "Próxima etapa: analógico flutuante e personalização do HUD.";
 "dragon.gamepad_next" = "Use o mapeador existente para controles Xbox e PlayStation. Presets para mods e navegação completa serão validados na próxima etapa.";
+
+"dragon.settings_general" = "Geral";
+"dragon.settings_video" = "Vídeo e desempenho";
+"dragon.settings_controls" = "Controles";
+"dragon.settings_java" = "Java e execução";
+"dragon.settings_advanced" = "Avançado";

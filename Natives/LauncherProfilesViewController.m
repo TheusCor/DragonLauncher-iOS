@@ -638,7 +638,10 @@ static UIColor *DragonPanel(void) {
 
 #pragma mark - Dragon controls center (existing editors only)
 @interface DragonControlsViewController ()
-@property(nonatomic, strong) UISegmentedControl *mode;
+@property(nonatomic) NSInteger selectedMode;
+@property(nonatomic, strong) NSArray<UIButton *> *modeButtons;
+@property(nonatomic, strong) UIImageView *previewSymbol;
+@property(nonatomic, strong) UIStackView *touchPreview;
 @end
 
 @implementation DragonControlsViewController
@@ -650,12 +653,34 @@ static UIColor *DragonPanel(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
-    self.mode = [[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.touch", nil), localize(@"dragon.gamepad", nil)]];
-    self.mode.selectedSegmentIndex = 0;
-    self.mode.selectedSegmentTintColor = DragonRed();
-    [self.mode addTarget:self action:@selector(modeChanged:) forControlEvents:UIControlEventValueChanged];
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 184)];
-    self.mode.translatesAutoresizingMaskIntoConstraints = NO;
+    self.selectedMode = 0;
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray new];
+    NSArray *titles = @[localize(@"dragon.touch", nil), localize(@"dragon.gamepad", nil)];
+    NSArray *icons = @[@"hand.tap", @"gamecontroller"];
+    for (NSInteger index = 0; index < titles.count; index++) {
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        button.tag = index;
+        [button setTitle:titles[index] forState:UIControlStateNormal];
+        [button setImage:[UIImage systemImageNamed:icons[index]] forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+        button.titleLabel.adjustsFontSizeToFitWidth = YES;
+        button.titleLabel.minimumScaleFactor = 0.7;
+        button.imageEdgeInsets = UIEdgeInsetsMake(0, -6, 0, 0);
+        button.layer.cornerRadius = 9;
+        [button addTarget:self action:@selector(modeChanged:) forControlEvents:UIControlEventPrimaryActionTriggered];
+        [buttons addObject:button];
+    }
+    self.modeButtons = buttons.copy;
+    UIStackView *mode = [[UIStackView alloc] initWithArrangedSubviews:buttons];
+    mode.axis = UILayoutConstraintAxisHorizontal;
+    mode.distribution = UIStackViewDistributionFillEqually;
+    mode.spacing = 4;
+    mode.layoutMargins = UIEdgeInsetsMake(3, 3, 3, 3);
+    mode.layoutMarginsRelativeArrangement = YES;
+    mode.backgroundColor = DragonPanel();
+    mode.layer.cornerRadius = 12;
+    mode.translatesAutoresizingMaskIntoConstraints = NO;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 200)];
     UIImageView *preview = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonLandscape"]];
     preview.contentMode = UIViewContentModeScaleAspectFill;
     preview.clipsToBounds = YES;
@@ -665,16 +690,44 @@ static UIColor *DragonPanel(void) {
     symbol.tintColor = DragonGold();
     symbol.contentMode = UIViewContentModeScaleAspectFit;
     symbol.translatesAutoresizingMaskIntoConstraints = NO;
-    [header addSubview:self.mode];
+    self.previewSymbol = symbol;
+    [header addSubview:mode];
     [header addSubview:preview];
     [preview addSubview:symbol];
+    UIImageView *stick = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"circle.circle"]];
+    UIImageView *jump = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.circle"]];
+    UIImageView *attack = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"scope"]];
+    for (UIImageView *control in @[stick, jump, attack]) {
+        control.tintColor = DragonGold();
+        control.contentMode = UIViewContentModeScaleAspectFit;
+    }
+    UIView *space = [UIView new];
+    [stick.widthAnchor constraintEqualToConstant:64].active = YES;
+    [jump.widthAnchor constraintEqualToConstant:34].active = YES;
+    [attack.widthAnchor constraintEqualToConstant:34].active = YES;
+    [jump.heightAnchor constraintEqualToConstant:34].active = YES;
+    [attack.heightAnchor constraintEqualToConstant:34].active = YES;
+    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[jump, attack]];
+    actions.axis = UILayoutConstraintAxisVertical;
+    actions.spacing = 6;
+    UIStackView *touch = [[UIStackView alloc] initWithArrangedSubviews:@[stick, space, actions]];
+    touch.alignment = UIStackViewAlignmentCenter;
+    touch.spacing = 8;
+    touch.translatesAutoresizingMaskIntoConstraints = NO;
+    touch.accessibilityElementsHidden = YES;
+    self.touchPreview = touch;
+    [preview addSubview:touch];
     [NSLayoutConstraint activateConstraints:@[
-        [self.mode.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],
-        [self.mode.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:20],
-        [self.mode.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-20],
-        [preview.topAnchor constraintEqualToAnchor:self.mode.bottomAnchor constant:12],
-        [preview.leadingAnchor constraintEqualToAnchor:self.mode.leadingAnchor],
-        [preview.trailingAnchor constraintEqualToAnchor:self.mode.trailingAnchor],
+        [mode.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],
+        [mode.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:20],
+        [mode.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-20],
+        [mode.heightAnchor constraintEqualToConstant:44],
+        [preview.topAnchor constraintEqualToAnchor:mode.bottomAnchor constant:10],
+        [preview.leadingAnchor constraintEqualToAnchor:mode.leadingAnchor],
+        [preview.trailingAnchor constraintEqualToAnchor:mode.trailingAnchor],
+        [touch.leadingAnchor constraintEqualToAnchor:preview.leadingAnchor constant:20],
+        [touch.trailingAnchor constraintEqualToAnchor:preview.trailingAnchor constant:-20],
+        [touch.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],
         [preview.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],
         [symbol.centerXAnchor constraintEqualToAnchor:preview.centerXAnchor],
         [symbol.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],
@@ -682,27 +735,45 @@ static UIColor *DragonPanel(void) {
         [symbol.heightAnchor constraintEqualToConstant:54]
     ]];
     self.tableView.tableHeaderView = header;
+    [self updateControlMode];
 }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     self.navigationItem.rightBarButtonItem = [sidebarViewController drawAccountButton];
     [self.tableView reloadData];
 }
-- (void)modeChanged:(UISegmentedControl *)sender { [self.tableView reloadData]; }
+- (void)updateControlMode {
+    for (UIButton *button in self.modeButtons) {
+        BOOL selected = button.tag == self.selectedMode;
+        button.backgroundColor = selected ? DragonRed() : UIColor.clearColor;
+        button.tintColor = selected ? UIColor.whiteColor : DragonGold();
+        [button setTitleColor:button.tintColor forState:UIControlStateNormal];
+        button.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);
+    }
+    self.touchPreview.hidden = self.selectedMode != 0;
+    self.previewSymbol.hidden = self.selectedMode == 0;
+}
+- (void)modeChanged:(UIButton *)sender {
+    self.selectedMode = sender.tag;
+    [self updateControlMode];
+    [self.tableView reloadData];
+}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 1; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return 2; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return self.mode.selectedSegmentIndex == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
+    return self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return localize(self.mode.selectedSegmentIndex == 0 ? @"dragon.touch_next" : @"dragon.gamepad_next", nil);
+    return localize(self.selectedMode == 0 ? @"dragon.touch_next" : @"dragon.gamepad_next", nil);
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dragonControl"];
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"dragonControl"];
-    BOOL gamepad = self.mode.selectedSegmentIndex == 1;
+    BOOL gamepad = self.selectedMode == 1;
     NSString *key = indexPath.row == 0 ? (gamepad ? @"dragon.gamepad_map" : @"dragon.touch_edit") : @"dragon.control_settings";
     cell.textLabel.text = localize(key, nil);
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.textLabel.numberOfLines = 0;
     cell.detailTextLabel.text = indexPath.row == 0 ? getPrefObject(gamepad ? @"control.default_gamepad_ctrl" : @"control.default_ctrl") : nil;
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     cell.imageView.image = [UIImage systemImageNamed:indexPath.row == 0 ? (gamepad ? @"gamecontroller" : @"hand.tap") : @"gearshape"];
@@ -717,7 +788,7 @@ static UIColor *DragonPanel(void) {
         [sidebarViewController openDragonPage:2];
         return;
     }
-    if (self.mode.selectedSegmentIndex == 0) {
+    if (self.selectedMode == 0) {
         [(LauncherNavigationController *)self.navigationController enterCustomControls];
     } else {
         LauncherPrefContCfgViewController *editor = [LauncherPrefContCfgViewController new];
