@@ -9,6 +9,8 @@
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
 #import "LauncherProfilesViewController.h"
+#import "LauncherPreferencesViewController.h"
+#import "LauncherNewsViewController.h"
 #import "MinecraftResourceDownloadTask.h"
 #import "MinecraftResourceUtils.h"
 #import "PickTextField.h"
@@ -37,6 +39,11 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic) UIButton* buttonInstall;
 @property(nonatomic) UIBarButtonItem* buttonInstallItem;
 @property(nonatomic) int profileSelectedAt;
+@property(nonatomic, strong) UIStackView *dragonTabStrip;
+@property(nonatomic, strong) NSArray<UIButton *> *dragonTabs;
+@property(nonatomic, weak) UIViewController *dragonInsetOwner;
+@property(nonatomic) UIEdgeInsets dragonOriginalInsets;
+@property(nonatomic) BOOL dragonUpdatingChrome;
 
 @end
 
@@ -129,6 +136,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         [targetToolbar addSubview:self.progressText];
     }
 
+    [self setupDragonNavigation];
     [self fetchRemoteVersionList];
     [NSNotificationCenter.defaultCenter addObserver:self
         selector:@selector(receiveNotification:) 
@@ -156,13 +164,13 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     if (!viewControllers.firstObject.toolbarItems && self.globalToolbarItems) {
         viewControllers.firstObject.toolbarItems = self.globalToolbarItems;
     }
+    [self dragonUpdateChrome];
 }
 
 - (BOOL)isVersionInstalled:(NSString *)versionId {
     NSString *localPath = [NSString stringWithFormat:@"%s/versions/%@", getenv("GAME_DIR"), versionId];
-    BOOL isDirectory;
-    [NSFileManager.defaultManager fileExistsAtPath:localPath isDirectory:&isDirectory];
-    return isDirectory;
+    BOOL isDirectory = NO;
+    return [NSFileManager.defaultManager fileExistsAtPath:localPath isDirectory:&isDirectory] && isDirectory;
 }
 
 - (void)fetchLocalVersionList {
@@ -207,6 +215,143 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 }
 
 // Invoked by: startup, instance change event
+- (void)setupDragonNavigation {
+    if (realUIIdiom == UIUserInterfaceIdiomTV) return;
+    NSArray *titles = @[localize(@"dragon.home", nil), localize(@"Profiles", nil),
+        localize(@"dragon.controls", nil), localize(@"Settings", nil)];
+    NSArray *icons = @[@"house.fill", @"square.stack", @"gamecontroller", @"gearshape"];
+    NSMutableArray *buttons = [NSMutableArray new];
+    for (NSInteger i = 0; i < titles.count; i++) {
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        button.tag = i;
+        button.accessibilityLabel = titles[i];
+        if (@available(iOS 15.0, *)) {
+            UIButtonConfiguration *cfg = [UIButtonConfiguration plainButtonConfiguration];
+            cfg.title = titles[i];
+            cfg.image = [UIImage systemImageNamed:icons[i]];
+            cfg.imagePlacement = NSDirectionalRectEdgeTop;
+            cfg.imagePadding = 3;
+            cfg.contentInsets = NSDirectionalEdgeInsetsMake(3, 1, 3, 1);
+            cfg.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightMedium];
+            cfg.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id> *(NSDictionary<NSAttributedStringKey,id> *incoming) {
+                NSMutableDictionary *attributes = incoming.mutableCopy;
+                attributes[NSFontAttributeName] = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+                return attributes;
+            };
+            button.configuration = cfg;
+        } else {
+            [button setTitle:titles[i] forState:UIControlStateNormal];
+            [button setImage:[UIImage systemImageNamed:icons[i]] forState:UIControlStateNormal];
+            button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+        }
+        button.titleLabel.adjustsFontSizeToFitWidth = YES;
+        button.titleLabel.minimumScaleFactor = 0.7;
+        [button addTarget:self action:@selector(dragonTabTapped:) forControlEvents:UIControlEventPrimaryActionTriggered];
+        [buttons addObject:button];
+    }
+    self.dragonTabs = buttons.copy;
+    UIStackView *strip = [[UIStackView alloc] initWithArrangedSubviews:buttons];
+    strip.axis = UILayoutConstraintAxisHorizontal;
+    strip.distribution = UIStackViewDistributionFillEqually;
+    strip.spacing = 4;
+    strip.layoutMargins = UIEdgeInsetsMake(3, 7, 3, 7);
+    strip.layoutMarginsRelativeArrangement = YES;
+    strip.backgroundColor = [UIColor colorWithWhite:27/255.0 alpha:1];
+    strip.layer.cornerRadius = 19;
+    strip.layer.borderWidth = 0.5;
+    strip.layer.borderColor = [UIColor colorWithWhite:0.28 alpha:1].CGColor;
+    strip.clipsToBounds = YES;
+    strip.hidden = YES;
+    self.dragonTabStrip = strip;
+    [self.view addSubview:strip];
+    [self dragonUpdateChrome];
+}
+
+- (void)dragonTabTapped:(UIButton *)sender {
+    if (self.presentedViewController || self.topViewController.presentedViewController) return;
+    [self.view endEditing:YES];
+    if (sender.tag == 2) {
+        [self enterCustomControls];
+        return;
+    }
+    NSInteger page = sender.tag == 3 ? 2 : sender.tag;
+    LauncherMenuViewController *sidebar = sidebarViewController;
+    [sidebar loadViewIfNeeded];
+    [sidebar openDragonPage:page];
+}
+
+- (void)dragonUpdateChrome {
+    if (!self.dragonTabStrip || self.dragonUpdatingChrome || !self.isViewLoaded) return;
+    self.dragonUpdatingChrome = YES;
+    UIViewController *root = self.viewControllers.firstObject;
+    UIViewController *top = self.topViewController;
+    BOOL show = top && ([root isKindOfClass:DragonHomeViewController.class] ||
+        [root isKindOfClass:LauncherProfilesViewController.class] ||
+        [root isKindOfClass:LauncherPreferencesViewController.class] ||
+        [root isKindOfClass:LauncherNewsViewController.class]);
+    BOOL childToolbar = top != root && top.toolbarItems.count > 0;
+    BOOL showToolbar = [self dragonHasDownload] || childToolbar;
+    if (show && self.toolbarHidden == showToolbar) {
+        [self setToolbarHidden:!showToolbar animated:NO];
+    }
+    if (self.dragonInsetOwner != top || !show) {
+        if (self.dragonInsetOwner) self.dragonInsetOwner.additionalSafeAreaInsets = self.dragonOriginalInsets;
+        self.dragonInsetOwner = nil;
+    }
+    self.dragonTabStrip.hidden = !show;
+    if (show) {
+        CGFloat height = 54;
+        CGFloat bottom = CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom;
+        if (showToolbar && !self.toolbar.hidden && self.toolbar.superview) {
+            CGRect toolbarRect = [self.toolbar convertRect:self.toolbar.bounds toView:self.view];
+            if (CGRectGetMinY(toolbarRect) > CGRectGetMinY(self.view.bounds)) bottom = MIN(bottom, CGRectGetMinY(toolbarRect));
+        }
+        CGFloat left = self.view.safeAreaInsets.left + 10;
+        CGFloat right = self.view.safeAreaInsets.right + 10;
+        CGRect frame = CGRectMake(left, bottom-height-5, MAX(0, CGRectGetWidth(self.view.bounds)-left-right), height);
+        if (!CGRectEqualToRect(frame, self.dragonTabStrip.frame)) self.dragonTabStrip.frame = frame;
+        if (self.dragonInsetOwner != top) {
+            self.dragonOriginalInsets = top.additionalSafeAreaInsets;
+            self.dragonInsetOwner = top;
+        }
+        UIEdgeInsets safe = self.dragonOriginalInsets;
+        safe.bottom += height + 10;
+        if (!UIEdgeInsetsEqualToEdgeInsets(top.additionalSafeAreaInsets, safe)) top.additionalSafeAreaInsets = safe;
+        NSInteger selected = [root isKindOfClass:DragonHomeViewController.class] ? 0 :
+            [root isKindOfClass:LauncherProfilesViewController.class] ? 1 :
+            [root isKindOfClass:LauncherPreferencesViewController.class] ? 3 : -1;
+        UIColor *gold = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
+        UIColor *red = [UIColor colorWithRed:241/255.0 green:76/255.0 blue:85/255.0 alpha:1];
+        for (UIButton *button in self.dragonTabs) {
+            BOOL active = button.tag == selected;
+            UIColor *color = active ? red : gold;
+            if (@available(iOS 15.0, *)) {
+                UIButtonConfiguration *cfg = button.configuration;
+                if (![cfg.baseForegroundColor isEqual:color]) {
+                    cfg.baseForegroundColor = color;
+                    button.configuration = cfg;
+                }
+            } else {
+                button.tintColor = color;
+            }
+            UIAccessibilityTraits traits = UIAccessibilityTraitButton | (active ? UIAccessibilityTraitSelected : 0);
+            if (button.accessibilityTraits != traits) button.accessibilityTraits = traits;
+        }
+        [self.view bringSubviewToFront:self.dragonTabStrip];
+    }
+    self.dragonUpdatingChrome = NO;
+}
+
+- (BOOL)dragonIsProfileInstalled {
+    NSString *version = PLProfiles.current.selectedProfile[@"lastVersionId"];
+    if (version.length == 0) return NO;
+    if ([version isEqualToString:@"latest-release"] || [version isEqualToString:@"latest-snapshot"]) {
+        NSDictionary *latest = getPrefObject(@"internal.latest_version");
+        version = latest[[version isEqualToString:@"latest-release"] ? @"release" : @"snapshot"];
+    }
+    return version.length > 0 && [self isVersionInstalled:version];
+}
+
 - (BOOL)dragonCanSelectProfile { return self.versionTextField.enabled; }
 - (BOOL)dragonCanPlay {
     return self.buttonInstall ? self.buttonInstall.enabled : self.buttonInstallItem.enabled;
@@ -227,6 +372,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     if ([vc isKindOfClass:DragonHomeViewController.class] && vc.isViewLoaded) {
         [(DragonHomeViewController *)vc refreshDashboard];
     }
+    [self dragonUpdateChrome];
 }
 
 - (void)reloadProfileList {
@@ -553,6 +699,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     [sidebarViewController updateAccountInfo];
+    [self dragonUpdateChrome];
     if (self.globalToolbarItems) {
         if (!self.viewControllers.firstObject.toolbarItems) {
             self.viewControllers.firstObject.toolbarItems = self.globalToolbarItems;

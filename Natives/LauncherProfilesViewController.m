@@ -332,6 +332,7 @@ static UIColor *DragonPanel(void) {
 @interface DragonHomeViewController ()
 @property(nonatomic, strong) UILabel *profileName;
 @property(nonatomic, strong) UILabel *profileVersion;
+@property(nonatomic, strong) UILabel *installStatus;
 @property(nonatomic, strong) UILabel *ramLabel;
 @property(nonatomic, strong) UILabel *javaLabel;
 @property(nonatomic, strong) UILabel *jitLabel;
@@ -431,6 +432,7 @@ static UIColor *DragonPanel(void) {
 
     self.profileName = [self label:@"" style:UIFontTextStyleTitle1 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor];
+    self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
     self.profileButton = [UIButton buttonWithType:UIButtonTypeSystem];
     if (@available(iOS 15.0, *)) {
         UIButtonConfiguration *selectConfig = [UIButtonConfiguration tintedButtonConfiguration];
@@ -464,9 +466,16 @@ static UIColor *DragonPanel(void) {
     }
     [self.playButton.heightAnchor constraintGreaterThanOrEqualToConstant:54].active = YES;
     [self.playButton addTarget:self action:@selector(play:) forControlEvents:UIControlEventPrimaryActionTriggered];
+    UIImageView *banner = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonLandscape"]];
+    banner.contentMode = UIViewContentModeScaleAspectFill;
+    banner.clipsToBounds = YES;
+    banner.layer.cornerRadius = 15;
+    banner.accessibilityElementsHidden = YES;
+    [banner.heightAnchor constraintEqualToConstant:116].active = YES;
     UIStackView *hero = [self panel:@[
+        banner,
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
-        self.profileName, self.profileVersion, self.profileButton, self.playButton
+        self.profileName, self.profileVersion, self.installStatus, self.profileButton, self.playButton
     ]];
 
     UIStackView *quick = [self column:@[
@@ -491,32 +500,17 @@ static UIColor *DragonPanel(void) {
     [scroll addSubview:body];
     [self.view addSubview:scroll];
 
-    UIStackView *bottom = [[UIStackView alloc] initWithArrangedSubviews:@[
-        [self action:localize(@"dragon.home", nil) icon:@"house.fill" selector:@selector(scrollHome)],
-        [self action:localize(@"Profiles", nil) icon:@"square.stack" selector:@selector(openProfiles)],
-        [self action:localize(@"dragon.controls", nil) icon:@"gamecontroller" selector:@selector(openControls)],
-        [self action:localize(@"Settings", nil) icon:@"gearshape" selector:@selector(openSettings)]
-    ]];
-    bottom.axis = UILayoutConstraintAxisHorizontal;
-    bottom.distribution = UIStackViewDistributionFillEqually;
-    bottom.spacing = 4;
-    bottom.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:bottom];
-
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:bottom.topAnchor constant:-8],
+        [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
         [body.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],
         [body.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
         [body.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:12],
         [body.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
-        [body.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36],
-        [bottom.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
-        [bottom.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
-        [bottom.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
+        [body.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
     ]];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
 }
@@ -532,17 +526,16 @@ static UIColor *DragonPanel(void) {
     [self refreshDashboard];
 }
 
-- (void)viewWillDisappear:(BOOL)animated {
-    [super viewWillDisappear:animated];
-    [self.navigationController setToolbarHidden:NO animated:NO];
-}
-
 - (void)refreshDashboard {
     if (!self.isViewLoaded) return;
     LauncherNavigationController *nav = self.dragonNav;
     NSDictionary *profile = PLProfiles.current.selectedProfile;
     self.profileName.text = profile[@"name"] ?: localize(@"dragon.no_profile", nil);
     self.profileVersion.text = profile[@"lastVersionId"] ?: @"";
+    self.installStatus.hidden = (profile == nil);
+    BOOL installed = [nav dragonIsProfileInstalled];
+    self.installStatus.text = localize(installed ? @"dragon.installed" : @"dragon.download_if_needed", nil);
+    self.installStatus.textColor = installed ? UIColor.systemGreenColor : UIColor.secondaryLabelColor;
     self.ramLabel.text = getPrefBool(@"java.auto_ram") ? localize(@"dragon.ram_auto", nil) :
         [NSString stringWithFormat:localize(@"dragon.ram_value", nil), (long)getPrefInt(@"java.allocated_memory")];
     NSString *java = [PLProfiles resolveKeyForCurrentProfile:@"javaVersion"];
@@ -561,10 +554,7 @@ static UIColor *DragonPanel(void) {
     } else {
         [self.playButton setTitle:[nav dragonPlayTitle] forState:UIControlStateNormal];
     }
-    if (nav.topViewController == self) {
-        BOOL hide = ![nav dragonHasDownload];
-        if (nav.toolbarHidden != hide) [nav setToolbarHidden:hide animated:NO];
-    }
+    [nav dragonUpdateChrome];
 }
 
 - (void)play:(UIButton *)sender {

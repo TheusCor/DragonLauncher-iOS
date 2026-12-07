@@ -274,14 +274,26 @@
     } else {
         if(self.isInitialVc) {
             self.isInitialVc = NO;
-        } else {
+        } else if (self.lastSelectedIndex != indexPath.row) {
             self.options[self.lastSelectedIndex].vcArray = contentNavigationController.viewControllers;
-            [contentNavigationController setViewControllers:selected.vcArray animated:NO];
+            BOOL animate = contentNavigationController.view.window != nil && !UIAccessibilityIsReduceMotionEnabled();
+            if (animate) {
+                [UIView transitionWithView:contentNavigationController.view duration:0.18
+                    options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction
+                    animations:^{
+                        [contentNavigationController setViewControllers:selected.vcArray animated:NO];
+                    } completion:nil];
+            } else {
+                [contentNavigationController setViewControllers:selected.vcArray animated:NO];
+            }
             self.lastSelectedIndex = indexPath.row;
+        } else if (contentNavigationController.viewControllers.count > 1) {
+            [contentNavigationController popToRootViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled()];
         }
         selected.vcArray[0].navigationItem.rightBarButtonItem = self.accountBtnItem;
         selected.vcArray[0].navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
         selected.vcArray[0].navigationItem.leftItemsSupplementBackButton = true;
+        [contentNavigationController dragonUpdateChrome];
     }
 }
 

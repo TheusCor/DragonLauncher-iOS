@@ -197,3 +197,6 @@
 "dragon.jit_ready" = "JIT disponível";
 "dragon.jit.on_play" = "JIT: ao jogar";
 "dragon.isolation.short" = "Configurações próprias desta instância.";
+
+"dragon.installed" = "Versão instalada";
+"dragon.download_if_needed" = "Download se necessário";

@@ -17,6 +17,8 @@ NSMutableArray<NSDictionary *> *localVersionList, *remoteVersionList;
 - (BOOL)dragonHasDownload;
 - (NSString *)dragonPlayTitle;
 - (void)dragonRefreshHome;
+- (void)dragonUpdateChrome;
+- (BOOL)dragonIsProfileInstalled;
 - (void)setInteractionEnabled:(BOOL)enable forDownloading:(BOOL)downloading;
 
 @end

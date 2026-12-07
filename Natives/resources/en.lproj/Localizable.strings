@@ -351,3 +351,6 @@
 "dragon.jit_ready" = "JIT available";
 "dragon.jit.on_play" = "JIT: on play";
 "dragon.isolation.short" = "Separate settings for this instance.";
+
+"dragon.installed" = "Version installed";
+"dragon.download_if_needed" = "Download if needed";

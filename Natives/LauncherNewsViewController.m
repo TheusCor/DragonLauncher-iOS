@@ -44,6 +44,13 @@ UIEdgeInsets insets;
     [webView.scrollView setShowsHorizontalScrollIndicator:NO];
     [webView loadRequest:request];
     [self.view addSubview:webView];
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [webView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
+        [webView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+        [webView.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        [webView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
+    ]];
 
     if(!isJailbroken && getPrefBool(@"warnings.limited_ram_warn") && (roundf(NSProcessInfo.processInfo.physicalMemory / 0x1000000) < 3900)) {
         // "This device has a limited amount of memory available."
@@ -94,12 +101,7 @@ UIEdgeInsets insets;
 }
 
 - (void)adjustWebViewForSize:(CGSize)size {
-    BOOL isPortrait = size.height > size.width;
-    if (isPortrait) {
-        webView.scrollView.contentInset = UIEdgeInsetsMake(self.navigationController.navigationBar.frame.size.height + insets.top, 0, self.navigationController.navigationBar.frame.size.height + insets.bottom, 0);
-    } else {
-        webView.scrollView.contentInset = UIEdgeInsetsMake(self.navigationController.navigationBar.frame.size.height, 0, self.navigationController.navigationBar.frame.size.height, 0);
-    }
+    webView.scrollView.contentInset = UIEdgeInsetsZero;
 }
 
 - (void)webView:(WKWebView *)webView 
