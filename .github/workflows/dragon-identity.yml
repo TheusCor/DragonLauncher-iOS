@@ -73,7 +73,9 @@ jobs:
           save(path, info)
 
           path = "entitlements.sideload.xml"
-          ent = load(path)
+          # The upstream entitlement XML starts with a DOCTYPE, not an XML declaration.
+          # Specify the format explicitly so plistlib does not reject its header.
+          ent = plistlib.loads(Path(path).read_bytes(), fmt=plistlib.FMT_XML)
           for key in ("application-identifier", "com.apple.private.security.container-required"):
               assert ent[key] == original_id
               ent[key] = dragon_id
