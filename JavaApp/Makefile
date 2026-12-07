@@ -1,3 +1,7 @@
+# Java recipes share build/classes; javac and cp must not race each other.
+# Keep native compilation parallel, but serialize this Java submake.
+.NOTPARALLEL:
+
 # Prerequisite variables
 SOURCEDIR := src
 OUTPUTDIR := build
@@ -14,7 +18,7 @@ JCFLAGS := -cp "$(subst $() $(),:,$(wildcard $(SOURCEDIR)/*/):$(wildcard libs/*/
 all: $(TARGETS)
 	
 # Sometimes the CI produces empty class file resulting in broken jar, so we check and abort here
-check_empty_classes:
+check_empty_classes: $(CLASSES)
 	@set -e
 	@echo "Checking for empty class files"
 	$(eval EMPTY_CLASSES := $(shell find $(OUTPUTDIR) -name '*.class' -size 0))
@@ -46,7 +50,7 @@ $(OUTPUTDIR)/lwjgl.jar: $(CLASSES) check_empty_classes
 	@cp -R $(OUTPUTDIR)/lwjgl/* $(OUTPUTDIR)/lwjgl_lib/
 	@$(BOOTJDK)/jar -cf $@ -C $(OUTPUTDIR)/lwjgl_lib .
 
-$(OUTPUTDIR)/patchjna_agent.jar: $(CLASSES)
+$(OUTPUTDIR)/patchjna_agent.jar: $(CLASSES) check_empty_classes
 	@set -e
 	@mv $(basename $@)/com/sun/jna/Platform.class $(basename $@)/com/sun/jna/Platform.class.patch
 	@echo "Creating $@"
@@ -56,4 +60,4 @@ clean:
 	rm -rf $(OUTPUTDIR)
 
 .SUFFIXES: .java
-.PHONY: all clean
+.PHONY: all clean check_empty_classes
