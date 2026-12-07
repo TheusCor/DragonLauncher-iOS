@@ -54,13 +54,21 @@
     
     self.isInitialVc = YES;
     
-    UILabel *titleView = [UILabel new];
-    titleView.text = @"DRAGON LAUNCHER";
-    titleView.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
-    titleView.textColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
-    titleView.adjustsFontSizeToFitWidth = YES;
-    titleView.minimumScaleFactor = 0.7;
-    titleView.accessibilityTraits = UIAccessibilityTraitHeader;
+    UILabel *brand = [UILabel new];
+    brand.text = @"DRAGON LAUNCHER";
+    brand.font = [UIFont systemFontOfSize:14 weight:UIFontWeightBold];
+    brand.textColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
+    brand.adjustsFontSizeToFitWidth = YES;
+    brand.minimumScaleFactor = 0.7;
+    brand.accessibilityTraits = UIAccessibilityTraitHeader;
+    UIImageView *brandMark = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    brandMark.contentMode = UIViewContentModeScaleAspectFit;
+    [brandMark.widthAnchor constraintEqualToConstant:30].active = YES;
+    [brandMark.heightAnchor constraintEqualToConstant:30].active = YES;
+    UIStackView *titleView = [[UIStackView alloc] initWithArrangedSubviews:@[brandMark, brand]];
+    titleView.axis = UILayoutConstraintAxisHorizontal;
+    titleView.alignment = UIStackViewAlignmentCenter;
+    titleView.spacing = 6;
     [titleView sizeToFit];
     self.navigationItem.titleView = titleView;
     
@@ -371,7 +379,6 @@
     if ([tableVC isKindOfClass:UITableViewController.class]) {
         [tableVC.tableView reloadData];
     }
-    [contentNavigationController dragonRefreshHome];
 }
 
 - (void)displayProgress:(NSString *)status {

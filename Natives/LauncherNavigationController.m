@@ -366,9 +366,12 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         }
         
         if (usesBarButtonItem) {
+            self.progressVC.popoverPresentationController.sourceView = nil;
             self.progressVC.popoverPresentationController.barButtonItem = sender;
         } else {
+            self.progressVC.popoverPresentationController.barButtonItem = nil;
             self.progressVC.popoverPresentationController.sourceView = sender;
+            self.progressVC.popoverPresentationController.sourceRect = ((UIView *)sender).bounds;
         }
         [self presentViewController:self.progressVC animated:YES completion:nil];
     } else {

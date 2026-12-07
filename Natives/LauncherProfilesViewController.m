@@ -380,14 +380,21 @@ static UIColor *DragonPanel(void) {
 
 - (UIButton *)action:(NSString *)title icon:(NSString *)icon selector:(SEL)selector {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
-    config.title = title;
-    config.image = [UIImage systemImageNamed:icon];
-    config.imagePlacement = NSDirectionalRectEdgeTop;
-    config.imagePadding = 8;
-    config.contentInsets = NSDirectionalEdgeInsetsMake(12, 6, 12, 6);
-    config.baseForegroundColor = DragonGold();
-    button.configuration = config;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
+        config.title = title;
+        config.image = [UIImage systemImageNamed:icon];
+        config.imagePlacement = NSDirectionalRectEdgeTop;
+        config.imagePadding = 8;
+        config.contentInsets = NSDirectionalEdgeInsetsMake(12, 6, 12, 6);
+        config.baseForegroundColor = DragonGold();
+        button.configuration = config;
+    } else {
+        [button setTitle:title forState:UIControlStateNormal];
+        [button setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
+        button.tintColor = DragonGold();
+        button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    }
     button.titleLabel.numberOfLines = 2;
     button.titleLabel.textAlignment = NSTextAlignmentCenter;
     button.accessibilityLabel = title;
@@ -425,23 +432,36 @@ static UIColor *DragonPanel(void) {
     self.profileName = [self label:@"" style:UIFontTextStyleTitle1 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor];
     self.profileButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *selectConfig = [UIButtonConfiguration tintedButtonConfiguration];
-    selectConfig.title = localize(@"dragon.change_profile", nil);
-    selectConfig.image = [UIImage systemImageNamed:@"chevron.down"];
-    selectConfig.imagePadding = 8;
-    selectConfig.baseForegroundColor = DragonGold();
-    self.profileButton.configuration = selectConfig;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *selectConfig = [UIButtonConfiguration tintedButtonConfiguration];
+        selectConfig.title = localize(@"dragon.change_profile", nil);
+        selectConfig.image = [UIImage systemImageNamed:@"chevron.down"];
+        selectConfig.imagePadding = 8;
+        selectConfig.baseForegroundColor = DragonGold();
+        self.profileButton.configuration = selectConfig;
+    } else {
+        [self.profileButton setTitle:localize(@"dragon.change_profile", nil) forState:UIControlStateNormal];
+        self.profileButton.tintColor = DragonGold();
+    }
     [self.profileButton addTarget:self action:@selector(chooseProfile:) forControlEvents:UIControlEventPrimaryActionTriggered];
 
     self.playButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *playConfig = [UIButtonConfiguration filledButtonConfiguration];
-    playConfig.title = localize(@"Play", nil);
-    playConfig.image = [UIImage systemImageNamed:@"play.fill"];
-    playConfig.imagePadding = 9;
-    playConfig.baseBackgroundColor = DragonRed();
-    playConfig.baseForegroundColor = UIColor.whiteColor;
-    playConfig.cornerStyle = UIButtonConfigurationCornerStyleLarge;
-    self.playButton.configuration = playConfig;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *playConfig = [UIButtonConfiguration filledButtonConfiguration];
+        playConfig.title = localize(@"Play", nil);
+        playConfig.image = [UIImage systemImageNamed:@"play.fill"];
+        playConfig.imagePadding = 9;
+        playConfig.baseBackgroundColor = DragonRed();
+        playConfig.baseForegroundColor = UIColor.whiteColor;
+        playConfig.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+        self.playButton.configuration = playConfig;
+    } else {
+        [self.playButton setTitle:localize(@"Play", nil) forState:UIControlStateNormal];
+        [self.playButton setImage:[UIImage systemImageNamed:@"play.fill"] forState:UIControlStateNormal];
+        self.playButton.tintColor = UIColor.whiteColor;
+        self.playButton.backgroundColor = DragonRed();
+        self.playButton.layer.cornerRadius = 14;
+    }
     [self.playButton.heightAnchor constraintGreaterThanOrEqualToConstant:54].active = YES;
     [self.playButton addTarget:self action:@selector(play:) forControlEvents:UIControlEventPrimaryActionTriggered];
     UIStackView *hero = [self panel:@[
@@ -498,9 +518,10 @@ static UIColor *DragonPanel(void) {
         [bottom.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
         [bottom.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
     ]];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refreshDashboard) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
 }
 
+- (void)dragonDidBecomeActive:(NSNotification *)notification { [self refreshDashboard]; }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -531,9 +552,15 @@ static UIColor *DragonPanel(void) {
     self.jitLabel.textColor = jit ? UIColor.systemGreenColor : UIColor.secondaryLabelColor;
     self.profileButton.enabled = [nav dragonCanSelectProfile];
     self.playButton.enabled = [nav dragonCanPlay] && (profile != nil || [nav dragonHasDownload]);
-    UIButtonConfiguration *config = self.playButton.configuration;
-    config.title = [nav dragonPlayTitle];
-    self.playButton.configuration = config;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = self.playButton.configuration;
+        if (![config.title isEqualToString:[nav dragonPlayTitle]]) {
+            config.title = [nav dragonPlayTitle];
+            self.playButton.configuration = config;
+        }
+    } else {
+        [self.playButton setTitle:[nav dragonPlayTitle] forState:UIControlStateNormal];
+    }
     if (nav.topViewController == self) {
         BOOL hide = ![nav dragonHasDownload];
         if (nav.toolbarHidden != hide) [nav setToolbarHidden:hide animated:NO];
