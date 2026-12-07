@@ -409,10 +409,10 @@ static UIColor *DragonPanel(void) {
     UIVisualEffectView *panel = DragonMaterialPanel();
     [panel.contentView addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
-        [stack.leadingAnchor constraintEqualToAnchor:panel.contentView.leadingAnchor],
-        [stack.trailingAnchor constraintEqualToAnchor:panel.contentView.trailingAnchor],
-        [stack.topAnchor constraintEqualToAnchor:panel.contentView.topAnchor],
-        [stack.bottomAnchor constraintEqualToAnchor:panel.contentView.bottomAnchor]
+        [stack.leadingAnchor constraintEqualToAnchor:panel.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:panel.trailingAnchor],
+        [stack.topAnchor constraintEqualToAnchor:panel.topAnchor],
+        [stack.bottomAnchor constraintEqualToAnchor:panel.bottomAnchor]
     ]];
     return panel;
 }

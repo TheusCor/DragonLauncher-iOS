@@ -41,8 +41,12 @@ static inline UIVisualEffectView *DragonGlassBar(void) {
     }
     UIVisualEffectView *view = [[UIVisualEffectView alloc] initWithEffect:effect];
     if (!effect) view.backgroundColor = [UIColor colorWithWhite:0.13 alpha:1];
-    view.layer.cornerRadius = 27;
-    view.clipsToBounds = YES;
+    if (@available(iOS 26.0, tvOS 26.0, *)) {
+        view.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
+    } else {
+        view.layer.cornerRadius = 27;
+        view.clipsToBounds = YES;
+    }
     return view;
 }
 static inline UIVisualEffectView *DragonMaterialPanel(void) {
