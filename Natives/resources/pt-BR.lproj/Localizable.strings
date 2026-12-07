@@ -200,3 +200,12 @@
 
 "dragon.installed" = "Versão instalada";
 "dragon.download_if_needed" = "Download se necessário";
+
+"dragon.settings_short" = "Ajustes";
+"dragon.touch" = "Toque";
+"dragon.gamepad" = "Gamepad";
+"dragon.touch_edit" = "Editar controles de toque";
+"dragon.gamepad_map" = "Mapear botões do gamepad";
+"dragon.control_settings" = "Opções de controle";
+"dragon.touch_next" = "Próxima etapa: analógico flutuante e personalização do HUD.";
+"dragon.gamepad_next" = "Use o mapeador existente para controles Xbox e PlayStation. Presets para mods e navegação completa serão validados na próxima etapa.";

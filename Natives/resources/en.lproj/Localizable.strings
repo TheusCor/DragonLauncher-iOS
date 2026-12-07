@@ -354,3 +354,12 @@
 
 "dragon.installed" = "Version installed";
 "dragon.download_if_needed" = "Download if needed";
+
+"dragon.settings_short" = "Settings";
+"dragon.touch" = "Touch";
+"dragon.gamepad" = "Gamepad";
+"dragon.touch_edit" = "Edit touch controls";
+"dragon.gamepad_map" = "Map gamepad buttons";
+"dragon.control_settings" = "Control options";
+"dragon.touch_next" = "Next stage: floating joystick and HUD customization.";
+"dragon.gamepad_next" = "Use the existing Xbox and PlayStation mapper. Mod presets and full navigation will be validated in the next stage.";

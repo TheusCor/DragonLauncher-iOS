@@ -15,3 +15,7 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 - Use the Dragon identity workflow for independently identified IPAs; verify artifact identity and version. Distinguish source changes, successful CI, and on-device testing.
 - Visual palette: #141414, #222222, #D91620, #E4C29F, #F5F5F5; brighter red allowed for readable small controls. Native UIKit first, no costly game-time animations.
 - The approved red and soft gold dragon icon must be imported from the original approved image; do not silently substitute a different emblem.
+
+## Visual finish and next input milestone
+- v0.2.2 Build 5: successful CI and iPhone 15 screenshots confirm home dashboard, profile screen and navigation; full game launch after visual update remains untested. Build 6 addresses clipped Settings tab, duplicate top item, profile selection styling, compact cards and a touch/gamepad center using existing editors. Keep input implementation unchanged until v0.3.
+- Owner has an Xbox Series X controller. v0.3 must prioritize floating touchscreen analog, configurable HUD, physical gamepad support with complete gameplay/menu navigation, and an optional Dragon Block C preset. Investigate real DBC key bindings, modifiers/combinations, hold/release handling, conflicts, cursor/menu navigation, reconnects and touch HUD hiding. Validate on iPhone 15 using the actual Xbox controller; do not claim full mod compatibility from compilation alone.

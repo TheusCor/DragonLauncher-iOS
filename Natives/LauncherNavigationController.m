@@ -218,7 +218,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 - (void)setupDragonNavigation {
     if (realUIIdiom == UIUserInterfaceIdiomTV) return;
     NSArray *titles = @[localize(@"dragon.home", nil), localize(@"Profiles", nil),
-        localize(@"dragon.controls", nil), localize(@"Settings", nil)];
+        localize(@"dragon.controls", nil), localize(@"dragon.settings_short", nil)];
     NSArray *icons = @[@"house.fill", @"square.stack", @"gamecontroller", @"gearshape"];
     NSMutableArray *buttons = [NSMutableArray new];
     for (NSInteger i = 0; i < titles.count; i++) {
@@ -232,10 +232,10 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             cfg.imagePlacement = NSDirectionalRectEdgeTop;
             cfg.imagePadding = 3;
             cfg.contentInsets = NSDirectionalEdgeInsetsMake(3, 1, 3, 1);
-            cfg.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightMedium];
+            cfg.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightMedium];
             cfg.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id> *(NSDictionary<NSAttributedStringKey,id> *incoming) {
                 NSMutableDictionary *attributes = incoming.mutableCopy;
-                attributes[NSFontAttributeName] = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+                attributes[NSFontAttributeName] = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
                 return attributes;
             };
             button.configuration = cfg;
@@ -244,6 +244,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             [button setImage:[UIImage systemImageNamed:icons[i]] forState:UIControlStateNormal];
             button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
         }
+        button.titleLabel.numberOfLines = 1;
+        button.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         button.titleLabel.adjustsFontSizeToFitWidth = YES;
         button.titleLabel.minimumScaleFactor = 0.7;
         [button addTarget:self action:@selector(dragonTabTapped:) forControlEvents:UIControlEventPrimaryActionTriggered];
@@ -270,11 +272,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 - (void)dragonTabTapped:(UIButton *)sender {
     if (self.presentedViewController || self.topViewController.presentedViewController) return;
     [self.view endEditing:YES];
-    if (sender.tag == 2) {
-        [self enterCustomControls];
-        return;
-    }
-    NSInteger page = sender.tag == 3 ? 2 : sender.tag;
+    NSInteger page = sender.tag == 3 ? 2 : sender.tag == 2 ? 4 : sender.tag;
     LauncherMenuViewController *sidebar = sidebarViewController;
     [sidebar loadViewIfNeeded];
     [sidebar openDragonPage:page];
@@ -288,7 +286,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     BOOL show = top && ([root isKindOfClass:DragonHomeViewController.class] ||
         [root isKindOfClass:LauncherProfilesViewController.class] ||
         [root isKindOfClass:LauncherPreferencesViewController.class] ||
-        [root isKindOfClass:LauncherNewsViewController.class]);
+        [root isKindOfClass:LauncherNewsViewController.class] ||
+        [root isKindOfClass:DragonControlsViewController.class]);
     BOOL childToolbar = top != root && top.toolbarItems.count > 0;
     BOOL showToolbar = [self dragonHasDownload] || childToolbar;
     if (show && self.toolbarHidden == showToolbar) {
@@ -319,7 +318,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         if (!UIEdgeInsetsEqualToEdgeInsets(top.additionalSafeAreaInsets, safe)) top.additionalSafeAreaInsets = safe;
         NSInteger selected = [root isKindOfClass:DragonHomeViewController.class] ? 0 :
             [root isKindOfClass:LauncherProfilesViewController.class] ? 1 :
-            [root isKindOfClass:LauncherPreferencesViewController.class] ? 3 : -1;
+            [root isKindOfClass:LauncherPreferencesViewController.class] ? 3 :
+            [root isKindOfClass:DragonControlsViewController.class] ? 2 : -1;
         UIColor *gold = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
         UIColor *red = [UIColor colorWithRed:241/255.0 green:76/255.0 blue:85/255.0 alpha:1];
         for (UIButton *button in self.dragonTabs) {

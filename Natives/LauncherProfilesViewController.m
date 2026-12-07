@@ -3,6 +3,7 @@
 #import "LauncherPreferences.h"
 #import "LauncherPrefGameDirViewController.h"
 #import "LauncherPrefManageJREViewController.h"
+#import "LauncherPrefContCfgViewController.h"
 #import "LauncherProfileEditorViewController.h"
 #import "LauncherProfilesViewController.h"
 //#import "NSFileManager+NRFileManager.h"
@@ -17,6 +18,15 @@
 #import "installer/ModpackInstallViewController.h"
 #import "ios_uikit_bridge.h"
 #import "utils.h"
+
+// Display only: never rewrite the saved version identifier.
+static NSString *DragonDisplayVersion(NSString *version) {
+    if (!version.length) return @"";
+    NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:@"^([0-9]+(?:\\.[0-9]+)+)-Forge([0-9.]+)(?:-[0-9.]+)?$" options:NSRegularExpressionCaseInsensitive error:nil];
+    NSTextCheckingResult *match = [regex firstMatchInString:version options:0 range:NSMakeRange(0, version.length)];
+    if (!match) return version;
+    return [NSString stringWithFormat:@"Minecraft %@  •  Forge %@", [version substringWithRange:[match rangeAtIndex:1]], [version substringWithRange:[match rangeAtIndex:2]]];
+}
 
 typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     kInstances,
@@ -83,7 +93,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
     self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
-    // The branded dashboard is now a separate home screen.
+    if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 12;
 }
 
 - (void)setupDragonHeader {
@@ -216,6 +226,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
         cell.textLabel.text = localize(@"profile.title.separate_preference", nil);
         cell.detailTextLabel.text = localize(@"dragon.isolation.short", nil);
         UISwitch *view = [UISwitch new];
+        view.onTintColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
         [view setOn:getPrefBool(@"internal.isolated") animated:NO];
         [view addTarget:self action:@selector(actionTogglePrefIsolation:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = view;
@@ -226,8 +237,8 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     NSMutableDictionary *profile = PLProfiles.current.profiles.allValues[row];
 
     cell.textLabel.text = profile[@"name"];
-    cell.detailTextLabel.text = profile[@"lastVersionId"];
-    cell.imageView.layer.magnificationFilter = kCAFilterNearest;
+    cell.detailTextLabel.text = DragonDisplayVersion(profile[@"lastVersionId"]);
+    cell.imageView.layer.magnificationFilter = kCAFilterLinear;
 
     UIImage *fallbackImage = [[UIImage imageNamed:@"DefaultProfile"] _imageWithSize:CGSizeMake(40, 40)];
     [cell.imageView setImageWithURL:[NSURL URLWithString:profile[@"icon"]] placeholderImage:fallbackImage];
@@ -259,6 +270,21 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     }
 
     cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    if (indexPath.section == kProfiles) {
+        BOOL selected = [PLProfiles.current.selectedProfileName isEqualToString:PLProfiles.current.profiles.allValues[indexPath.row][@"name"]];
+        if (selected) {
+            cell.backgroundColor = [UIColor colorWithRed:0.22 green:0.10 blue:0.11 alpha:1];
+            cell.accessoryType = UITableViewCellAccessoryCheckmark;
+            cell.accessibilityTraits |= UIAccessibilityTraitSelected;
+        } else {
+            cell.accessibilityTraits &= ~UIAccessibilityTraitSelected;
+        }
+    }
     cell.textLabel.enabled = cell.detailTextLabel.enabled = cell.userInteractionEnabled;
     return cell;
 }
@@ -371,11 +397,13 @@ static UIColor *DragonPanel(void) {
 }
 
 - (UIStackView *)panel:(NSArray<UIView *> *)views {
-    UIStackView *stack = [self column:views spacing:12];
-    stack.layoutMargins = UIEdgeInsetsMake(16, 16, 16, 16);
+    UIStackView *stack = [self column:views spacing:7];
+    stack.layoutMargins = UIEdgeInsetsMake(12, 12, 12, 12);
     stack.layoutMarginsRelativeArrangement = YES;
     stack.backgroundColor = DragonPanel();
-    stack.layer.cornerRadius = 20;
+    stack.layer.cornerRadius = 16;
+    stack.layer.borderWidth = 0.5;
+    stack.layer.borderColor = [UIColor colorWithWhite:0.24 alpha:1].CGColor;
     return stack;
 }
 
@@ -385,9 +413,15 @@ static UIColor *DragonPanel(void) {
         UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
         config.title = title;
         config.image = [UIImage systemImageNamed:icon];
-        config.imagePlacement = NSDirectionalRectEdgeTop;
-        config.imagePadding = 8;
-        config.contentInsets = NSDirectionalEdgeInsetsMake(12, 6, 12, 6);
+        config.imagePlacement = NSDirectionalRectEdgeLeading;
+        config.imagePadding = 5;
+        config.contentInsets = NSDirectionalEdgeInsetsMake(7, 5, 7, 5);
+        config.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightMedium];
+        config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id> *(NSDictionary<NSAttributedStringKey,id> *incoming) {
+            NSMutableDictionary *attrs = incoming.mutableCopy;
+            attrs[NSFontAttributeName] = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+            return attrs;
+        };
         config.baseForegroundColor = DragonGold();
         button.configuration = config;
     } else {
@@ -402,7 +436,7 @@ static UIColor *DragonPanel(void) {
     button.backgroundColor = DragonPanel();
     button.layer.cornerRadius = 14;
     [button addTarget:self action:selector forControlEvents:UIControlEventPrimaryActionTriggered];
-    [button.heightAnchor constraintGreaterThanOrEqualToConstant:68].active = YES;
+    [button.heightAnchor constraintGreaterThanOrEqualToConstant:48].active = YES;
     return button;
 }
 
@@ -420,9 +454,9 @@ static UIColor *DragonPanel(void) {
 
     UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     logo.contentMode = UIViewContentModeScaleAspectFit;
-    [logo.widthAnchor constraintEqualToConstant:66].active = YES;
-    [logo.heightAnchor constraintEqualToConstant:66].active = YES;
-    UILabel *brand = [self label:@"Dragon Launcher" style:UIFontTextStyleTitle2 color:DragonGold()];
+    [logo.widthAnchor constraintEqualToConstant:44].active = YES;
+    [logo.heightAnchor constraintEqualToConstant:44].active = YES;
+    UILabel *brand = [self label:@"Dragon Launcher" style:UIFontTextStyleHeadline color:DragonGold()];
     NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"0.2.2";
     UILabel *subtitle = [self label:[NSString stringWithFormat:@"Minecraft Java  •  v%@ Alpha", version] style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[logo, [self column:@[brand, subtitle] spacing:4]]];
@@ -430,8 +464,8 @@ static UIColor *DragonPanel(void) {
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
 
-    self.profileName = [self label:@"" style:UIFontTextStyleTitle1 color:UIColor.labelColor];
-    self.profileVersion = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor];
+    self.profileName = [self label:@"" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
+    self.profileVersion = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
     self.profileButton = [UIButton buttonWithType:UIButtonTypeSystem];
     if (@available(iOS 15.0, *)) {
@@ -471,11 +505,11 @@ static UIColor *DragonPanel(void) {
     banner.clipsToBounds = YES;
     banner.layer.cornerRadius = 15;
     banner.accessibilityElementsHidden = YES;
-    [banner.heightAnchor constraintEqualToConstant:116].active = YES;
+    [banner.heightAnchor constraintEqualToConstant:94].active = YES;
     UIStackView *hero = [self panel:@[
         banner,
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
-        self.profileName, self.profileVersion, self.installStatus, self.profileButton, self.playButton
+        self.profileName, self.profileVersion, self.installStatus, self.playButton, self.profileButton
     ]];
 
     UIStackView *quick = [self column:@[
@@ -493,7 +527,7 @@ static UIColor *DragonPanel(void) {
         self.jitLabel
     ]];
 
-    UIStackView *body = [self column:@[header, hero, quick, stats] spacing:18];
+    UIStackView *body = [self column:@[header, hero, quick, stats] spacing:11];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -520,8 +554,13 @@ static UIColor *DragonPanel(void) {
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    self.navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
-    self.navigationItem.leftItemsSupplementBackButton = YES;
+    if (@available(iOS 26.0, *)) {
+        self.navigationItem.leftBarButtonItem = nil;
+        self.navigationItem.leftItemsSupplementBackButton = NO;
+    } else {
+        self.navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
+        self.navigationItem.leftItemsSupplementBackButton = YES;
+    }
     self.navigationItem.rightBarButtonItem = [sidebarViewController drawAccountButton];
     [self refreshDashboard];
 }
@@ -531,7 +570,7 @@ static UIColor *DragonPanel(void) {
     LauncherNavigationController *nav = self.dragonNav;
     NSDictionary *profile = PLProfiles.current.selectedProfile;
     self.profileName.text = profile[@"name"] ?: localize(@"dragon.no_profile", nil);
-    self.profileVersion.text = profile[@"lastVersionId"] ?: @"";
+    self.profileVersion.text = DragonDisplayVersion(profile[@"lastVersionId"]);
     self.installStatus.hidden = (profile == nil);
     BOOL installed = [nav dragonIsProfileInstalled];
     self.installStatus.text = localize(installed ? @"dragon.installed" : @"dragon.download_if_needed", nil);
@@ -586,7 +625,7 @@ static UIColor *DragonPanel(void) {
 }
 - (void)openProfiles { [sidebarViewController openDragonPage:1]; }
 - (void)openSettings { [sidebarViewController openDragonPage:2]; }
-- (void)openControls { [self.dragonNav enterCustomControls]; }
+- (void)openControls { [sidebarViewController openDragonPage:4]; }
 - (void)openModpacks {
     if (![self.dragonNav dragonCanSelectProfile]) return;
     ModpackInstallViewController *vc = [ModpackInstallViewController new];
@@ -594,4 +633,98 @@ static UIColor *DragonPanel(void) {
     [self presentViewController:nav animated:YES completion:nil];
 }
 
+@end
+
+
+#pragma mark - Dragon controls center (existing editors only)
+@interface DragonControlsViewController ()
+@property(nonatomic, strong) UISegmentedControl *mode;
+@end
+
+@implementation DragonControlsViewController
+- (instancetype)init {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) self.title = localize(@"dragon.controls", nil);
+    return self;
+}
+- (NSString *)imageName { return @"gamecontroller"; }
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    self.mode = [[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.touch", nil), localize(@"dragon.gamepad", nil)]];
+    self.mode.selectedSegmentIndex = 0;
+    self.mode.selectedSegmentTintColor = DragonRed();
+    [self.mode addTarget:self action:@selector(modeChanged:) forControlEvents:UIControlEventValueChanged];
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 184)];
+    self.mode.translatesAutoresizingMaskIntoConstraints = NO;
+    UIImageView *preview = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonLandscape"]];
+    preview.contentMode = UIViewContentModeScaleAspectFill;
+    preview.clipsToBounds = YES;
+    preview.layer.cornerRadius = 14;
+    preview.translatesAutoresizingMaskIntoConstraints = NO;
+    UIImageView *symbol = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"gamecontroller"]];
+    symbol.tintColor = DragonGold();
+    symbol.contentMode = UIViewContentModeScaleAspectFit;
+    symbol.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:self.mode];
+    [header addSubview:preview];
+    [preview addSubview:symbol];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.mode.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],
+        [self.mode.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:20],
+        [self.mode.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-20],
+        [preview.topAnchor constraintEqualToAnchor:self.mode.bottomAnchor constant:12],
+        [preview.leadingAnchor constraintEqualToAnchor:self.mode.leadingAnchor],
+        [preview.trailingAnchor constraintEqualToAnchor:self.mode.trailingAnchor],
+        [preview.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],
+        [symbol.centerXAnchor constraintEqualToAnchor:preview.centerXAnchor],
+        [symbol.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],
+        [symbol.widthAnchor constraintEqualToConstant:54],
+        [symbol.heightAnchor constraintEqualToConstant:54]
+    ]];
+    self.tableView.tableHeaderView = header;
+}
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    self.navigationItem.rightBarButtonItem = [sidebarViewController drawAccountButton];
+    [self.tableView reloadData];
+}
+- (void)modeChanged:(UISegmentedControl *)sender { [self.tableView reloadData]; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 1; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return 2; }
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return self.mode.selectedSegmentIndex == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
+}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    return localize(self.mode.selectedSegmentIndex == 0 ? @"dragon.touch_next" : @"dragon.gamepad_next", nil);
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dragonControl"];
+    if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"dragonControl"];
+    BOOL gamepad = self.mode.selectedSegmentIndex == 1;
+    NSString *key = indexPath.row == 0 ? (gamepad ? @"dragon.gamepad_map" : @"dragon.touch_edit") : @"dragon.control_settings";
+    cell.textLabel.text = localize(key, nil);
+    cell.detailTextLabel.text = indexPath.row == 0 ? getPrefObject(gamepad ? @"control.default_gamepad_ctrl" : @"control.default_ctrl") : nil;
+    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    cell.imageView.image = [UIImage systemImageNamed:indexPath.row == 0 ? (gamepad ? @"gamecontroller" : @"hand.tap") : @"gearshape"];
+    cell.imageView.tintColor = DragonGold();
+    cell.backgroundColor = DragonPanel();
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.row == 1) {
+        [sidebarViewController openDragonPage:2];
+        return;
+    }
+    if (self.mode.selectedSegmentIndex == 0) {
+        [(LauncherNavigationController *)self.navigationController enterCustomControls];
+    } else {
+        LauncherPrefContCfgViewController *editor = [LauncherPrefContCfgViewController new];
+        UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:editor];
+        nav.modalInPresentation = YES;
+        nav.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+        [self presentViewController:nav animated:YES completion:nil];
+    }
+}
 @end

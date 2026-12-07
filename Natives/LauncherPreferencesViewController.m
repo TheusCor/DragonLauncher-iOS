@@ -430,6 +430,16 @@
 }
 
 #pragma mark UITableView
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [super tableView:tableView cellForRowAtIndexPath:indexPath];
+    if (self.navigationController) {
+        cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
+        if (! [cell.imageView.tintColor isEqual:UIColor.systemRedColor]) {
+            cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
+        }
+    }
+    return cell;
+}
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) { // Add to general section

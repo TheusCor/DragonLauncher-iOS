@@ -84,11 +84,7 @@
     self.options[2].imageName = @"gearshape";
     self.options[3].imageName = @"newspaper";
     if (realUIIdiom != UIUserInterfaceIdiomTV) {
-        [self.options addObject:(id)[LauncherMenuCustomItem
-                                     title:localize(@"launcher.menu.custom_controls", nil)
-                                     imageName:@"gamecontroller" action:^{
-            [contentNavigationController performSelector:@selector(enterCustomControls)];
-        }]];
+        [self.options addObject:[LauncherMenuCustomItem vcClass:DragonControlsViewController.class]];
     }
     [self.options addObject:
      (id)[LauncherMenuCustomItem
@@ -290,9 +286,16 @@
         } else if (contentNavigationController.viewControllers.count > 1) {
             [contentNavigationController popToRootViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled()];
         }
-        selected.vcArray[0].navigationItem.rightBarButtonItem = self.accountBtnItem;
-        selected.vcArray[0].navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
-        selected.vcArray[0].navigationItem.leftItemsSupplementBackButton = true;
+        UINavigationItem *item = selected.vcArray[0].navigationItem;
+        // Profiles owns its add button; do not overwrite its right-side items.
+        if (![selected.vcArray[0] isKindOfClass:LauncherProfilesViewController.class]) item.rightBarButtonItem = self.accountBtnItem;
+        if (@available(iOS 26.0, *)) {
+            item.leftBarButtonItem = nil;
+            item.leftItemsSupplementBackButton = NO;
+        } else {
+            item.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
+            item.leftItemsSupplementBackButton = YES;
+        }
         [contentNavigationController dragonUpdateChrome];
     }
 }

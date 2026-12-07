@@ -9,3 +9,6 @@
 @interface DragonHomeViewController : UIViewController
 - (void)refreshDashboard;
 @end
+
+@interface DragonControlsViewController : UITableViewController
+@end

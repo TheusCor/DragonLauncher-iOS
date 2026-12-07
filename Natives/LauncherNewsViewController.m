@@ -57,9 +57,14 @@ UIEdgeInsets insets;
         [self showWarningAlert:@"limited_ram" hasPreference:YES exitWhenCompleted:NO];
     }
 
-    self.navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
+    if (@available(iOS 26.0, *)) {
+        self.navigationItem.leftBarButtonItem = nil;
+        self.navigationItem.leftItemsSupplementBackButton = NO;
+    } else {
+        self.navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
+        self.navigationItem.leftItemsSupplementBackButton = YES;
+    }
     self.navigationItem.rightBarButtonItem = [sidebarViewController drawAccountButton];
-    self.navigationItem.leftItemsSupplementBackButton = true;
 }
 
 -(void)showWarningAlert:(NSString *)key hasPreference:(BOOL)isPreferenced exitWhenCompleted:(BOOL)shouldExit {
