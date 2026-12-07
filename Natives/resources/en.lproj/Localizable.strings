@@ -334,3 +334,20 @@
 "controller_configurator.section.footer.controller_style" = "Show different controller button names in this configurator.";
 
 "dragon.version.placeholder" = "Select version...";
+
+"dragon.home" = "Home";
+"dragon.change_profile" = "Change profile";
+"dragon.selected_profile" = "SELECTED PROFILE";
+"dragon.instances" = "Instances";
+"dragon.modpacks" = "Modpacks";
+"dragon.controls" = "Controls";
+"dragon.performance" = "Performance";
+"dragon.game_config" = "GAME CONFIGURATION";
+"dragon.fps_target" = "Target: 60 FPS";
+"dragon.no_profile" = "No profile";
+"dragon.ram_auto" = "Automatic RAM";
+"dragon.ram_value" = "RAM: %ld MB";
+"dragon.java_auto" = "Automatic Java";
+"dragon.jit_ready" = "JIT available";
+"dragon.jit.on_play" = "JIT: on play";
+"dragon.isolation.short" = "Separate settings for this instance.";

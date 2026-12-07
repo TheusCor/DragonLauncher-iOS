@@ -180,3 +180,20 @@
 "profile.title.install_fabric_quilt" = "Instalar Fabric/Quilt";
 "launcher.menu.execute_jar" = "Executar .jar";
 "dragon.version.placeholder" = "Selecionar versão...";
+
+"dragon.home" = "Início";
+"dragon.change_profile" = "Alterar perfil";
+"dragon.selected_profile" = "PERFIL SELECIONADO";
+"dragon.instances" = "Instâncias";
+"dragon.modpacks" = "Modpacks";
+"dragon.controls" = "Controles";
+"dragon.performance" = "Desempenho";
+"dragon.game_config" = "CONFIGURAÇÃO DO JOGO";
+"dragon.fps_target" = "Meta: 60 FPS";
+"dragon.no_profile" = "Nenhum perfil";
+"dragon.ram_auto" = "RAM automática";
+"dragon.ram_value" = "RAM: %ld MB";
+"dragon.java_auto" = "Java automático";
+"dragon.jit_ready" = "JIT disponível";
+"dragon.jit.on_play" = "JIT: ao jogar";
+"dragon.isolation.short" = "Configurações próprias desta instância.";

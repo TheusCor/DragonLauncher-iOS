@@ -8,6 +8,7 @@
 #import "LauncherMenuViewController.h"
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
+#import "LauncherProfilesViewController.h"
 #import "MinecraftResourceDownloadTask.h"
 #import "MinecraftResourceUtils.h"
 #import "PickTextField.h"
@@ -197,13 +198,37 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         NSDebugLog(@"[VersionList] Got %d versions", remoteVersionList.count);
         setPrefObject(@"internal.latest_version", responseObject[@"latest"]);
         [(id)(self.buttonInstall ?: self.buttonInstallItem) setEnabled:YES];
+        [self dragonRefreshHome];
     } failure:^(NSURLSessionTask *operation, NSError *error) {
         NSDebugLog(@"[VersionList] Warning: Unable to fetch version list: %@", error.localizedDescription);
         [(id)(self.buttonInstall ?: self.buttonInstallItem) setEnabled:YES];
+        [self dragonRefreshHome];
     }];
 }
 
 // Invoked by: startup, instance change event
+- (BOOL)dragonCanSelectProfile { return self.versionTextField.enabled; }
+- (BOOL)dragonCanPlay {
+    return self.buttonInstall ? self.buttonInstall.enabled : self.buttonInstallItem.enabled;
+}
+- (BOOL)dragonHasDownload { return !self.progressViewMain.hidden && !self.versionTextField.enabled; }
+- (NSString *)dragonPlayTitle {
+    return (self.buttonInstall ? [self.buttonInstall titleForState:UIControlStateNormal] : self.buttonInstallItem.title) ?: localize(@"Play", nil);
+}
+- (void)dragonSelectProfile:(NSString *)name {
+    if (![self dragonCanSelectProfile] || !PLProfiles.current.profiles[name]) return;
+    NSInteger row = [PLProfiles.current.profiles.allKeys indexOfObject:name];
+    if (row == NSNotFound) return;
+    [self.versionPickerView selectRow:row inComponent:0 animated:NO];
+    [self pickerView:self.versionPickerView didSelectRow:row inComponent:0];
+}
+- (void)dragonRefreshHome {
+    UIViewController *vc = self.topViewController;
+    if ([vc isKindOfClass:DragonHomeViewController.class] && vc.isViewLoaded) {
+        [(DragonHomeViewController *)vc refreshDashboard];
+    }
+}
+
 - (void)reloadProfileList {
     // Reload local version list
     [self fetchLocalVersionList];
@@ -278,6 +303,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         self.buttonInstallItem.enabled = enabled;
     }
     UIApplication.sharedApplication.idleTimerDisabled = !enabled;
+    [self dragonRefreshHome];
 }
 
 - (void)launchMinecraft:(UIButton *)sender {
@@ -489,6 +515,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     ((UIImageView *)self.versionTextField.leftView).image = [pickerView imageAtRow:row column:component];
     self.versionTextField.text = [self pickerView:pickerView titleForRow:row forComponent:component];
     PLProfiles.current.selectedProfileName = self.versionTextField.text;
+    [self dragonRefreshHome];
 }
 
 - (NSInteger)numberOfComponentsInPickerView:(UIPickerView *)pickerView {

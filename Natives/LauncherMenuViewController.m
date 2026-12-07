@@ -65,21 +65,27 @@
     self.navigationItem.titleView = titleView;
     
     self.options = @[
-        [LauncherMenuCustomItem vcClass:LauncherNewsViewController.class],
+        [LauncherMenuCustomItem vcClass:DragonHomeViewController.class],
         [LauncherMenuCustomItem vcClass:LauncherProfilesViewController.class],
         [LauncherMenuCustomItem vcClass:LauncherPreferencesViewController.class],
+        [LauncherMenuCustomItem vcClass:LauncherNewsViewController.class],
     ].mutableCopy;
+    // Use the existing home instance, rather than creating a second navigation root.
+    self.options[0].vcArray = contentNavigationController.viewControllers;
+    self.options[1].imageName = @"square.stack";
+    self.options[2].imageName = @"gearshape";
+    self.options[3].imageName = @"newspaper";
     if (realUIIdiom != UIUserInterfaceIdiomTV) {
         [self.options addObject:(id)[LauncherMenuCustomItem
                                      title:localize(@"launcher.menu.custom_controls", nil)
-                                     imageName:@"MenuCustomControls" action:^{
+                                     imageName:@"gamecontroller" action:^{
             [contentNavigationController performSelector:@selector(enterCustomControls)];
         }]];
     }
     [self.options addObject:
      (id)[LauncherMenuCustomItem
           title:localize(@"launcher.menu.execute_jar", nil)
-          imageName:@"MenuInstallJar" action:^{
+          imageName:@"shippingbox" action:^{
         [contentNavigationController performSelector:@selector(enterModInstaller)];
     }]];
     
@@ -119,6 +125,7 @@
     }
     
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.rowHeight = 54;
     self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
     
     self.navigationController.toolbarHidden = NO;
@@ -136,10 +143,10 @@
     
     [self updateAccountInfo];
     
-    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:1 inSection:0];
+    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:0 inSection:0];
     [self.tableView selectRowAtIndexPath:indexPath animated:YES scrollPosition:UITableViewScrollPositionNone];
     [self tableView:self.tableView didSelectRowAtIndexPath:indexPath];
-    self.lastSelectedIndex = 1;
+    self.lastSelectedIndex = 0;
     
     if (getEntitlementValue(@"get-task-allow")) {
         [self displayProgress:localize(@"login.jit.checking", nil)];
@@ -147,7 +154,9 @@
             [self displayProgress:localize(@"login.jit.enabled", nil)];
             [self displayProgress:nil];
         } else if (@available(iOS 17.0, *)) {
-            // enabling JIT for 17.0+ is done when we actually launch the game
+            // JIT is requested by the existing launch flow on iOS 17+.
+            [self displayProgress:localize(@"dragon.jit.on_play", nil)];
+            [self displayProgress:nil];
         } else {
             [self enableJITWithAltKit];
         }
@@ -187,6 +196,16 @@
     return self.accountBtnItem;
 }
 
+- (void)openDragonPage:(NSInteger)index {
+    if (index < 0 || index >= (NSInteger)self.options.count) return;
+    NSIndexPath *path = [NSIndexPath indexPathForRow:index inSection:0];
+    [self.tableView selectRowAtIndexPath:path animated:NO scrollPosition:UITableViewScrollPositionNone];
+    [self tableView:self.tableView didSelectRowAtIndexPath:path];
+    if (self.splitViewController.displayMode == UISplitViewControllerDisplayModeOneOverSecondary) {
+        [self.splitViewController hideColumn:UISplitViewControllerColumnPrimary];
+    }
+}
+
 - (void)restoreHighlightedSelection {
     // Restore the selected row when the view appears again
     NSIndexPath *indexPath = [NSIndexPath indexPathForRow:self.lastSelectedIndex inSection:0];
@@ -209,6 +228,7 @@
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
     cell.backgroundColor = UIColor.clearColor;
+    cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
     UIView *selection = [UIView new];
     selection.backgroundColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:0.20];
     selection.layer.cornerRadius = 10;
@@ -218,10 +238,10 @@
     UIImage *origImage = [UIImage systemImageNamed:[self.options[indexPath.row]
         performSelector:@selector(imageName)]];
     if (origImage) {
-        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(40, 40)];
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(28, 28)];
         UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext*_Nonnull myContext) {
-            CGFloat scaleFactor = 40/origImage.size.height;
-            [origImage drawInRect:CGRectMake(20 - origImage.size.width*scaleFactor/2, 0, origImage.size.width*scaleFactor, 40)];
+            CGFloat scaleFactor = 24/MAX(origImage.size.height, origImage.size.width);
+            [origImage drawInRect:CGRectMake(14 - origImage.size.width*scaleFactor/2, 14 - origImage.size.height*scaleFactor/2, origImage.size.width*scaleFactor, origImage.size.height*scaleFactor)];
         }];
         cell.imageView.image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     }
@@ -231,7 +251,7 @@
         cell.imageView.layer.minificationFilter = kCAFilterNearest;
         cell.imageView.image = [UIImage imageNamed:[self.options[indexPath.row]
             performSelector:@selector(imageName)]];
-        cell.imageView.image = [cell.imageView.image _imageWithSize:CGSizeMake(40, 40)];
+        cell.imageView.image = [cell.imageView.image _imageWithSize:CGSizeMake(28, 28)];
     }
     return cell;
 }
@@ -351,6 +371,7 @@
     if ([tableVC isKindOfClass:UITableViewController.class]) {
         [tableVC.tableView reloadData];
     }
+    [contentNavigationController dragonRefreshHome];
 }
 
 - (void)displayProgress:(NSString *)status {

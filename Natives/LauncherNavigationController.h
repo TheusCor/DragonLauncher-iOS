@@ -9,6 +9,14 @@ NSMutableArray<NSDictionary *> *localVersionList, *remoteVersionList;
 
 - (void)enterModInstallerWithPath:(NSString *)path hitEnterAfterWindowShown:(BOOL)hitEnter;
 - (void)fetchLocalVersionList;
+- (void)enterCustomControls;
+- (void)performInstallOrShowDetails:(id)sender;
+- (void)dragonSelectProfile:(NSString *)name;
+- (BOOL)dragonCanSelectProfile;
+- (BOOL)dragonCanPlay;
+- (BOOL)dragonHasDownload;
+- (NSString *)dragonPlayTitle;
+- (void)dragonRefreshHome;
 - (void)setInteractionEnabled:(BOOL)enable forDownloading:(BOOL)downloading;
 
 @end
