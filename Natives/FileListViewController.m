@@ -30,6 +30,7 @@
         }
     }
 
+    [self.fileList sortUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
     [self.tableView setSeparatorStyle:UITableViewCellSeparatorStyleSingleLine];
 }
 
@@ -51,13 +52,13 @@
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    [self dismissViewControllerAnimated:YES completion:nil];
-
-    self.whenItemSelected(self.fileList [indexPath.row]);
+    NSString *name = self.fileList[indexPath.row];
+    [self dismissViewControllerAnimated:YES completion:^{ if (self.whenItemSelected) self.whenItemSelected(name); }];
 }
 
+- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath { return !self.dragonReadOnly; }
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle forRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (editingStyle == UITableViewCellEditingStyleDelete) {
+    if (!self.dragonReadOnly && editingStyle == UITableViewCellEditingStyleDelete) {
         NSString *str = [self.fileList objectAtIndex:indexPath.row];
         NSFileManager *fm = [NSFileManager defaultManager];
         NSString *path = [NSString stringWithFormat:@"%@/%@.json", self.listPath, str];

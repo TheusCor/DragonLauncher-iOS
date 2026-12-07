@@ -61,7 +61,7 @@ jobs:
           info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
-          info["CFBundleVersion"] = "15"
+          info["CFBundleVersion"] = "16"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -137,7 +137,7 @@ jobs:
                   assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
-                  assert info["CFBundleVersion"] == "15"
+                  assert info["CFBundleVersion"] == "16"
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()

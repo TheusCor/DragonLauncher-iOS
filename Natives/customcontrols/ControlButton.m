@@ -193,16 +193,25 @@
     self.alpha = [self.properties[@"opacity"] floatValue];
     self.alpha = MAX(self.alpha, isControlModifiable ? 0.1 : 0.01);
     self.backgroundColor = convertARGB2UIColor(propBackgroundColor);
-    if ([self.properties[@"isToggle"] boolValue]) {
-        self.savedBackgroundColor = self.backgroundColor;
-    }
+    if ([self.properties[@"isToggle"] boolValue]) self.savedBackgroundColor = self.backgroundColor;
+    else self.savedBackgroundColor = nil;
 
     self.layer.borderColor = [convertARGB2UIColor(propStrokeColor) CGColor];
     self.layer.cornerRadius = MIN(self.frame.size.width, self.frame.size.height) / 200.0 * propCornerRadius;
     self.layer.borderWidth = propStrokeWidth;
 
     [UIView performWithoutAnimation:^{
-        [self setTitle:self.properties[@"name"] forState:UIControlStateNormal];
+        NSString *name = self.properties[@"name"];
+        NSString *symbol = self.properties[@"dragonSymbol"];
+        UIImage *image = [symbol isKindOfClass:NSString.class] && symbol.length ? [UIImage systemImageNamed:symbol] : nil;
+        if (self.properties[@"dragonFontSize"]) {
+            CGFloat size = [self.properties[@"dragonFontSize"] floatValue];
+            self.titleLabel.font = [UIFont systemFontOfSize:size > 0 ? MAX(8,MIN(32,size)) : 17];
+        }
+        [self setTitle:image ? nil : name forState:UIControlStateNormal];
+        [self setImage:image forState:UIControlStateNormal];
+        self.imageView.contentMode = UIViewContentModeScaleAspectFit;
+        self.accessibilityLabel = name;
         [self layoutIfNeeded];
     }];
 }
@@ -226,6 +235,16 @@
  * @param y Coordinate on the y axis
  */
 - (void)snapAndAlignX:(CGFloat)x Y:(CGFloat)y {
+    NSInteger mode = [(ControlLayout *)self.superview dragonSnapMode];
+    if (isControlModifiable && mode != 0) {
+        if (mode == 1) { x = round(x/16.0)*16.0; y = round(y/16.0)*16.0; }
+        x = MAX(0,MIN(x,self.superview.bounds.size.width-self.frame.size.width));
+        y = MAX(0,MIN(y,self.superview.bounds.size.height-self.frame.size.height));
+        self.properties[@"dynamicX"] = [self generateDynamicX:x];
+        self.properties[@"dynamicY"] = [self generateDynamicY:y];
+        CGRect frame = self.frame; frame.origin = CGPointMake(x,y); self.frame = frame;
+        return;
+    }
     NSString *dynamicX = [self generateDynamicX:x];
     NSString *dynamicY = [self generateDynamicY:y];
 
