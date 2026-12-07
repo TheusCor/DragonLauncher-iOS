@@ -455,3 +455,5 @@
 "dragon.hud.preset.transform" = "Transformation";
 "dragon.hud.preset.fly" = "Fly";
 "dragon.hud.preset.skill" = "Skill";
+
+"dragon.hud.close" = "Close";

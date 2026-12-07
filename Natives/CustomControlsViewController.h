@@ -13,6 +13,9 @@ typedef void (^SetDefaultCtrlBlock)(NSString *);
 
 @property(nonatomic) GetDefaultCtrlBlock getDefaultCtrl;
 @property(nonatomic) SetDefaultCtrlBlock setDefaultCtrl;
+// Set before presentation: presentingViewController may be nil in viewDidLoad.
+@property(nonatomic) BOOL editingInGame;
+@property(nonatomic,copy) void (^onGameEditorDismiss)(void);
 
 @property(nonatomic) UIGestureRecognizer* currentGesture;
 

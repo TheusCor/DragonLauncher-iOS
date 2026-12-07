@@ -881,6 +881,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 #pragma mark - Input: on-surface functions
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+    if (gestureRecognizer==self.edgeGesture || otherGestureRecognizer==self.edgeGesture) return NO;
     return YES;
 }
 

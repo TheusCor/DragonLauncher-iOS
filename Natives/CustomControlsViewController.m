@@ -56,7 +56,7 @@ static NSString *DragonHUDPath(NSString *name) {
 @end
 
 @implementation CustomControlsViewController
-#define isInGame [self.presentingViewController respondsToSelector:@selector(loadCustomControls)]
+#define isInGame self.editingInGame
 
 - (void)viewDidLoad
 {
@@ -163,7 +163,11 @@ static NSString *DragonHUDPath(NSString *name) {
     [super viewWillDisappear:animated];
     if (self.isBeingDismissed) {
         isControlModifiable = NO;
-        if (isInGame) [self.presentingViewController performSelector:@selector(loadCustomControls)];
+        if (isInGame && self.onGameEditorDismiss) {
+            void (^reload)(void)=self.onGameEditorDismiss;
+            self.onGameEditorDismiss=nil;
+            reload();
+        }
     }
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
@@ -192,6 +196,23 @@ static NSString *DragonHUDPath(NSString *name) {
     [button addTarget:self action:action forControlEvents:UIControlEventPrimaryActionTriggered];
     return button;
 }
+- (UIButton *)hudIconTool:(NSString *)key icon:(NSString *)icon action:(SEL)action {
+    UIButton *button=[self hudTool:key icon:icon action:action];
+    button.accessibilityLabel=localize(key,nil);
+    if (@available(iOS 15.0,*)) {
+        UIButtonConfiguration *config=button.configuration;
+        config.title=nil;
+        config.imagePadding=0;
+        config.contentInsets=NSDirectionalEdgeInsetsMake(5,5,5,5);
+        button.configuration=config;
+    } else {
+        [button setTitle:nil forState:UIControlStateNormal];
+        button.contentEdgeInsets=UIEdgeInsetsMake(5,5,5,5);
+    }
+    [button.widthAnchor constraintEqualToConstant:40].active=YES;
+    [button.heightAnchor constraintGreaterThanOrEqualToConstant:40].active=YES;
+    return button;
+}
 - (void)hudSetTitle:(NSString *)title forButton:(UIButton *)button {
     if (!button) return;
     if (@available(iOS 15.0, *)) {
@@ -213,18 +234,23 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudOutline.layer.borderColor = [UIColor colorWithRed:1 green:.67 blue:.28 alpha:1].CGColor;
     self.hudOutline.hidden = YES;
     [self.view insertSubview:self.hudOutline belowSubview:self.resizeView];
-    self.hudUndo = [self hudTool:@"dragon.hud.undo" icon:@"arrow.uturn.backward" action:@selector(hudUndoAction)];
+    self.hudUndo = [self hudIconTool:@"dragon.hud.undo" icon:@"arrow.uturn.backward" action:@selector(hudUndoAction)];
     self.hudRedo = [self hudTool:@"dragon.hud.redo" icon:@"arrow.uturn.forward" action:@selector(hudRedoAction)];
-    self.hudSelection = [self hudTool:@"dragon.hud.properties" icon:@"slider.horizontal.3" action:@selector(hudInspectorAction)];
+    self.hudSelection = [self hudIconTool:@"dragon.hud.properties" icon:@"slider.horizontal.3" action:@selector(hudInspectorAction)];
     self.hudSnap = [self hudTool:@"dragon.hud.snap_auto" icon:@"grid" action:@selector(hudSnapAction:)];
     self.hudPreview = [self hudTool:@"dragon.hud.preview_edit" icon:@"eye" action:@selector(hudPreviewAction:)];
-    self.hudAdd=[self hudTool:@"dragon.hud.add" icon:@"plus" action:@selector(hudAddActions:)];
+    self.hudAdd=[self hudIconTool:@"dragon.hud.add" icon:@"plus" action:@selector(hudAddActions:)];
     self.hudTitle=[UILabel new];
     self.hudTitle.text=@"HUD Studio";
     self.hudTitle.textColor=UIColor.whiteColor;
     self.hudTitle.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     self.hudTitle.accessibilityTraits=UIAccessibilityTraitHeader;
-    UIButton *more=[self hudTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudMoreActions:)];
+    self.hudTitle.adjustsFontSizeToFitWidth=YES;
+    self.hudTitle.minimumScaleFactor=.70;
+    self.hudTitle.lineBreakMode=NSLineBreakByTruncatingTail;
+    [self.hudTitle setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [self.hudTitle setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIButton *more=[self hudIconTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudMoreActions:)];
     UIButton *save=[self hudTool:@"dragon.hud.apply" icon:@"checkmark" action:@selector(hudApplyAction)];
     if (@available(iOS 15.0,*)) {
         UIButtonConfiguration *config=[UIButtonConfiguration filledButtonConfiguration];
@@ -237,10 +263,8 @@ static NSString *DragonHUDPath(NSString *name) {
         save.configuration=config;
     }
     UIStackView *bar=[[UIStackView alloc] initWithArrangedSubviews:@[
-        [self hudTool:@"dragon.hud.exit" icon:@"chevron.left" action:@selector(actionMenuExit)],
-        self.hudTitle,self.hudAdd,
-        [self hudTool:@"dragon.hud.layouts" icon:@"square.stack" action:@selector(hudLayoutActions:)],
-        self.hudSelection,more,save
+        [self hudIconTool:@"dragon.hud.exit" icon:@"chevron.left" action:@selector(actionMenuExit)],
+        self.hudTitle,self.hudAdd,self.hudUndo,self.hudSelection,more,save
     ]];
     bar.axis=UILayoutConstraintAxisHorizontal;
     bar.alignment=UIStackViewAlignmentCenter;
@@ -252,6 +276,7 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudToolbar=[UIScrollView new];
     self.hudToolbar.translatesAutoresizingMaskIntoConstraints=NO;
     self.hudToolbar.showsHorizontalScrollIndicator=NO;
+    self.hudToolbar.scrollEnabled=NO;
     self.hudToolbar.backgroundColor=UIColor.clearColor;
     [self.hudChrome.contentView addSubview:self.hudToolbar];
     [self.hudToolbar addSubview:bar];
@@ -259,8 +284,7 @@ static NSString *DragonHUDPath(NSString *name) {
     [NSLayoutConstraint activateConstraints:@[
         [self.hudChrome.topAnchor constraintEqualToAnchor:safe.topAnchor constant:4],
         [self.hudChrome.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
-        [self.hudChrome.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-12],
-        [self.hudChrome.widthAnchor constraintEqualToAnchor:safe.widthAnchor multiplier:.88],
+        [self.hudChrome.widthAnchor constraintEqualToAnchor:safe.widthAnchor constant:-12],
         [self.hudChrome.heightAnchor constraintEqualToConstant:48],
         [self.hudToolbar.leadingAnchor constraintEqualToAnchor:self.hudChrome.contentView.leadingAnchor constant:5],
         [self.hudToolbar.trailingAnchor constraintEqualToAnchor:self.hudChrome.contentView.trailingAnchor constant:-5],
@@ -270,7 +294,8 @@ static NSString *DragonHUDPath(NSString *name) {
         [bar.trailingAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.trailingAnchor constant:-4],
         [bar.topAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.topAnchor],
         [bar.bottomAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.bottomAnchor],
-        [bar.heightAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.heightAnchor]
+        [bar.heightAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.heightAnchor],
+        [bar.widthAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.widthAnchor constant:-8]
     ]];
     [self buildHUDInspector];
     [self refreshHUDToolbar];
@@ -303,15 +328,16 @@ static NSString *DragonHUDPath(NSString *name) {
         [slider addTarget:self action:@selector(hudQuickPropertyChanged:) forControlEvents:UIControlEventValueChanged];
         [slider.heightAnchor constraintEqualToConstant:24].active=YES;
     }
-    UIButton *close=[self hudTool:@"Close" icon:@"xmark" action:@selector(hudInspectorAction)];
+    UIButton *close=[self hudIconTool:@"dragon.hud.close" icon:@"xmark" action:@selector(hudInspectorAction)];
     UIStackView *heading=[[UIStackView alloc] initWithArrangedSubviews:@[self.hudInspectorName,close]];
     heading.alignment=UIStackViewAlignmentCenter;
     [self.hudInspectorName setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     UIButton *advanced=[self hudTool:@"dragon.hud.mapping_advanced" icon:@"keyboard" action:@selector(actionMenuBtnEdit)];
-    UIButton *actions=[self hudTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudSelectedActions:)];
+    UIButton *actions=[self hudIconTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudSelectedActions:)];
     UIStackView *bottom=[[UIStackView alloc] initWithArrangedSubviews:@[advanced,actions]];
     bottom.axis=UILayoutConstraintAxisHorizontal;
-    bottom.distribution=UIStackViewDistributionFillEqually;
+    bottom.distribution=UIStackViewDistributionFill;
+    bottom.spacing=4;
     UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,self.hudSizeLabel,self.hudSizeSlider,self.hudOpacityLabel,self.hudOpacitySlider,bottom]];
     stack.axis=UILayoutConstraintAxisVertical;
     stack.spacing=3;
@@ -344,8 +370,8 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudSizeLabel.text=[NSString stringWithFormat:@"%@ · %.0f × %.0f",localize(@"custom_controls.button_edit.size",nil),w,h];
     self.hudOpacityLabel.text=[NSString stringWithFormat:@"%@ · %.0f%%",localize(@"dragon.hud.opacity",nil),self.hudOpacitySlider.value];
     CGRect safe=UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
-    CGFloat panelW=MIN(252,CGRectGetWidth(safe)-16);
-    CGFloat panelH=196;
+    CGFloat panelW=MIN(278,CGRectGetWidth(safe)-16);
+    CGFloat panelH=210;
     CGRect buttonFrame=[self.ctrlView convertRect:button.frame toView:self.view];
     CGFloat x=CGRectGetMidX(buttonFrame)>CGRectGetMidX(safe)?CGRectGetMinX(safe)+8:CGRectGetMaxX(safe)-panelW-8;
     CGFloat y=CGRectGetMidY(safe)-panelH/2;
@@ -377,11 +403,12 @@ static NSString *DragonHUDPath(NSString *name) {
     ControlButton *button = [self hudSelectedButton];
     BOOL editing = self.previewMode == 0 && self.navigationBar.hidden;
     self.hudUndo.enabled = editing && self.undoManager.canUndo;
+    self.hudUndo.hidden=!editing;
     self.hudRedo.enabled = editing && self.undoManager.canRedo;
     self.hudAdd.enabled=editing;
     self.hudSelection.hidden=!editing || !button;
     self.hudSelection.enabled=editing && button!=nil;
-    [self hudSetTitle:localize(@"dragon.hud.properties",nil) forButton:self.hudSelection];
+    // Icon-only toolbar; keep the localized accessibility label.
     self.hudTitle.text=self.previewMode?localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil):@"HUD Studio";
     self.hudOutline.hidden = !editing || !button;
     if (editing && button) {

@@ -345,3 +345,5 @@
 "dragon.hud.preset.transform" = "Transformação";
 "dragon.hud.preset.fly" = "Voar";
 "dragon.hud.preset.skill" = "Habilidade";
+
+"dragon.hud.close" = "Fechar";

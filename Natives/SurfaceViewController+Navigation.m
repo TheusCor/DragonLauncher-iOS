@@ -46,7 +46,9 @@
     self.edgeGesture=[[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
     self.edgeGesture.edges=UIRectEdgeRight;
     self.edgeGesture.delegate=self;
-    [self.touchView addGestureRecognizer:self.edgeGesture];
+    // Observe the real screen edge independently of whichever HUD view is on top.
+    self.edgeGesture.cancelsTouchesInView=YES;
+    [self.view addGestureRecognizer:self.edgeGesture];
 
     if (realUIIdiom!=UIUserInterfaceIdiomTV) {
         UIButton *handle=[UIButton buttonWithType:UIButtonTypeSystem];
@@ -61,6 +63,7 @@
         UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
         pan.maximumNumberOfTouches=1;
         [handle addGestureRecognizer:pan];
+        handle.hidden=YES;
         self.dragonMenuHandle=handle;
         [self.view addSubview:handle];
     }
@@ -89,10 +92,15 @@
 }
 - (void)dragonSetMenuOpen:(BOOL)open animated:(BOOL)animated {
     if (open && self.presentedViewController) return;
-    if (self.dragonMenuOpen==open && self.menuView.hidden==!open) return;
+    if (self.dragonMenuOpen==open && self.menuView.hidden==!open) {
+        self.dragonMenuHandle.hidden=!open;
+        return;
+    }
     [self dragonCancelFloatingMovement];
     self.dragonMenuOpen=open;
     if (open) {
+        self.dragonMenuHandle.hidden=NO;
+        self.dragonMenuShield.alpha=0;
         self.dragonMenuShield.hidden=NO;
         self.menuView.hidden=NO;
         [self.view bringSubviewToFront:self.dragonMenuShield];
@@ -109,18 +117,33 @@
             if (self.dragonMenuOpen!=open) return;
             self.menuView.hidden=!open;
             self.dragonMenuShield.hidden=!open;
+            self.dragonMenuHandle.hidden=!open;
             [self setNeedsUpdateOfHomeIndicatorAutoHidden];
             [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
             [self setNeedsStatusBarAppearanceUpdate];
         }];
 }
 - (void)handleRightEdge:(UIPanGestureRecognizer *)sender {
-    if (sender.state==UIGestureRecognizerStateBegan) [self dragonCancelFloatingMovement];
-    if (sender.state!=UIGestureRecognizerStateEnded) return;
-    CGFloat dx=[sender translationInView:self.view].x;
-    CGFloat vx=[sender velocityInView:self.view].x;
-    if (dx < -16 || vx < -180) [self dragonSetMenuOpen:YES animated:YES];
-    else if (dx > 16 || vx > 180) [self dragonSetMenuOpen:NO animated:YES];
+    CGPoint translation=[sender translationInView:self.view];
+    CGPoint velocity=[sender velocityInView:self.view];
+    if (sender.state==UIGestureRecognizerStateBegan) {
+        [self dragonCancelFloatingMovement];
+    } else if (sender.state==UIGestureRecognizerStateChanged) {
+        if (!self.dragonMenuOpen && sender==self.edgeGesture) {
+            self.dragonMenuHandle.hidden=!(translation.x < -10 && fabs(translation.x)>fabs(translation.y));
+        }
+    } else if (sender.state==UIGestureRecognizerStateEnded) {
+        BOOL horizontal=fabs(translation.x)>=fabs(translation.y);
+        if (horizontal && (translation.x < -16 || velocity.x < -180)) {
+            [self dragonSetMenuOpen:YES animated:YES];
+        } else if (horizontal && (translation.x > 16 || velocity.x > 180)) {
+            [self dragonSetMenuOpen:NO animated:YES];
+        } else {
+            self.dragonMenuHandle.hidden=!self.dragonMenuOpen;
+        }
+    } else if (sender.state==UIGestureRecognizerStateCancelled || sender.state==UIGestureRecognizerStateFailed) {
+        self.dragonMenuHandle.hidden=!self.dragonMenuOpen;
+    }
 }
 
 - (void)actionForceClose {
@@ -152,6 +175,11 @@
     [self dragonSetMenuOpen:NO animated:NO];
     [self.ctrlView removeAllButtons];
     CustomControlsViewController *vc = [[CustomControlsViewController alloc] init];
+    vc.editingInGame=YES;
+    __weak SurfaceViewController *owner=self;
+    vc.onGameEditorDismiss=^{
+        [owner performSelector:@selector(loadCustomControls)];
+    };
     vc.modalPresentationStyle = UIModalPresentationOverFullScreen;
     vc.setDefaultCtrl = ^(NSString *name){
         if (PLProfiles.current.selectedProfile[@"defaultTouchCtrl"]) {
