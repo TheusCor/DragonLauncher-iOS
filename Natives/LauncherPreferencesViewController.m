@@ -222,6 +222,33 @@
         ], @[
             // Control settings
             @{@"icon": @"gamecontroller"},
+            @{@"key": @"dragon_floating_joystick",
+                @"hasDetail": @YES,
+                @"icon": @"circle.circle",
+                @"type": self.typeSwitch,
+                @"enableCondition": whenNotInGame,
+                @"requestReload": @YES
+            },
+            @{@"key": @"dragon_joystick_size",
+                @"hasDetail": @YES, @"icon": @"arrow.up.left.and.arrow.down.right.circle",
+                @"type": self.typeSlider, @"min": @(64), @"max": @(160),
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
+            @{@"key": @"dragon_joystick_opacity",
+                @"hasDetail": @YES, @"icon": @"circle.lefthalf.filled",
+                @"type": self.typeSlider, @"min": @(15), @"max": @(100),
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
+            @{@"key": @"dragon_joystick_sensitivity",
+                @"hasDetail": @YES, @"icon": @"speedometer",
+                @"type": self.typeSlider, @"min": @(50), @"max": @(200),
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
+            @{@"key": @"dragon_joystick_deadzone",
+                @"hasDetail": @YES, @"icon": @"scope",
+                @"type": self.typeSlider, @"min": @(10), @"max": @(50),
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
             @{@"key": @"default_gamepad_ctrl",
                 @"icon": @"hammer",
                 @"type": self.typeChildPane,

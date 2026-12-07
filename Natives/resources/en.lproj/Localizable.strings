@@ -361,7 +361,7 @@
 "dragon.touch_edit" = "Edit touch controls";
 "dragon.gamepad_map" = "Map gamepad buttons";
 "dragon.control_settings" = "Control options";
-"dragon.touch_next" = "Next stage: floating joystick and HUD customization.";
+"dragon.touch_next" = "Experimental floating joystick. Adjust size, opacity, sensitivity and deadzone in Settings > Controls. Original layout is preserved.";
 "dragon.gamepad_next" = "Use the existing Xbox and PlayStation mapper. Mod presets and full navigation will be validated in the next stage.";
 
 "dragon.settings_general" = "General";
@@ -387,3 +387,15 @@
 
 "dragon.details_show" = "Show modpacks and game configuration";
 "dragon.details_hide" = "Hide modpacks and game configuration";
+
+"preference.title.dragon_floating_joystick" = "Floating joystick";
+"preference.detail.dragon_floating_joystick" = "Appears when touching the lower-left free HUD area. Replaces the fixed joystick and simple WASD buttons in gameplay. Disable to restore the original layout. Configure before playing.";
+"preference.title.dragon_joystick_size" = "Joystick size (pt)";
+"preference.detail.dragon_joystick_size" = "Diameter of the virtual joystick base.";
+"preference.title.dragon_joystick_opacity" = "Opacity (%)";
+"preference.detail.dragon_joystick_opacity" = "Visibility of the joystick during touch.";
+"preference.title.dragon_joystick_sensitivity" = "Sensitivity (%)";
+"preference.detail.dragon_joystick_sensitivity" = "Adjusts the travel needed to start moving. Minecraft still determines movement speed.";
+"preference.title.dragon_joystick_deadzone" = "Deadzone (%)";
+"preference.detail.dragon_joystick_deadzone" = "Movement below this percentage sends no keys.";
+"dragon.floating_short" = "Experimental · configure before playing";

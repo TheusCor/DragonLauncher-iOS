@@ -5,6 +5,7 @@
 #import "authenticator/BaseAuthenticator.h"
 #import "customcontrols/ControlButton.h"
 #import "customcontrols/ControlDrawer.h"
+#import "customcontrols/ControlJoystick.h"
 #import "customcontrols/ControlSubButton.h"
 #import "customcontrols/CustomControlsUtils.h"
 
@@ -22,6 +23,7 @@
 #import "ios_uikit_bridge.h"
 
 #include "glfw_keycodes.h"
+#include "input/DragonMovement.h"
 #include "utils.h"
 
 #include <dlfcn.h>
@@ -32,10 +34,147 @@ int memorystatus_control(uint32_t command, int32_t pid, uint32_t flags, void *bu
 static int currentHotbarSlot = -1;
 static GameSurfaceView* pojavWindow;
 
+// Independent touch-only overlay, below the existing HUD and above the game
+// surface. It never participates in control-map serialization or camera gestures.
+@interface DragonFloatingStick : UIView
+@property(nonatomic, copy) BOOL (^canStart)(void);
+@property(nonatomic, strong) UIView *ring, *knob;
+@property(nonatomic, strong) UITouch *activeTouch;
+@property(nonatomic) CGPoint origin;
+@property(nonatomic) uint8_t pressedMask;
+@property(nonatomic) CGFloat diameter, opacity, sensitivity, deadzone;
+- (void)cancelMovement;
+- (void)reloadPreferences;
+@end
+
+@implementation DragonFloatingStick
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.backgroundColor = UIColor.clearColor;
+        self.multipleTouchEnabled = YES;
+        self.clipsToBounds = NO;
+        self.accessibilityElementsHidden = YES;
+        self.ring = [UIView new];
+        self.ring.userInteractionEnabled = NO;
+        self.ring.backgroundColor = [UIColor colorWithWhite:0.12 alpha:0.52];
+        self.ring.layer.borderWidth = 1.5;
+        self.ring.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.75].CGColor;
+        self.knob = [UIView new];
+        self.knob.userInteractionEnabled = NO;
+        self.knob.backgroundColor = [UIColor colorWithWhite:0.85 alpha:0.82];
+        self.knob.layer.borderColor = UIColor.whiteColor.CGColor;
+        self.knob.layer.borderWidth = 1;
+        [self addSubview:self.ring];
+        [self addSubview:self.knob];
+        self.ring.hidden = self.knob.hidden = YES;
+        [self reloadPreferences];
+    }
+    return self;
+}
+- (void)reloadPreferences {
+    [self cancelMovement];
+    self.diameter = MAX(64, MIN(160, getPrefFloat(@"control.dragon_joystick_size")));
+    self.opacity = MAX(0.15, MIN(1, getPrefFloat(@"control.dragon_joystick_opacity") / 100.0));
+    self.sensitivity = MAX(0.5, MIN(2, getPrefFloat(@"control.dragon_joystick_sensitivity") / 100.0));
+    self.deadzone = MAX(0.10, MIN(0.50, getPrefFloat(@"control.dragon_joystick_deadzone") / 100.0));
+    self.ring.alpha = self.knob.alpha = self.opacity;
+    self.ring.bounds = CGRectMake(0, 0, self.diameter, self.diameter);
+    self.ring.layer.cornerRadius = self.diameter / 2;
+    CGFloat knobSize = self.diameter * 0.36;
+    self.knob.bounds = CGRectMake(0, 0, knobSize, knobSize);
+    self.knob.layer.cornerRadius = knobSize / 2;
+}
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    if (self.hidden || !self.userInteractionEnabled || self.activeTouch ||
+        !self.canStart || !self.canStart()) return nil;
+    CGFloat w = self.bounds.size.width, h = self.bounds.size.height;
+    // Leave the upper HUD, right camera region and central hotbar available.
+    if (point.x >= 0 && point.x < w * 0.42 &&
+        point.y >= h * 0.28 && point.y < h * 0.88) return self;
+    return nil;
+}
+- (void)sendMask:(uint8_t)mask {
+    const int keys[] = {GLFW_KEY_W, GLFW_KEY_A, GLFW_KEY_S, GLFW_KEY_D};
+    const uint8_t changed = self.pressedMask ^ mask;
+    // Release old directions before pressing the new ones, and only emit deltas.
+    for (int i=0;i<4;i++) if ((changed & (1<<i)) && !(mask & (1<<i)))
+        CallbackBridge_nativeSendKey(keys[i], 0, 0, 0);
+    for (int i=0;i<4;i++) if ((changed & (1<<i)) && (mask & (1<<i)))
+        CallbackBridge_nativeSendKey(keys[i], 0, 1, 0);
+    self.pressedMask = mask;
+}
+- (void)cancelMovement {
+    [self sendMask:0];
+    self.activeTouch = nil;
+    self.ring.hidden = self.knob.hidden = YES;
+}
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (self.activeTouch || !self.canStart || !self.canStart()) return;
+    for (UITouch *touch in touches) {
+        if (touch.type != UITouchTypeDirect) continue;
+        self.activeTouch = touch;
+        self.origin = [touch locationInView:self];
+        self.ring.center = self.knob.center = self.origin;
+        self.ring.hidden = self.knob.hidden = NO;
+        [self sendMask:0];
+        break;
+    }
+}
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!self.activeTouch || ![touches containsObject:self.activeTouch]) return;
+    if (!self.canStart || !self.canStart()) { [self cancelMovement]; return; }
+    CGPoint point = [self.activeTouch locationInView:self];
+    CGFloat dx = point.x - self.origin.x, dy = point.y - self.origin.y;
+    CGFloat distance = hypot(dx,dy);
+    CGFloat visualTravel = self.diameter * 0.32;
+    CGFloat travel = visualTravel / self.sensitivity;
+    [self sendMask:DragonMovementMask(dx,dy,travel,self.deadzone)];
+    // Move the base with the thumb when it crosses the travel limit.
+    if (distance > travel) {
+        self.origin.x = point.x - dx * travel / distance;
+        self.origin.y = point.y - dy * travel / distance;
+        dx = point.x - self.origin.x;
+        dy = point.y - self.origin.y;
+        distance = travel;
+    }
+    CGFloat fraction = MIN(1, distance / travel);
+    CGFloat scale = distance > 0 ? visualTravel * fraction / distance : 0;
+    self.ring.center = self.origin;
+    self.knob.center = CGPointMake(self.origin.x + dx * scale, self.origin.y + dy * scale);
+}
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (self.activeTouch && [touches containsObject:self.activeTouch]) [self cancelMovement];
+}
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (self.activeTouch && [touches containsObject:self.activeTouch]) [self cancelMovement];
+}
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window) [self cancelMovement];
+}
+@end
+
+static BOOL DragonIsMovementKey(int key) {
+    return key == GLFW_KEY_W || key == GLFW_KEY_A || key == GLFW_KEY_S || key == GLFW_KEY_D;
+}
+static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
+    if ([button isKindOfClass:ControlJoystick.class]) return YES;
+    // Do not hide drawers or combined mod commands.
+    if (button.class != ControlButton.class) return NO;
+    BOOL found = NO;
+    for (NSNumber *key in button.properties[@"keycodes"]) {
+        if (key.intValue == 0) continue;
+        if (!DragonIsMovementKey(key.intValue)) return NO;
+        found = YES;
+    }
+    return found;
+}
+
 @interface SurfaceViewController ()<UITextFieldDelegate, UIGestureRecognizerDelegate> {
 }
 
 @property(nonatomic) NSDictionary* metadata;
+@property(nonatomic, strong) DragonFloatingStick *floatingStick;
 
 @property(nonatomic) TrackedTextField *inputTextField;
 @property(nonatomic) NSMutableArray* swipeableButtons;
@@ -128,6 +267,25 @@ static GameSurfaceView* pojavWindow;
 
     [self.rootView addSubview:self.touchView];
     [self.rootView addSubview:self.ctrlView];
+    if (!isTVOS && getPrefBool(@"control.dragon_floating_joystick")) {
+        self.floatingStick = [[DragonFloatingStick alloc] initWithFrame:self.ctrlView.frame];
+        self.floatingStick.autoresizingMask = UIViewAutoresizingNone;
+        __weak SurfaceViewController *weakSelf = self;
+        self.floatingStick.canStart = ^BOOL{
+            SurfaceViewController *owner = weakSelf;
+            return owner && [owner dragonFloatingAvailable] && !owner.toggleHidden &&
+                !owner.ctrlView.hidden && owner.menuView.hidden &&
+                !owner.presentedViewController && !owner.inputTextField.isFirstResponder &&
+                UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+        };
+        [self.rootView insertSubview:self.floatingStick belowSubview:self.ctrlView];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonCancelFloatingMovement)
+            name:UIApplicationWillResignActiveNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonKeyboardChanged:)
+            name:GCKeyboardDidConnectNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonKeyboardChanged:)
+            name:GCKeyboardDidDisconnectNotification object:nil];
+    }
 
     [self performSelector:@selector(setupCategory_Navigation)];
 
@@ -205,6 +363,7 @@ static GameSurfaceView* pojavWindow;
 
     [KeyboardInput initKeycodeTable];
     self.mouseConnectCallback = [[NSNotificationCenter defaultCenter] addObserverForName:GCMouseDidConnectNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+        [self dragonCancelFloatingMovement];
         NSLog(@"Input: Mouse connected!");
         GCMouse* mouse = note.object;
         [self registerMouseCallbacks:mouse];
@@ -231,6 +390,7 @@ static GameSurfaceView* pojavWindow;
 
     // TODO: deal with multiple controllers by letting users decide which one to use?
     self.controllerConnectCallback = [[NSNotificationCenter defaultCenter] addObserverForName:GCControllerDidConnectNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+        [self dragonCancelFloatingMovement];
         NSLog(@"Input: Controller connected!");
         GCController* controller = note.object;
         [ControllerInput initKeycodeTable];
@@ -240,6 +400,7 @@ static GameSurfaceView* pojavWindow;
         if (getPrefBool(@"control.hardware_hide")) {
             self.ctrlView.hidden = YES;
         }
+        [self updateControlHiddenState:self.toggleHidden];
     }];
     self.controllerDisconnectCallback = [[NSNotificationCenter defaultCenter] addObserverForName:GCControllerDidDisconnectNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
         NSLog(@"Input: Controller disconnected!");
@@ -248,6 +409,7 @@ static GameSurfaceView* pojavWindow;
         if (getPrefBool(@"control.hardware_hide")) {
             self.ctrlView.hidden = NO;
         }
+        [self updateControlHiddenState:self.toggleHidden];
     }];
     if (GCController.controllers.count == 1) {
         [ControllerInput initKeycodeTable];
@@ -274,6 +436,23 @@ static GameSurfaceView* pojavWindow;
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     [self setNeedsUpdateOfPrefersPointerLocked];
+}
+- (void)viewWillDisappear:(BOOL)animated {
+    [self dragonCancelFloatingMovement];
+    [super viewWillDisappear:animated];
+}
+- (BOOL)dragonFloatingAvailable {
+    return self.floatingStick != nil && isGrabbing &&
+        GCController.controllers.count == 0 && GCKeyboard.coalescedKeyboard == nil;
+}
+- (void)dragonCancelFloatingMovement {
+    [self.floatingStick cancelMovement];
+}
+- (void)dragonKeyboardChanged:(NSNotification *)note {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self dragonCancelFloatingMovement];
+        [self updateControlHiddenState:self.toggleHidden];
+    });
 }
 
 - (void)updateAudioSettings {
@@ -335,6 +514,11 @@ static GameSurfaceView* pojavWindow;
     self.shouldHideControlsFromRecording = getPrefFloat(@"control.recording_hide");
     [self.ctrlView hideViewFromCapture:self.shouldHideControlsFromRecording];
     self.ctrlView.frame = getSafeArea(self.view.frame);
+    [self.floatingStick reloadPreferences];
+    self.floatingStick.frame = self.ctrlView.frame;
+    if ([self.floatingStick.layer respondsToSelector:@selector(disableUpdateMask)]) {
+        self.floatingStick.layer.disableUpdateMask = self.shouldHideControlsFromRecording ? ((1 << 1) | (1 << 4)) : 0;
+    }
 
     // Update gestures state
     self.slideableHotbar = getPrefBool(@"control.slideable_hotbar");
@@ -391,12 +575,15 @@ static GameSurfaceView* pojavWindow;
 }
 
 - (void)updateControlHiddenState:(BOOL)hide {
+    BOOL floating = [self dragonFloatingAvailable];
+    if (!floating || hide || self.ctrlView.hidden) [self dragonCancelFloatingMovement];
     for (UIView *view in self.ctrlView.subviews) {
         ControlButton *button = (ControlButton *)view;
         if (!button.canBeHidden) continue;
         BOOL hidden = hide || !(
             (isGrabbing && [button.properties[@"displayInGame"] boolValue]) ||
             (!isGrabbing && [button.properties[@"displayInMenu"] boolValue]));
+        if (floating && DragonIsSimpleMovementButton(button)) hidden = YES;
         if (!hidden && ![button isKindOfClass:ControlSubButton.class]) {
             button.hidden = hidden;
             if ([button isKindOfClass:ControlDrawer.class]) {
@@ -409,6 +596,7 @@ static GameSurfaceView* pojavWindow;
 }
 
 - (void)updateGrabState {
+    [self dragonCancelFloatingMovement];
     // Update cursor position
     if (isGrabbing == JNI_TRUE) {
         CGFloat screenScale = self.surfaceView.layer.contentsScale;
@@ -422,7 +610,7 @@ static GameSurfaceView* pojavWindow;
     [self setNeedsUpdateOfPrefersPointerLocked];
 
     // Update buttons visibility
-    [self updateControlHiddenState:NO];
+    [self updateControlHiddenState:self.floatingStick ? self.toggleHidden : NO];
 }
 
 - (void)launchMinecraft {
@@ -441,6 +629,7 @@ static GameSurfaceView* pojavWindow;
 }
 
 - (void)loadCustomControls {
+    [self dragonCancelFloatingMovement];
     self.edgeGesture.enabled = YES;
     [self.swipeableButtons removeAllObjects];
     NSString *controlFile = [PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];
@@ -490,6 +679,7 @@ static GameSurfaceView* pojavWindow;
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
 {
+    [self dragonCancelFloatingMovement];
     [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext>  _Nonnull context) {
         self.rootView.bounds = CGRectMake(0, 0, size.width + 30.0, size.height);
 
@@ -501,6 +691,7 @@ static GameSurfaceView* pojavWindow;
 
         // Update custom controls button position
         self.ctrlView.frame = getSafeArea(self.view.frame);
+        self.floatingStick.frame = self.ctrlView.frame;
         [self.ctrlView.subviews makeObjectsPerformSelector:@selector(update)];
 
         // Update game resolution
@@ -552,6 +743,7 @@ static GameSurfaceView* pojavWindow;
 
 - (void)keyboardGesture:(UIGestureRecognizer*)gestureRecognizer {
     if (gestureRecognizer.state == UIGestureRecognizerStateBegan) {
+        [self dragonCancelFloatingMovement];
         if (self.inputTextField.isFirstResponder) {
             [self.inputTextField resignFirstResponder];
             self.inputTextField.alpha = 1.0f;
@@ -833,6 +1025,7 @@ static GameSurfaceView* pojavWindow;
             switch (keycode) {
                 case SPECIALBTN_KEYBOARD:
                     if (held == 0) {
+                        [self dragonCancelFloatingMovement];
                         if (self.inputTextField.isFirstResponder) {
                             [self.inputTextField resignFirstResponder];
                             self.inputTextField.alpha = 1.0f;
@@ -882,6 +1075,7 @@ static GameSurfaceView* pojavWindow;
                     break;
 
                 case SPECIALBTN_MENU:
+                    [self dragonCancelFloatingMovement];
                     if (!held) {
                         [self actionOpenNavigationMenu];
                     }
@@ -902,6 +1096,10 @@ static GameSurfaceView* pojavWindow;
 
 - (void)executebtn_down:(ControlButton *)sender
 {
+    // Prefer an explicit HUD movement action over any in-progress floating touch.
+    for (NSNumber *key in sender.properties[@"keycodes"]) {
+        if (DragonIsMovementKey(key.intValue)) { [self dragonCancelFloatingMovement]; break; }
+    }
     if(self.shouldTriggerHaptic) {
         [self.lightHaptic impactOccurred];
     }

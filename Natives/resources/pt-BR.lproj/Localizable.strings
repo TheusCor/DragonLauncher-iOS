@@ -207,7 +207,7 @@
 "dragon.touch_edit" = "Editar controles de toque";
 "dragon.gamepad_map" = "Mapear botões do gamepad";
 "dragon.control_settings" = "Opções de controle";
-"dragon.touch_next" = "Próxima etapa: analógico flutuante e personalização do HUD.";
+"dragon.touch_next" = "Analógico flutuante experimental. Ajuste tamanho, opacidade, sensibilidade e zona morta em Ajustes > Controles. O layout original é preservado.";
 "dragon.gamepad_next" = "Use o mapeador existente para controles Xbox e PlayStation. Presets para mods e navegação completa serão validados na próxima etapa.";
 
 "dragon.settings_general" = "Geral";
@@ -277,3 +277,15 @@
 
 "dragon.details_show" = "Mostrar Modpacks e configuração do jogo";
 "dragon.details_hide" = "Ocultar Modpacks e configuração do jogo";
+
+"preference.title.dragon_floating_joystick" = "Analógico flutuante";
+"preference.detail.dragon_floating_joystick" = "Surge ao tocar na região inferior esquerda livre do HUD. Substitui o analógico fixo e os botões simples de WASD durante o jogo. Desative para voltar ao layout original. Configure antes de jogar.";
+"preference.title.dragon_joystick_size" = "Tamanho do analógico (pt)";
+"preference.detail.dragon_joystick_size" = "Diâmetro da base do analógico virtual.";
+"preference.title.dragon_joystick_opacity" = "Opacidade (%)";
+"preference.detail.dragon_joystick_opacity" = "Visibilidade do analógico durante o toque.";
+"preference.title.dragon_joystick_sensitivity" = "Sensibilidade (%)";
+"preference.detail.dragon_joystick_sensitivity" = "Ajusta a distância necessária para iniciar a movimentação. A velocidade do Minecraft continua definida pelo jogo.";
+"preference.title.dragon_joystick_deadzone" = "Zona morta (%)";
+"preference.detail.dragon_joystick_deadzone" = "Movimentos menores que esta porcentagem não enviam teclas.";
+"dragon.floating_short" = "Experimental · configure antes de jogar";

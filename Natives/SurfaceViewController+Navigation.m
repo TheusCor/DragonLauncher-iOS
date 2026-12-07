@@ -77,6 +77,7 @@ static CGPoint lastCenterPoint;
     CGPoint translation = [sender translationInView:sender.view];
 
     if (sender.state == UIGestureRecognizerStateBegan) {
+        [self dragonCancelFloatingMovement];
         self.menuView.hidden = NO;
     } else if (sender.state == UIGestureRecognizerStateChanged) {
         self.rootView.center = CGPointMake(lastCenterPoint.x + translation.x/2, centerY + translation.y/10.0);
@@ -194,6 +195,7 @@ static CGPoint lastCenterPoint;
 }
 
 - (void)didSelectMenuItem:(int)item {
+    [self dragonCancelFloatingMovement];
     switch (item) {
         case 0:
             [self actionForceClose];

@@ -1,9 +1,9 @@
-name: Dragon Launcher - v0.2.2 Alpha
+name: Dragon Launcher - v0.3.0 Alpha
 
 on:
   workflow_dispatch:
   push:
-    branches: [alpha-v0.2-ui]
+    branches: [alpha-v0.3-controls]
 
 permissions:
   contents: read
@@ -60,8 +60,8 @@ jobs:
           info["CFBundleIdentifier"] = dragon_id
           info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
-          info["CFBundleShortVersionString"] = "0.2.2"
-          info["CFBundleVersion"] = "14"
+          info["CFBundleShortVersionString"] = "0.3.0"
+          info["CFBundleVersion"] = "15"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -105,6 +105,11 @@ jobs:
           "$RUNNER_TEMP/dragon-artwork/bin/python" scripts/prepare_dragon_artwork.py
           plutil -lint Natives/resources/pt-BR.lproj/Localizable.strings Natives/resources/en.lproj/Localizable.strings
 
+      - name: Test floating joystick movement math
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror tests/dragon_movement_test.c -lm -o "$RUNNER_TEMP/dragon-movement-test"
+          "$RUNNER_TEMP/dragon-movement-test"
+
       - name: Build iOS IPA
         env:
           CMAKE_POLICY_VERSION_MINIMUM: '3.5'
@@ -118,8 +123,8 @@ jobs:
           import plistlib, shutil, zipfile
           out = Path("artifacts")
           variants = {
-              "org.angelauramc.amethyst-1.0-ios.ipa": "DragonLauncher-v0.2.2-alpha-full.ipa",
-              "org.angelauramc.amethyst.slimmed-1.0-ios.ipa": "DragonLauncher-v0.2.2-alpha-slim.ipa",
+              "org.angelauramc.amethyst-1.0-ios.ipa": "DragonLauncher-v0.3.0-alpha-full.ipa",
+              "org.angelauramc.amethyst.slimmed-1.0-ios.ipa": "DragonLauncher-v0.3.0-alpha-slim.ipa",
           }
           dist = out / "dragon"
           dist.mkdir(exist_ok=True)
@@ -131,8 +136,8 @@ jobs:
                   info = plistlib.loads(z.read(prefix + "Info.plist"))
                   assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
-                  assert info["CFBundleShortVersionString"] == "0.2.2"
-                  assert info["CFBundleVersion"] == "14"
+                  assert info["CFBundleShortVersionString"] == "0.3.0"
+                  assert info["CFBundleVersion"] == "15"
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()
@@ -148,15 +153,15 @@ jobs:
       - name: Upload Dragon Launcher full IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DragonLauncher-v0.2.2-alpha-full
-          path: artifacts/dragon/DragonLauncher-v0.2.2-alpha-full.ipa
+          name: DragonLauncher-v0.3.0-alpha-full
+          path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-full.ipa
           if-no-files-found: error
           retention-days: 7
 
       - name: Upload Dragon Launcher slim IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DragonLauncher-v0.2.2-alpha-slim
-          path: artifacts/dragon/DragonLauncher-v0.2.2-alpha-slim.ipa
+          name: DragonLauncher-v0.3.0-alpha-slim
+          path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-slim.ipa
           if-no-files-found: error
           retention-days: 7

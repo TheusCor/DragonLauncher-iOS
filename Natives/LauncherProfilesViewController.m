@@ -1001,13 +1001,16 @@ static UIColor *DragonPanel(void) {
     self.touchPreview.hidden = self.selectedMode != 0;
     self.previewSymbol.hidden = self.selectedMode == 0;
 }
+- (void)floatingSwitchChanged:(UISwitch *)sender {
+    setPrefBool(@"control.dragon_floating_joystick", sender.on);
+}
 - (void)modeChanged:(UIButton *)sender {
     self.selectedMode = sender.tag;
     [self updateControlMode];
     [self.tableView reloadData];
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 1; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return 2; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.selectedMode == 0 ? 3 : 2; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
 }
@@ -1015,6 +1018,24 @@ static UIColor *DragonPanel(void) {
     return localize(self.selectedMode == 0 ? @"dragon.touch_next" : @"dragon.gamepad_next", nil);
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (self.selectedMode == 0 && indexPath.row == 2) {
+        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+        cell.textLabel.text = localize(@"preference.title.dragon_floating_joystick", nil);
+        cell.textLabel.numberOfLines = 0;
+        cell.detailTextLabel.text = localize(@"dragon.floating_short", nil);
+        cell.detailTextLabel.numberOfLines = 0;
+        cell.imageView.image = [UIImage systemImageNamed:@"circle.circle"];
+        cell.imageView.tintColor = DragonGold();
+        cell.backgroundColor = DragonPanel();
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        UISwitch *toggle = [UISwitch new];
+        toggle.on = getPrefBool(@"control.dragon_floating_joystick");
+        toggle.onTintColor = DragonRed();
+        toggle.accessibilityLabel = cell.textLabel.text;
+        [toggle addTarget:self action:@selector(floatingSwitchChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        return cell;
+    }
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dragonControl"];
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"dragonControl"];
     BOOL gamepad = self.selectedMode == 1;
@@ -1032,6 +1053,7 @@ static UIColor *DragonPanel(void) {
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (self.selectedMode == 0 && indexPath.row == 2) return;
     if (indexPath.row == 1) {
         [sidebarViewController openDragonPage:2];
         return;
