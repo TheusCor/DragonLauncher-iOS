@@ -39,12 +39,14 @@ static GameSurfaceView* pojavWindow;
 @interface DragonFloatingStick : UIView {
     DragonSprintState _sprint;
     DragonTapState _taps;
+    DragonTapSequence _tapSequence;
 }
 @property(nonatomic,strong) NSArray<UIView *> *trail;
 @property(nonatomic) CGPoint recentOrigin, touchStart;
 @property(nonatomic) NSTimeInterval touchStartedAt;
 @property(nonatomic) CGFloat touchExcursion;
 @property(nonatomic) BOOL touchMovedDirection, tapSprint;
+@property(nonatomic) NSUInteger tapGeneration;
 @property(nonatomic) BOOL sprintEnabled, minimalStyle, sprintKeyDown;
 @property(nonatomic, copy) BOOL (^canStart)(void);
 @property(nonatomic, strong) UIView *ring, *knob;
@@ -140,7 +142,45 @@ static GameSurfaceView* pojavWindow;
     self.ring.hidden=self.knob.hidden=YES;
     for (UIView *dot in self.trail) dot.hidden=YES;
 }
+- (void)stopTapSequence {
+    self.tapGeneration++;
+    if (_tapSequence.phase!=DragonTapIdle) {
+        DragonTapSequenceReset(&_tapSequence);
+        [self setSprintActive:NO];
+        [self sendMask:0];
+    }
+}
+- (void)emitMask:(uint8_t)mask sprint:(BOOL)sprint {
+    if (DragonTapSequenceDefer(&_tapSequence,mask,sprint)) return;
+    if (!sprint) [self setSprintActive:NO];
+    [self sendMask:mask];
+    if (sprint) [self setSprintActive:YES];
+}
+- (void)beginTapPulse {
+    [self stopTapSequence];
+    DragonTapSequenceBegin(&_tapSequence);
+    [self setSprintActive:NO];
+    [self sendMask:DragonW];
+    NSUInteger generation=self.tapGeneration;
+    __weak DragonFloatingStick *weakSelf=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(DRAGON_TAP_PULSE_SECONDS*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        DragonFloatingStick *owner=weakSelf;
+        if (!owner || owner.tapGeneration!=generation) return;
+        if (!owner.canStart || !owner.canStart()) { [owner cancelMovement]; return; }
+        [owner sendMask:0];
+        DragonTapSequenceRelease(&owner->_tapSequence);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(DRAGON_TAP_GAP_SECONDS*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            DragonFloatingStick *current=weakSelf;
+            if (!current || current.tapGeneration!=generation) return;
+            if (!current.canStart || !current.canStart()) { [current cancelMovement]; return; }
+            int sprint=0;
+            uint8_t mask=DragonTapSequenceResume(&current->_tapSequence,&sprint);
+            if (current.activeTouch) [current emitMask:mask sprint:sprint];
+        });
+    });
+}
 - (void)cancelMovement {
+    [self stopTapSequence];
     [self setSprintActive:NO];
     [self sendMask:0];
     DragonSprintReset(&_sprint);
@@ -156,9 +196,7 @@ static GameSurfaceView* pojavWindow;
     uint8_t mask=DragonMovementMask(dx,dy,travel,self.deadzone);
     if (mask) self.touchMovedDirection=YES;
     BOOL sprint=DragonSprintUpdate(&_sprint,mask,now,self.sprintEnabled);
-    if (!sprint) [self setSprintActive:NO];
-    [self sendMask:mask];
-    if (sprint) [self setSprintActive:YES];
+    [self emitMask:mask sprint:sprint];
     if (distance>travel) {
         self.origin=CGPointMake(point.x-dx*travel/distance,point.y-dy*travel/distance);
         dx=point.x-self.origin.x; dy=point.y-self.origin.y; distance=travel;
@@ -189,6 +227,7 @@ static GameSurfaceView* pojavWindow;
         BOOL armed=DragonSprintArmed(&_sprint,touch.timestamp);
         BOOL retap=self.sprintEnabled && DragonSprintRetap(&_sprint,dx,dy,travel,self.deadzone,touch.timestamp);
         BOOL doubleTap=DragonTapConsume(&_taps,point.x,point.y,travel,touch.timestamp,self.sprintEnabled);
+        if (!doubleTap) [self stopTapSequence];
         self.touchStart=point;
         self.touchStartedAt=touch.timestamp;
         self.touchExcursion=0;
@@ -230,10 +269,12 @@ static GameSurfaceView* pojavWindow;
         self.sprintEnabled && !self.touchMovedDirection && !self.tapSprint);
     self.tapSprint=NO;
     DragonSprintUpdate(&_sprint,0,self.activeTouch.timestamp,self.sprintEnabled);
+    [self stopTapSequence];
     [self setSprintActive:NO];
     [self sendMask:0];
     self.activeTouch=nil;
     [self hideStick];
+    if (_taps.armed) [self beginTapPulse];
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (self.activeTouch && [touches containsObject:self.activeTouch]) [self cancelMovement];

@@ -41,7 +41,7 @@ static inline int DragonSprintRetap(const DragonSprintState *s,double x,double y
 }
 // Two stationary taps in the free movement area are an explicit forward
 // sprint gesture, even when the floating stick has no persistent center.
-// The first tap is neutral; the second must be nearby or just ahead.
+// A short completed tap requests a forward pulse; the second must be nearby or ahead.
 typedef struct { uint8_t armed; double x,y,released; } DragonTapState;
 static inline void DragonTapReset(DragonTapState *s) { *s=(DragonTapState){0}; }
 static inline void DragonTapFinish(DragonTapState *s,double x,double y,double duration,double excursion,double now,int enabled) {
@@ -65,5 +65,31 @@ static inline int DragonTapConsume(DragonTapState *s,double x,double y,double tr
 // Releasing or leaving forward direction follows normal sprint state rules.
 static inline void DragonSprintStartTap(DragonSprintState *s,double now) {
     *s=(DragonSprintState){.mask=DragonW,.sprint=1,.began=now};
+}
+// A stationary first tap must produce a real W down/up, not just prime Ctrl.
+// At normal Minecraft tick rate, 90ms per phase allows a game tick to
+// observe both states. The main-queue runtime schedules the next phase
+// from the actual release, rather than collapsing overdue deadlines.
+#define DRAGON_TAP_PULSE_SECONDS .09
+#define DRAGON_TAP_GAP_SECONDS .09
+enum { DragonTapIdle=0, DragonTapPulse=1, DragonTapGap=2 };
+typedef struct {
+    uint8_t phase, pendingMask, pendingSprint;
+} DragonTapSequence;
+static inline void DragonTapSequenceReset(DragonTapSequence *s) { *s=(DragonTapSequence){0}; }
+static inline void DragonTapSequenceBegin(DragonTapSequence *s) {
+    DragonTapSequenceReset(s); s->phase=DragonTapPulse;
+}
+static inline int DragonTapSequenceDefer(DragonTapSequence *s,uint8_t mask,int sprint) {
+    if (s->phase==DragonTapIdle) return 0;
+    s->pendingMask=mask; s->pendingSprint=sprint!=0; return 1;
+}
+static inline void DragonTapSequenceRelease(DragonTapSequence *s) {
+    if (s->phase==DragonTapPulse) s->phase=DragonTapGap;
+}
+static inline uint8_t DragonTapSequenceResume(DragonTapSequence *s,int *sprint) {
+    if (s->phase!=DragonTapGap) { *sprint=0; return 0; }
+    uint8_t mask=s->pendingMask; *sprint=s->pendingSprint;
+    DragonTapSequenceReset(s); return mask;
 }
 #endif

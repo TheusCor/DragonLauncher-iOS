@@ -89,6 +89,29 @@ int main(void) {
     assert(!DragonSprintArmed(&s,18.21));
     DragonSprintStartTap(&s,19);
     assert(!DragonSprintUpdate(&s,DragonS,19.1,1));
-    puts("Dragon movement: directional math, sprint swipes and stationary double taps passed");
+    DragonTapSequence seq={0};
+    int sprint=0;
+    assert(!DragonTapSequenceDefer(&seq,DragonW,1));
+    DragonTapSequenceBegin(&seq);
+    assert(seq.phase==DragonTapPulse);
+    assert(DragonTapSequenceDefer(&seq,DragonW,1)); // rapid second touch
+    DragonTapSequenceRelease(&seq);
+    assert(seq.phase==DragonTapGap);
+    assert(DragonTapSequenceDefer(&seq,DragonW|DragonD,1)); // steering during gap
+    assert(DragonTapSequenceResume(&seq,&sprint)==(DragonW|DragonD) && sprint);
+    assert(seq.phase==DragonTapIdle);
+    DragonTapSequenceBegin(&seq);
+    DragonTapSequenceRelease(&seq);
+    assert(DragonTapSequenceResume(&seq,&sprint)==0 && !sprint); // isolated tap
+    DragonTapSequenceBegin(&seq);
+    assert(DragonTapSequenceDefer(&seq,DragonW,1));
+    DragonTapSequenceReset(&seq); // interrupted or unrelated touch
+    assert(DragonTapSequenceResume(&seq,&sprint)==0 && !sprint);
+    DragonTapSequenceBegin(&seq);
+    DragonTapSequenceRelease(&seq);
+    assert(DragonTapSequenceDefer(&seq,DragonW,1));
+    assert(DragonTapSequenceDefer(&seq,0,0)); // return to neutral before resume
+    assert(DragonTapSequenceResume(&seq,&sprint)==0 && !sprint);
+    puts("Dragon movement: directional math, sprint swipes, stationary taps and separated W pulse phases passed");
     return 0;
 }

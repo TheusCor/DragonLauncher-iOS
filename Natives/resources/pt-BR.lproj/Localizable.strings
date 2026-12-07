@@ -316,6 +316,6 @@
 "dragon.hud.text_only" = "Somente texto";
 
 "preference.title.dragon_joystick_sprint" = "Corrida por duplo avanço";
-"preference.detail.dragon_joystick_sprint" = "Avance duas vezes rapidamente ou dê dois toques próximos na área livre do analógico e mantenha o segundo pressionado. Mantenha Ctrl esquerdo como tecla de corrida no Minecraft.";
+"preference.detail.dragon_joystick_sprint" = "Um toque curto na área livre dá um passo para frente. Dois toques próximos, mantendo o segundo pressionado, ou dois arrastes para frente acionam a corrida. Mantenha Ctrl esquerdo como tecla de corrida no Minecraft.";
 "preference.title.dragon_joystick_minimal" = "Visual dinâmico minimalista";
 "preference.detail.dragon_joystick_minimal" = "Polegar com rastro discreto, sem base circular. Desative para restaurar o visual circular.";
