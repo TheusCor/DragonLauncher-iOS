@@ -342,7 +342,12 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     }
     // Use one moving glass element, not four independently colored backgrounds.
     // Begin from the current presentation position for rapid consecutive taps.
-    [UIView animateWithDuration:0.36 delay:0 usingSpringWithDamping:0.78 initialSpringVelocity:0
+    // A small initial stretch is released by the spring when changing tabs.
+    if (changed && CGAffineTransformIsIdentity(bubble.transform) &&
+        bubble.layer.animationKeys.count == 0) {
+        bubble.transform = CGAffineTransformMakeScale(1.13, 0.94);
+    }
+    [UIView animateWithDuration:0.46 delay:0 usingSpringWithDamping:0.66 initialSpringVelocity:0
         options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
         animations:^{
             bubble.bounds = bounds;
@@ -369,7 +374,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         CGRect first = [self dragonSelectionFrameForTab:0];
         CGRect last = [self dragonSelectionFrameForTab:self.dragonTabs.count-1];
         CGFloat x = MAX(CGRectGetMidX(first), MIN(CGRectGetMidX(last), point.x));
-        CGFloat stretch = MIN(0.12, fabs([pan velocityInView:content].x) / 5000.0);
+        CGFloat stretch = MIN(0.21, 0.035 + fabs([pan velocityInView:content].x) / 3600.0);
         bubble.center = CGPointMake(x, CGRectGetMidY(first));
         bubble.transform = CGAffineTransformMakeScale(1 + stretch, 1 - stretch * 0.5);
         return;

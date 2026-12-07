@@ -33,7 +33,7 @@ static inline UIVisualEffectView *DragonGlassBar(void) {
     if (!UIAccessibilityIsReduceTransparencyEnabled()) {
         if (@available(iOS 26.0, tvOS 26.0, *)) {
             UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-            glass.tintColor = [UIColor colorWithRed:0.30 green:0.12 blue:0.15 alpha:0.13];
+            glass.tintColor = [UIColor colorWithRed:0.30 green:0.12 blue:0.15 alpha:0.07];
             effect = glass;
         } else {
             effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
@@ -68,7 +68,7 @@ static inline UIVisualEffectView *DragonGlassSelection(void) {
     if (!reduced) {
         if (@available(iOS 26.0, tvOS 26.0, *)) {
             UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-            glass.tintColor = [DragonGlassRed() colorWithAlphaComponent:0.56];
+            glass.tintColor = [DragonGlassRed() colorWithAlphaComponent:0.42];
             effect = glass;
         } else {
             effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark];
@@ -82,11 +82,11 @@ static inline UIVisualEffectView *DragonGlassSelection(void) {
     }
     // A restrained tint and edge keep the selection readable even without refraction.
     view.backgroundColor = effect ? UIColor.clearColor : DragonGlassRed();
-    view.contentView.backgroundColor = effect ? [DragonGlassRed() colorWithAlphaComponent:0.23] : UIColor.clearColor;
+    view.contentView.backgroundColor = effect ? [DragonGlassRed() colorWithAlphaComponent:0.11] : UIColor.clearColor;
     view.layer.cornerRadius = 24;
     view.layer.cornerCurve = kCACornerCurveContinuous;
     view.layer.borderWidth = 0.65;
-    view.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor;
+    view.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.30].CGColor;
     view.clipsToBounds = YES;
     return view;
 }

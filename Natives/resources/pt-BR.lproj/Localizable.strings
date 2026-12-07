@@ -269,3 +269,8 @@
 "dragon.desc_advanced" = "Depuração e opções extras";
 
 "dragon.home_subtitle" = "Gerencie seus perfis e jogue.";
+
+"dragon.landscape_subtitle" = "Jogue seus mundos, modpacks e instâncias.";
+"dragon.landscape_pages" = "Paisagens de Minecraft";
+"dragon.modpacks_subtitle" = "Gerencie e instale modpacks";
+"dragon.news_button" = "Notícias do launcher";

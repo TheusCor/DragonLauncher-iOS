@@ -379,3 +379,8 @@
 "dragon.desc_advanced" = "Debugging and extra options";
 
 "dragon.home_subtitle" = "Manage your profiles and play.";
+
+"dragon.landscape_subtitle" = "Play your worlds, modpacks and instances.";
+"dragon.landscape_pages" = "Minecraft landscapes";
+"dragon.modpacks_subtitle" = "Manage and install modpacks";
+"dragon.news_button" = "Launcher news";

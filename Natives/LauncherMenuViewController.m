@@ -290,7 +290,8 @@
         }
         UINavigationItem *item = selected.vcArray[0].navigationItem;
         // Profiles owns its add button; do not overwrite its right-side items.
-        if (![selected.vcArray[0] isKindOfClass:LauncherProfilesViewController.class]) item.rightBarButtonItem = self.accountBtnItem;
+        if (![selected.vcArray[0] isKindOfClass:LauncherProfilesViewController.class] &&
+            ![selected.vcArray[0] isKindOfClass:DragonHomeViewController.class]) item.rightBarButtonItem = self.accountBtnItem;
         if (@available(iOS 26.0, *)) {
             item.leftBarButtonItem = nil;
             item.leftItemsSupplementBackButton = NO;

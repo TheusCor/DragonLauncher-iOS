@@ -107,15 +107,19 @@ def mix(a, b, t):
     t = max(0, min(1, t))
     return tuple(int(x+(y-x)*t) for x,y in zip(a,b))
 
-def voxel_scene(night=False):
+def voxel_scene(night=False, dawn=False):
     W,H = 800,450
     im = Image.new("RGB",(W,H))
     d = ImageDraw.Draw(im)
     sky1, sky2 = ((13,18,48),(76,71,126)) if night else ((30,13,28),(225,106,65))
     for y in range(H):
         d.line((0,y,W,y),fill=mix(sky1,sky2,y/(H*.77)))
+    if dawn:
+        sky1, sky2 = (40,48,87),(245,173,124)
+        for y in range(H):
+            d.line((0,y,W,y),fill=mix(sky1,sky2,y/(H*.77)))
     sun = (211,222,255) if night else (255,212,144)
-    sx, sy = 595,90
+    sx, sy = (185,118) if dawn else (595,90)
     glow = Image.new("RGBA",(W,H))
     gd = ImageDraw.Draw(glow)
     for rad in range(128,0,-4):
@@ -123,7 +127,7 @@ def voxel_scene(night=False):
     im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB")
     d=ImageDraw.Draw(im)
     d.rectangle((sx-26,sy-26,sx+26,sy+26),fill=sun)
-    rand=random.Random(61)
+    rand=random.Random(83 if dawn else 61)
     for _ in range(25):
         cx,cy=rand.randrange(W),rand.randrange(30,190)
         if night: d.rectangle((cx,cy,cx+2,cy+2),fill=(163,172,207))
@@ -146,7 +150,7 @@ def voxel_scene(night=False):
         d.polygon([p1,q1,q2,p2],fill=right)
         d.polygon([p3,p2,q2,q3],fill=left)
     for x,z in sorted(((x,z) for x in range(-15,17) for z in range(-12,20)),key=lambda v:sum(v)):
-        height=round(1.9*math.sin(x*.28)+1.7*math.cos(z*.26)+1.1*math.sin((x+z)*.34))
+        height=round(1.9*math.sin(x*.28+(1.6 if dawn else 0))+1.7*math.cos(z*.26)+1.1*math.sin((x+z)*.34))
         green=(57,84,60) if night else (100,119,50)
         tint=rand.uniform(0,.23)
         top=mix(green,(155,153,91),tint)
@@ -167,6 +171,7 @@ sunset=voxel_scene(False)
 night=voxel_scene(True)
 image_asset("DragonLandscape",sunset,"landscape.png")
 image_asset("DragonControlLandscape",night,"night.png")
+image_asset("DragonDawnLandscape",voxel_scene(dawn=True),"dawn.png")
 
 def backdrop(with_scene):
     W,H=540,960

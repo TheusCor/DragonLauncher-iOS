@@ -357,7 +357,12 @@ static UIColor *DragonPanel(void) {
     return DragonGlassCard();
 }
 
-@interface DragonHomeViewController ()
+@interface DragonHomeViewController () <UIScrollViewDelegate>
+@property(nonatomic, strong) UIScrollView *landscapeScroll;
+@property(nonatomic, strong) UIPageControl *landscapePages;
+@property(nonatomic) CGFloat landscapeWidth;
+@property(nonatomic, strong) UIButton *modpacksButton;
+@property(nonatomic, strong) UIBarButtonItem *newsItem;
 @property(nonatomic, strong) UILabel *profileName;
 @property(nonatomic, strong) UILabel *profileVersion;
 @property(nonatomic, strong) UILabel *installStatus;
@@ -403,7 +408,7 @@ static UIColor *DragonPanel(void) {
 
 - (UIView *)panel:(NSArray<UIView *> *)views {
     UIStackView *stack = [self column:views spacing:7];
-    stack.layoutMargins = UIEdgeInsetsMake(12, 12, 12, 12);
+    stack.layoutMargins = UIEdgeInsetsMake(16, 14, 16, 14);
     stack.layoutMarginsRelativeArrangement = YES;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     UIVisualEffectView *panel = DragonMaterialPanel();
@@ -462,6 +467,109 @@ static UIColor *DragonPanel(void) {
     return row;
 }
 
+- (UIView *)landscapeCarousel {
+    NSArray<NSString *> *assets = @[@"DragonLandscape", @"DragonControlLandscape", @"DragonDawnLandscape"];
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    scroll.pagingEnabled = YES;
+    scroll.showsHorizontalScrollIndicator = NO;
+    scroll.showsVerticalScrollIndicator = NO;
+    scroll.directionalLockEnabled = YES;
+    scroll.alwaysBounceVertical = NO;
+    scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    scroll.delegate = self;
+    self.landscapeScroll = scroll;
+    UIStackView *pages = [UIStackView new];
+    pages.axis = UILayoutConstraintAxisHorizontal;
+    pages.spacing = 0;
+    pages.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:pages];
+    [NSLayoutConstraint activateConstraints:@[
+        [pages.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
+        [pages.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
+        [pages.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
+        [pages.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
+        [pages.heightAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.heightAnchor]
+    ]];
+    for (NSString *asset in assets) {
+        UIImageView *image = [[UIImageView alloc] initWithImage:[UIImage imageNamed:asset]];
+        image.backgroundColor = DragonPanel();
+        image.contentMode = UIViewContentModeScaleAspectFill;
+        image.clipsToBounds = YES;
+        image.isAccessibilityElement = NO;
+        [pages addArrangedSubview:image];
+        [image.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor].active = YES;
+    }
+    UIView *container = [UIView new];
+    container.backgroundColor = DragonPanel();
+    container.layer.cornerRadius = 22;
+    container.layer.cornerCurve = kCACornerCurveContinuous;
+    container.clipsToBounds = YES;
+    [container addSubview:scroll];
+
+    UIView *shade = [UIView new];
+    shade.translatesAutoresizingMaskIntoConstraints = NO;
+    shade.backgroundColor = [UIColor colorWithWhite:0 alpha:0.43];
+    shade.userInteractionEnabled = NO;
+    [container addSubview:shade];
+    UILabel *title = [self label:@"Minecraft Java" style:UIFontTextStyleTitle2 color:UIColor.whiteColor];
+    UILabel *subtitle = [self label:localize(@"dragon.landscape_subtitle", nil) style:UIFontTextStyleFootnote color:UIColor.whiteColor];
+    UIStackView *caption = [self column:@[title, subtitle] spacing:3];
+    caption.translatesAutoresizingMaskIntoConstraints = NO;
+    caption.userInteractionEnabled = NO;
+    [shade addSubview:caption];
+    UIPageControl *dots = [UIPageControl new];
+    dots.translatesAutoresizingMaskIntoConstraints = NO;
+    dots.numberOfPages = assets.count;
+    dots.currentPageIndicatorTintColor = UIColor.whiteColor;
+    dots.pageIndicatorTintColor = [UIColor colorWithWhite:1 alpha:0.40];
+    dots.accessibilityLabel = localize(@"dragon.landscape_pages", nil);
+    [dots addTarget:self action:@selector(landscapePageChanged:) forControlEvents:UIControlEventValueChanged];
+    self.landscapePages = dots;
+    [container addSubview:dots];
+    [NSLayoutConstraint activateConstraints:@[
+        [container.heightAnchor constraintGreaterThanOrEqualToConstant:192],
+        [scroll.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [scroll.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [shade.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [shade.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [shade.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [caption.leadingAnchor constraintEqualToAnchor:shade.leadingAnchor constant:15],
+        [caption.trailingAnchor constraintEqualToAnchor:shade.trailingAnchor constant:-15],
+        [caption.topAnchor constraintEqualToAnchor:shade.topAnchor constant:10],
+        [caption.bottomAnchor constraintEqualToAnchor:dots.topAnchor constant:-2],
+        [dots.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [dots.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-2],
+        [dots.heightAnchor constraintEqualToConstant:30],
+        [shade.topAnchor constraintGreaterThanOrEqualToAnchor:container.topAnchor]
+    ]];
+    return container;
+}
+
+- (void)landscapePageChanged:(UIPageControl *)sender {
+    CGFloat width = self.landscapeScroll.bounds.size.width;
+    [self.landscapeScroll setContentOffset:CGPointMake(width * sender.currentPage, 0)
+        animated:!UIAccessibilityIsReduceMotionEnabled()];
+}
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView != self.landscapeScroll || scrollView.bounds.size.width <= 0) return;
+    NSInteger page = (NSInteger)round(scrollView.contentOffset.x / scrollView.bounds.size.width);
+    self.landscapePages.currentPage = MAX(0, MIN(self.landscapePages.numberOfPages - 1, page));
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGFloat width = self.landscapeScroll.bounds.size.width;
+    if (width > 0 && fabs(width - self.landscapeWidth) > 0.5) {
+        self.landscapeWidth = width;
+        [self.landscapeScroll setContentOffset:CGPointMake(width * self.landscapePages.currentPage, 0) animated:NO];
+    }
+}
+- (void)openNews {
+    [sidebarViewController openDragonPage:3];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor colorWithRed:0.065 green:0.035 blue:0.04 alpha:1];
@@ -481,7 +589,7 @@ static UIColor *DragonPanel(void) {
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
 
-    UILabel *greeting = [self label:localize(@"dragon.home_subtitle", nil) style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
+    UIView *landscape = [self landscapeCarousel];
     self.profileName = [self label:@"" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
@@ -490,7 +598,7 @@ static UIColor *DragonPanel(void) {
         UIButtonConfiguration *selectConfig = [UIButtonConfiguration tintedButtonConfiguration];
         if (@available(iOS 26.0, tvOS 26.0, *)) selectConfig = [UIButtonConfiguration glassButtonConfiguration];
         selectConfig.title = localize(@"dragon.change_profile", nil);
-        selectConfig.image = [UIImage systemImageNamed:@"chevron.down"];
+        selectConfig.image = [UIImage systemImageNamed:@"arrow.left.arrow.right"];
         selectConfig.imagePadding = 8;
         selectConfig.baseForegroundColor = DragonGold();
         selectConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
@@ -519,24 +627,41 @@ static UIColor *DragonPanel(void) {
         self.playButton.backgroundColor = DragonRed();
         self.playButton.layer.cornerRadius = 14;
     }
-    [self.playButton.heightAnchor constraintGreaterThanOrEqualToConstant:54].active = YES;
+    [self.playButton.heightAnchor constraintGreaterThanOrEqualToConstant:58].active = YES;
+    [self.profileButton.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     [self.playButton addTarget:self action:@selector(play:) forControlEvents:UIControlEventPrimaryActionTriggered];
-    UIImageView *banner = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonLandscape"]];
-    banner.contentMode = UIViewContentModeScaleAspectFill;
-    banner.clipsToBounds = YES;
-    banner.layer.cornerRadius = 15;
-    banner.accessibilityElementsHidden = YES;
-    [banner.heightAnchor constraintEqualToConstant:104].active = YES;
-    UIView *hero = [self panel:@[
-        banner,
+    UIImageView *profileIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    profileIcon.contentMode = UIViewContentModeScaleAspectFit;
+    [profileIcon.widthAnchor constraintEqualToConstant:48].active = YES;
+    [profileIcon.heightAnchor constraintEqualToConstant:48].active = YES;
+    UIStackView *profileText = [self column:@[
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
-        self.profileName, self.profileVersion, self.installStatus, self.playButton, self.profileButton
-    ]];
+        self.profileName, self.profileVersion, self.installStatus
+    ] spacing:4];
+    UIStackView *profileRow = [[UIStackView alloc] initWithArrangedSubviews:@[profileIcon, profileText]];
+    profileRow.axis = UILayoutConstraintAxisHorizontal;
+    profileRow.alignment = UIStackViewAlignmentCenter;
+    profileRow.spacing = 10;
+    [profileIcon setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 
-    UIStackView *quick = [self column:@[
-        [self pair:[self action:localize(@"dragon.instances", nil) icon:@"square.stack" selector:@selector(openProfiles)] second:[self action:localize(@"dragon.modpacks", nil) icon:@"shippingbox" selector:@selector(openModpacks)]],
-        [self pair:[self action:localize(@"dragon.controls", nil) icon:@"gamecontroller" selector:@selector(openControls)] second:[self action:localize(@"dragon.performance", nil) icon:@"gauge" selector:@selector(openSettings)]]
-    ] spacing:10];
+    UIView *separator = [UIView new];
+    separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.14];
+    [separator.heightAnchor constraintEqualToConstant:0.5].active = YES;
+    self.modpacksButton = [self action:localize(@"dragon.modpacks", nil) icon:@"shippingbox" selector:@selector(openModpacks)];
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = self.modpacksButton.configuration;
+        config.subtitle = localize(@"dragon.modpacks_subtitle", nil);
+        config.titleAlignment = UIButtonConfigurationTitleAlignmentLeading;
+        config.contentInsets = NSDirectionalEdgeInsetsMake(9, 12, 9, 12);
+        config.imagePadding = 12;
+        self.modpacksButton.configuration = config;
+    }
+    self.modpacksButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
+    self.modpacksButton.accessibilityHint = localize(@"dragon.modpacks_subtitle", nil);
+    UIView *hero = [self panel:@[
+        profileRow, self.playButton, self.profileButton, separator, self.modpacksButton
+    ]];
+    [hero.heightAnchor constraintGreaterThanOrEqualToConstant:258].active = YES;
 
     self.ramLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
     self.javaLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
@@ -544,11 +669,10 @@ static UIColor *DragonPanel(void) {
     UIView *stats = [self panel:@[
         [self label:localize(@"dragon.game_config", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
         [self pair:self.ramLabel second:self.javaLabel],
-        [self label:localize(@"dragon.fps_target", nil) style:UIFontTextStyleSubheadline color:UIColor.labelColor],
-        self.jitLabel
+        [self pair:[self label:localize(@"dragon.fps_target", nil) style:UIFontTextStyleFootnote color:UIColor.labelColor] second:self.jitLabel]
     ]];
 
-    UIStackView *body = [self column:@[header, greeting, hero, quick, stats] spacing:9];
+    UIStackView *body = [self column:@[header, landscape, hero, stats] spacing:13];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -582,7 +706,13 @@ static UIColor *DragonPanel(void) {
         self.navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
         self.navigationItem.leftItemsSupplementBackButton = YES;
     }
-    self.navigationItem.rightBarButtonItem = [sidebarViewController drawAccountButton];
+    if (!self.newsItem) {
+        self.newsItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"bell"]
+            style:UIBarButtonItemStylePlain target:self action:@selector(openNews)];
+        self.newsItem.accessibilityLabel = localize(@"dragon.news_button", nil);
+    }
+    UIBarButtonItem *account = [sidebarViewController drawAccountButton];
+    self.navigationItem.rightBarButtonItems = account ? @[account, self.newsItem] : @[self.newsItem];
     [self refreshDashboard];
 }
 
@@ -604,6 +734,7 @@ static UIColor *DragonPanel(void) {
     self.jitLabel.text = localize(jit ? @"dragon.jit_ready" : @"dragon.jit.on_play", nil);
     self.jitLabel.textColor = jit ? UIColor.systemGreenColor : UIColor.secondaryLabelColor;
     self.profileButton.enabled = [nav dragonCanSelectProfile];
+    self.modpacksButton.enabled = [nav dragonCanSelectProfile];
     self.playButton.enabled = [nav dragonCanPlay] && (profile != nil || [nav dragonHasDownload]);
     if (@available(iOS 15.0, *)) {
         UIButtonConfiguration *config = self.playButton.configuration;
