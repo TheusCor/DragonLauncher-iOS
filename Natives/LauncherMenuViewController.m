@@ -42,6 +42,8 @@
 @interface LauncherMenuViewController()
 @property(nonatomic) NSMutableArray<LauncherMenuCustomItem*> *options;
 @property(nonatomic) UILabel *statusLabel;
+@property(nonatomic, strong) UIBarButtonItem *dragonJITSpinner;
+@property(nonatomic, strong) UIBarButtonItem *dragonJITStatus;
 @property(nonatomic) int lastSelectedIndex;
 @end
 
@@ -136,11 +138,10 @@
     UIActivityIndicatorViewStyle indicatorStyle = UIActivityIndicatorViewStyleMedium;
     UIActivityIndicatorView *toolbarIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:indicatorStyle];
     [toolbarIndicator startAnimating];
-    self.toolbarItems = @[
-        [[UIBarButtonItem alloc] initWithCustomView:toolbarIndicator],
-        [[UIBarButtonItem alloc] init]
-    ];
-    self.toolbarItems[1].tintColor = UIColor.labelColor;
+    self.dragonJITSpinner = [[UIBarButtonItem alloc] initWithCustomView:toolbarIndicator];
+    self.dragonJITStatus = [[UIBarButtonItem alloc] init];
+    self.dragonJITStatus.tintColor = UIColor.labelColor;
+    self.toolbarItems = @[self.dragonJITSpinner, self.dragonJITStatus];
     
     // Setup the account button
     self.accountBtnItem = [self drawAccountButton];
@@ -397,10 +398,21 @@
 }
 
 - (void)displayProgress:(NSString *)status {
+    // AltKit may complete on a background queue. Keep UIKit mutations on main.
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self displayProgress:status]; });
+        return;
+    }
+    if (!self.dragonJITStatus || !self.dragonJITSpinner) return;
+    UIActivityIndicatorView *indicator = (UIActivityIndicatorView *)self.dragonJITSpinner.customView;
     if (status == nil) {
-        [(UIActivityIndicatorView *)self.toolbarItems[0].customView stopAnimating];
+        [indicator stopAnimating];
+        // Removing the item avoids the empty Liquid Glass circle after checking.
+        [self setToolbarItems:@[self.dragonJITStatus] animated:NO];
     } else {
-        self.toolbarItems[1].title = status;
+        self.dragonJITStatus.title = status;
+        [indicator startAnimating];
+        [self setToolbarItems:@[self.dragonJITSpinner, self.dragonJITStatus] animated:NO];
     }
 }
 
