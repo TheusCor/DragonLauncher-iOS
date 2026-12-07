@@ -116,8 +116,8 @@
 "preference.title.debug_logging" = "Log de depuração";
 "preference.title.jitstreamer_server" = "IP do servidor JitStreamer";
 "preference.title.appicon" = "Definir ícone do aplicativo";
-"preference.title.appicon-default" = "Luz familiar de Amethyst";
-"preference.title.appicon-dark" = "Amethyst familiar escuro";
+"preference.title.appicon-default" = "Dragon Launcher";
+"preference.title.appicon-dark" = "Dragon Launcher escuro";
 
 "preference.title.reset_warnings" = "Redefinir todos os avisos";
 "preference.title.done.reset_warnings" = "Todas as advertências foram redefinidas.";
@@ -170,3 +170,13 @@
 "preference.title.debug_show_layout_overlap" = "Mostrar sobreposição de layout";
 "preference.detail.debug_show_layout_overlap" = "Sobreponha cada exibições com cores transparentes para revelar visões de sobreposição.";
 "controller_configurator.playstation.title.named_back" = "Selecionar";
+
+"Profiles" = "Perfis";
+"profile.section.instance" = "Configurações da instância";
+"profile.section.profiles" = "Perfis desta instância";
+"profile.title.create" = "Criar novo perfil";
+"profile.title.separate_preference" = "Isolar configurações";
+"profile.detail.separate_preference" = "Mantenha as configurações desta instância separadas das globais. Ao redefinir, os valores globais serão restaurados.";
+"profile.title.install_fabric_quilt" = "Instalar Fabric/Quilt";
+"launcher.menu.execute_jar" = "Executar .jar";
+"dragon.version.placeholder" = "Selecionar versão...";

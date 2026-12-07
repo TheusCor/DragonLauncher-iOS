@@ -104,7 +104,7 @@ bool init_checkForJailbreak() {
 
 void init_logDeviceAndVer(char *argument) {
     // Amethyst version
-    NSLog(@"[Pre-Init] Amethyst INIT!");
+    NSLog(@"[Pre-Init] %@ INIT!", NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"] ?: @"Dragon Launcher");
     NSLog(@"[Pre-Init] Version: %@-%s", NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"], CONFIG_TYPE);
     NSLog(@"[Pre-Init] Commit: %s (%s)", CONFIG_COMMIT, CONFIG_BRANCH);
     

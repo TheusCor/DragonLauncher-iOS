@@ -82,6 +82,53 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
 
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
+    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    [self setupDragonHeader];
+}
+
+- (void)setupDragonHeader {
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 108)];
+    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    logo.contentMode = UIViewContentModeScaleAspectFit;
+    logo.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [logo.widthAnchor constraintEqualToConstant:64],
+        [logo.heightAnchor constraintEqualToConstant:64]
+    ]];
+
+    UILabel *brand = [UILabel new];
+    brand.text = @"Dragon Launcher";
+    brand.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+    brand.adjustsFontForContentSizeCategory = YES;
+    brand.textColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
+    brand.adjustsFontSizeToFitWidth = YES;
+    brand.minimumScaleFactor = 0.7;
+    brand.accessibilityTraits = UIAccessibilityTraitHeader;
+
+    UILabel *subtitle = [UILabel new];
+    NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"0.2.1";
+    subtitle.text = [NSString stringWithFormat:@"Minecraft Java  •  v%@ Alpha", version];
+    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    subtitle.textColor = UIColor.secondaryLabelColor;
+    subtitle.adjustsFontForContentSizeCategory = YES;
+    subtitle.adjustsFontSizeToFitWidth = YES;
+    subtitle.minimumScaleFactor = 0.7;
+    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[brand, subtitle]];
+    labels.axis = UILayoutConstraintAxisVertical;
+    labels.spacing = 4;
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[logo, labels]];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 14;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:row];
+    [NSLayoutConstraint activateConstraints:@[
+        [row.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:24],
+        [row.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-24],
+        [row.centerYAnchor constraintEqualToAnchor:header.centerYAnchor]
+    ]];
+    self.tableView.tableHeaderView = header;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -211,6 +258,7 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
         [self setupProfileCell:cell atRow:indexPath.row];
     }
 
+    cell.backgroundColor = [UIColor colorWithWhite:34/255.0 alpha:1];
     cell.textLabel.enabled = cell.detailTextLabel.enabled = cell.userInteractionEnabled;
     return cell;
 }

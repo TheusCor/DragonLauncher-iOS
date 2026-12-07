@@ -1,4 +1,4 @@
-name: Dragon Launcher - v0.2 Alpha
+name: Dragon Launcher - v0.2.1 Alpha
 
 on:
   workflow_dispatch:
@@ -60,8 +60,8 @@ jobs:
           info["CFBundleIdentifier"] = dragon_id
           info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
-          info["CFBundleShortVersionString"] = "0.2"
-          info["CFBundleVersion"] = "2"
+          info["CFBundleShortVersionString"] = "0.2.1"
+          info["CFBundleVersion"] = "3"
           for item in info.get("CFBundleURLTypes", []):
               if item.get("CFBundleURLName") == original_id + ".urlscheme":
                   item["CFBundleURLName"] = dragon_id + ".urlscheme"
@@ -96,6 +96,13 @@ jobs:
           PY
           plutil -lint Natives/Info.plist entitlements.sideload.xml
 
+      - name: Prepare approved Dragon artwork
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dragon-artwork"
+          "$RUNNER_TEMP/dragon-artwork/bin/python" -m pip install Pillow==12.0.0
+          "$RUNNER_TEMP/dragon-artwork/bin/python" scripts/prepare_dragon_artwork.py
+          plutil -lint Natives/resources/pt-BR.lproj/Localizable.strings Natives/resources/en.lproj/Localizable.strings
+
       - name: Build iOS IPA
         env:
           CMAKE_POLICY_VERSION_MINIMUM: '3.5'
@@ -109,8 +116,8 @@ jobs:
           import plistlib, shutil, zipfile
           out = Path("artifacts")
           variants = {
-              "org.angelauramc.amethyst-1.0-ios.ipa": "DragonLauncher-v0.2-alpha-full.ipa",
-              "org.angelauramc.amethyst.slimmed-1.0-ios.ipa": "DragonLauncher-v0.2-alpha-slim.ipa",
+              "org.angelauramc.amethyst-1.0-ios.ipa": "DragonLauncher-v0.2.1-alpha-full.ipa",
+              "org.angelauramc.amethyst.slimmed-1.0-ios.ipa": "DragonLauncher-v0.2.1-alpha-slim.ipa",
           }
           dist = out / "dragon"
           dist.mkdir(exist_ok=True)
@@ -122,8 +129,10 @@ jobs:
                   info = plistlib.loads(z.read(prefix + "Info.plist"))
                   assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
-                  assert info["CFBundleShortVersionString"] == "0.2"
+                  assert info["CFBundleShortVersionString"] == "0.2.1"
                   assert prefix + info["CFBundleExecutable"] in z.namelist()
+                  assert prefix + "Assets.car" in z.namelist()
+                  assert prefix + "AppIcon-Light60x60@2x.png" in z.namelist()
                   if "full" in target:
                       for java in ("8", "17"):
                           assert prefix + "java_runtimes/java-" + java + "-openjdk/release" in z.namelist()
@@ -134,15 +143,15 @@ jobs:
       - name: Upload Dragon Launcher full IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DragonLauncher-v0.2-alpha-full
-          path: artifacts/dragon/DragonLauncher-v0.2-alpha-full.ipa
+          name: DragonLauncher-v0.2.1-alpha-full
+          path: artifacts/dragon/DragonLauncher-v0.2.1-alpha-full.ipa
           if-no-files-found: error
           retention-days: 7
 
       - name: Upload Dragon Launcher slim IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DragonLauncher-v0.2-alpha-slim
-          path: artifacts/dragon/DragonLauncher-v0.2-alpha-slim.ipa
+          name: DragonLauncher-v0.2.1-alpha-slim
+          path: artifacts/dragon/DragonLauncher-v0.2.1-alpha-slim.ipa
           if-no-files-found: error
           retention-days: 7
