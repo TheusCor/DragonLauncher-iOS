@@ -15,7 +15,10 @@ extern NSMutableDictionary *prefDict;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    // Dragon Launcher: scope the dark appearance to the launcher UI.
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.view.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
+    self.view.tintColor = [UIColor colorWithRed:241/255.0 green:76/255.0 blue:85/255.0 alpha:1];
     if ([getPrefObject(@"control.control_safe_area") length] == 0) {
         setPrefObject(@"control.control_safe_area", NSStringFromUIEdgeInsets(getDefaultSafeArea()));
     }

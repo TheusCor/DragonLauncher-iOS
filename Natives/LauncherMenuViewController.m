@@ -54,10 +54,15 @@
     
     self.isInitialVc = YES;
     
-    UIImageView *titleView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"AppLogo"]];
-    [titleView setContentMode:UIViewContentModeScaleAspectFit];
-    self.navigationItem.titleView = titleView;
+    UILabel *titleView = [UILabel new];
+    titleView.text = @"DRAGON LAUNCHER";
+    titleView.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    titleView.textColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
+    titleView.adjustsFontSizeToFitWidth = YES;
+    titleView.minimumScaleFactor = 0.7;
+    titleView.accessibilityTraits = UIAccessibilityTraitHeader;
     [titleView sizeToFit];
+    self.navigationItem.titleView = titleView;
     
     self.options = @[
         [LauncherMenuCustomItem vcClass:LauncherNewsViewController.class],
@@ -114,6 +119,7 @@
     }
     
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.backgroundColor = [UIColor colorWithWhite:20/255.0 alpha:1];
     
     self.navigationController.toolbarHidden = NO;
     UIActivityIndicatorViewStyle indicatorStyle = UIActivityIndicatorViewStyleMedium;
@@ -200,6 +206,14 @@
     }
 
     cell.textLabel.text = [self.options[indexPath.row] title];
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.backgroundColor = UIColor.clearColor;
+    UIView *selection = [UIView new];
+    selection.backgroundColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:0.20];
+    selection.layer.cornerRadius = 10;
+    cell.selectedBackgroundView = selection;
+    cell.imageView.image = nil;
     
     UIImage *origImage = [UIImage systemImageNamed:[self.options[indexPath.row]
         performSelector:@selector(imageName)]];
