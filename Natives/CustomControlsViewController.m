@@ -42,6 +42,11 @@ static NSString *DragonHUDPath(NSString *name) {
 @property(nonatomic,strong) UIVisualEffectView *hudChrome;
 @property(nonatomic,strong) UIButton *hudAdd;
 @property(nonatomic,strong) UILabel *hudTitle;
+@property(nonatomic,strong) UILabel *hudHint;
+@property(nonatomic,strong) UIVisualEffectView *hudInspector;
+@property(nonatomic,strong) UILabel *hudInspectorName, *hudSizeLabel, *hudOpacityLabel;
+@property(nonatomic,strong) UISlider *hudSizeSlider, *hudOpacitySlider;
+@property(nonatomic) BOOL hudInspectorOpen, hudLoadedExisting;
 @property(nonatomic, strong) UIButton *hudUndo, *hudRedo, *hudSelection, *hudSnap, *hudPreview;
 @property(nonatomic, strong) CAShapeLayer *hudGrid;
 @property(nonatomic, strong) UIView *hudOutline;
@@ -67,7 +72,18 @@ static NSString *DragonHUDPath(NSString *name) {
 
     UIEdgeInsets insets = UIApplication.sharedApplication.windows.firstObject.safeAreaInsets;
 
+    if (!isInGame) {
+        UIImageView *scene=DragonBackdrop(@"DragonControlLandscape");
+        scene.frame=self.view.bounds;
+        [self.view addSubview:scene];
+        UIView *shade=[[UIView alloc] initWithFrame:self.view.bounds];
+        shade.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+        shade.backgroundColor=[UIColor colorWithWhite:0 alpha:.25];
+        shade.userInteractionEnabled=NO;
+        [self.view addSubview:shade];
+    }
     UILabel *guideLabel = [[UILabel alloc] initWithFrame:self.view.frame];
+    self.hudHint=guideLabel;
     guideLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     guideLabel.numberOfLines = 0;
     guideLabel.textAlignment = NSTextAlignmentCenter;
@@ -199,7 +215,7 @@ static NSString *DragonHUDPath(NSString *name) {
     [self.view insertSubview:self.hudOutline belowSubview:self.resizeView];
     self.hudUndo = [self hudTool:@"dragon.hud.undo" icon:@"arrow.uturn.backward" action:@selector(hudUndoAction)];
     self.hudRedo = [self hudTool:@"dragon.hud.redo" icon:@"arrow.uturn.forward" action:@selector(hudRedoAction)];
-    self.hudSelection = [self hudTool:@"dragon.hud.selection" icon:@"square.dashed" action:@selector(hudSelectedActions:)];
+    self.hudSelection = [self hudTool:@"dragon.hud.properties" icon:@"slider.horizontal.3" action:@selector(hudInspectorAction)];
     self.hudSnap = [self hudTool:@"dragon.hud.snap_auto" icon:@"grid" action:@selector(hudSnapAction:)];
     self.hudPreview = [self hudTool:@"dragon.hud.preview_edit" icon:@"eye" action:@selector(hudPreviewAction:)];
     self.hudAdd=[self hudTool:@"dragon.hud.add" icon:@"plus" action:@selector(hudAddActions:)];
@@ -222,7 +238,9 @@ static NSString *DragonHUDPath(NSString *name) {
     }
     UIStackView *bar=[[UIStackView alloc] initWithArrangedSubviews:@[
         [self hudTool:@"dragon.hud.exit" icon:@"chevron.left" action:@selector(actionMenuExit)],
-        self.hudTitle,self.hudAdd,self.hudSelection,more,save
+        self.hudTitle,self.hudAdd,
+        [self hudTool:@"dragon.hud.layouts" icon:@"square.stack" action:@selector(hudLayoutActions:)],
+        self.hudSelection,more,save
     ]];
     bar.axis=UILayoutConstraintAxisHorizontal;
     bar.alignment=UIStackViewAlignmentCenter;
@@ -254,6 +272,101 @@ static NSString *DragonHUDPath(NSString *name) {
         [bar.bottomAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.bottomAnchor],
         [bar.heightAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.heightAnchor]
     ]];
+    [self buildHUDInspector];
+    [self refreshHUDToolbar];
+}
+- (UILabel *)hudInspectorLabel:(NSString *)title {
+    UILabel *label=[UILabel new];
+    label.text=title;
+    label.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    label.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+    label.numberOfLines=1;
+    label.adjustsFontSizeToFitWidth=YES;
+    return label;
+}
+- (void)buildHUDInspector {
+    self.hudInspector=DragonMaterialPanel();
+    self.hudInspector.hidden=YES;
+    self.hudInspectorName=[self hudInspectorLabel:localize(@"dragon.hud.properties",nil)];
+    self.hudInspectorName.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    self.hudSizeLabel=[self hudInspectorLabel:@""];
+    self.hudOpacityLabel=[self hudInspectorLabel:@""];
+    self.hudSizeSlider=[UISlider new];
+    self.hudSizeSlider.minimumValue=16;
+    self.hudSizeSlider.maximumValue=180;
+    self.hudOpacitySlider=[UISlider new];
+    self.hudOpacitySlider.minimumValue=0;
+    self.hudOpacitySlider.maximumValue=100;
+    for (UISlider *slider in @[self.hudSizeSlider,self.hudOpacitySlider]) {
+        slider.tintColor=DragonGlassRed();
+        slider.continuous=NO;
+        [slider addTarget:self action:@selector(hudQuickPropertyChanged:) forControlEvents:UIControlEventValueChanged];
+        [slider.heightAnchor constraintEqualToConstant:24].active=YES;
+    }
+    UIButton *close=[self hudTool:@"Close" icon:@"xmark" action:@selector(hudInspectorAction)];
+    UIStackView *heading=[[UIStackView alloc] initWithArrangedSubviews:@[self.hudInspectorName,close]];
+    heading.alignment=UIStackViewAlignmentCenter;
+    [self.hudInspectorName setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIButton *advanced=[self hudTool:@"dragon.hud.mapping_advanced" icon:@"keyboard" action:@selector(actionMenuBtnEdit)];
+    UIButton *actions=[self hudTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudSelectedActions:)];
+    UIStackView *bottom=[[UIStackView alloc] initWithArrangedSubviews:@[advanced,actions]];
+    bottom.axis=UILayoutConstraintAxisHorizontal;
+    bottom.distribution=UIStackViewDistributionFillEqually;
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[heading,self.hudSizeLabel,self.hudSizeSlider,self.hudOpacityLabel,self.hudOpacitySlider,bottom]];
+    stack.axis=UILayoutConstraintAxisVertical;
+    stack.spacing=3;
+    stack.translatesAutoresizingMaskIntoConstraints=NO;
+    [self.hudInspector.contentView addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.topAnchor constraintEqualToAnchor:self.hudInspector.contentView.topAnchor constant:6],
+        [stack.leadingAnchor constraintEqualToAnchor:self.hudInspector.contentView.leadingAnchor constant:10],
+        [stack.trailingAnchor constraintEqualToAnchor:self.hudInspector.contentView.trailingAnchor constant:-10],
+        [stack.bottomAnchor constraintLessThanOrEqualToAnchor:self.hudInspector.contentView.bottomAnchor constant:-6]
+    ]];
+    [self.view addSubview:self.hudInspector];
+}
+- (void)hudInspectorAction {
+    self.hudInspectorOpen=!self.hudInspectorOpen;
+    [self refreshHUDToolbar];
+}
+- (void)hudRefreshInspector:(ControlButton *)button editing:(BOOL)editing {
+    if (!button || !editing) self.hudInspectorOpen=NO;
+    self.hudInspector.hidden=!self.hudInspectorOpen;
+    if (!self.hudInspectorOpen || !self.hudInspector) return;
+    self.hudInspectorName.text=button.properties[@"name"] ?: localize(@"dragon.hud.joystick",nil);
+    CGFloat w=[button.properties[@"width"] floatValue],h=[button.properties[@"height"] floatValue];
+    BOOL sizeEditable=![button isKindOfClass:ControlDrawer.class] && ![button isKindOfClass:ControlSubButton.class];
+    self.hudSizeSlider.enabled=sizeEditable;
+    CGFloat maxWidth=MAX(16,MIN(self.ctrlView.bounds.size.width,self.ctrlView.bounds.size.height)*.85);
+    self.hudSizeSlider.maximumValue=MAX(maxWidth,w);
+    self.hudSizeSlider.value=w;
+    self.hudOpacitySlider.value=[button.properties[@"opacity"] floatValue]*100;
+    self.hudSizeLabel.text=[NSString stringWithFormat:@"%@ · %.0f × %.0f",localize(@"custom_controls.button_edit.size",nil),w,h];
+    self.hudOpacityLabel.text=[NSString stringWithFormat:@"%@ · %.0f%%",localize(@"dragon.hud.opacity",nil),self.hudOpacitySlider.value];
+    CGRect safe=UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
+    CGFloat panelW=MIN(252,CGRectGetWidth(safe)-16);
+    CGFloat panelH=196;
+    CGRect buttonFrame=[self.ctrlView convertRect:button.frame toView:self.view];
+    CGFloat x=CGRectGetMidX(buttonFrame)>CGRectGetMidX(safe)?CGRectGetMinX(safe)+8:CGRectGetMaxX(safe)-panelW-8;
+    CGFloat y=CGRectGetMidY(safe)-panelH/2;
+    y=MAX(CGRectGetMinY(safe)+56,MIN(y,CGRectGetMaxY(safe)-panelH-6));
+    self.hudInspector.frame=CGRectMake(x,y,panelW,panelH);
+}
+- (void)hudQuickPropertyChanged:(UISlider *)sender {
+    ControlButton *button=[self hudSelectedButton];
+    if (!button || self.previewMode) return;
+    NSMutableDictionary *before=DragonHUDCopy(button.properties),*after=DragonHUDCopy(button.properties);
+    if (!before || !after) return;
+    if (sender==self.hudOpacitySlider) {
+        after[@"opacity"]=@(sender.value/100.0);
+    } else if (![button isKindOfClass:ControlDrawer.class] && ![button isKindOfClass:ControlSubButton.class]) {
+        CGFloat oldW=MAX(16,[before[@"width"] floatValue]),oldH=MAX(16,[before[@"height"] floatValue]);
+        CGFloat newW=round(sender.value),newH=round(oldH*newW/oldW);
+        if ([button isKindOfClass:ControlJoystick.class]) newH=newW;
+        after[@"width"]=@(newW);
+        after[@"height"]=@(MAX(16,MIN(self.ctrlView.bounds.size.height,newH)));
+    } else return;
+    if (![before isEqual:after]) [self doUpdateButton:button from:before to:after];
     [self refreshHUDToolbar];
 }
 - (ControlButton *)hudSelectedButton {
@@ -268,7 +381,7 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudAdd.enabled=editing;
     self.hudSelection.hidden=!editing || !button;
     self.hudSelection.enabled=editing && button!=nil;
-    [self hudSetTitle:localize(@"Edit",nil) forButton:self.hudSelection];
+    [self hudSetTitle:localize(@"dragon.hud.properties",nil) forButton:self.hudSelection];
     self.hudTitle.text=self.previewMode?localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil):@"HUD Studio";
     self.hudOutline.hidden = !editing || !button;
     if (editing && button) {
@@ -277,6 +390,8 @@ static NSString *DragonHUDPath(NSString *name) {
         self.resizeView.frame = CGRectMake(CGRectGetMaxX(frame),CGRectGetMaxY(frame),self.resizeView.bounds.size.width,self.resizeView.bounds.size.height);
     }
     self.hudGrid.hidden = !editing || self.ctrlView.dragonSnapMode != 1;
+    self.hudHint.hidden=!editing || button!=nil;
+    [self hudRefreshInspector:button editing:editing];
 }
 - (void)updateHUDGrid {
     self.hudGrid.frame = self.ctrlView.frame;
@@ -290,6 +405,7 @@ static NSString *DragonHUDPath(NSString *name) {
     [[UIMenuController sharedMenuController] hideMenu];
     self.resizeView.target = nil;
     self.resizeView.hidden = YES;
+    self.hudInspectorOpen=NO;
     self.currentGesture = nil;
     [self refreshHUDToolbar];
 }
@@ -311,7 +427,20 @@ static NSString *DragonHUDPath(NSString *name) {
     return sheet;
 }
 - (void)hudApplyAction {
-    [self actionMenuSaveWithExit:YES];
+    // Apply the currently loaded layout directly; keep naming/collision flow
+    // for newly created layouts and explicit copies.
+    NSString *name=DragonHUDName(self.currentFileName);
+    if (!self.hudLoadedExisting || !name || ![NSFileManager.defaultManager fileExistsAtPath:DragonHUDPath(name)]) {
+        [self actionMenuSaveWithExit:YES]; return;
+    }
+    NSError *error=nil;
+    NSData *data=[NSJSONSerialization dataWithJSONObject:self.ctrlView.layoutDictionary options:NSJSONWritingPrettyPrinted error:&error];
+    if (!data || ![data writeToFile:DragonHUDPath(name) options:NSDataWritingAtomic error:&error]) {
+        showDialog(localize(@"custom_controls.control_menu.save.error.write",nil),error.localizedDescription ?: @"JSON"); return;
+    }
+    self.savedLayout=DragonHUDCopy(self.ctrlView.layoutDictionary);
+    if (self.setDefaultCtrl) self.setDefaultCtrl([name stringByAppendingPathExtension:@"json"]);
+    [self dismissViewControllerAnimated:!isInGame completion:nil];
 }
 - (void)hudMoreActions:(UIButton *)sender {
     UIAlertController *sheet=[self hudSheet:@"dragon.hud.more" source:sender];
@@ -329,9 +458,44 @@ static NSString *DragonHUDPath(NSString *name) {
     if (self.previewMode) return;
     UIAlertController *sheet = [self hudSheet:@"dragon.hud.add" source:sender];
     self.selectedPoint = CGRectMake(CGRectGetMidX(self.ctrlView.bounds),CGRectGetMidY(self.ctrlView.bounds),1,1);
+    [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.category_basic",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudPresetCategory:0 source:sender];}]];
+    [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.category_movement",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudPresetCategory:1 source:sender];}]];
+    [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.category_combat",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudPresetCategory:2 source:sender];}]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Dragon Block C" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudPresetCategory:3 source:sender];}]];
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.add_button",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuAddButton];}]];
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.add_drawer",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuAddDrawer];}]];
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.add_joystick",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuAddJoystick];}]];
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)hudPresetCategory:(NSInteger)category source:(UIView *)source {
+    NSArray *groups=@[
+        @[@[@"inventory",@(GLFW_KEY_E),@"bag.fill"],@[@"drop",@(GLFW_KEY_Q),@"arrow.down"],@[@"pause",@(GLFW_KEY_ESCAPE),@"pause.fill"],@[@"keyboard",@(SPECIALBTN_KEYBOARD),@"keyboard"]],
+        @[@[@"jump",@(GLFW_KEY_SPACE),@"arrow.up"],@[@"sneak",@(GLFW_KEY_LEFT_SHIFT),@"arrow.down"],@[@"sprint",@(GLFW_KEY_LEFT_CONTROL),@"figure.run"]],
+        @[@[@"attack",@(SPECIALBTN_MOUSEPRI),@"scope"],@[@"use",@(SPECIALBTN_MOUSESEC),@"hand.tap"]],
+        @[@[@"ki",@0,@"bolt.fill"],@[@"transform",@0,@"flame.fill"],@[@"fly",@0,@"arrow.up"],@[@"skill",@0,@"sparkles"]]
+    ];
+    if (category<0 || category>=groups.count) return;
+    UIAlertController *sheet=[self hudSheet:@"dragon.hud.add" source:source];
+    if (category==3) sheet.message=localize(@"dragon.hud.mod_hint",nil);
+    for (NSArray *entry in groups[category]) {
+        NSString *name=localize([@"dragon.hud.preset." stringByAppendingString:entry[0]],nil);
+        [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){
+            NSMutableDictionary *props=[@{@"name":name,@"keycodes":[@[entry[1],@0,@0,@0] mutableCopy],
+                @"dynamicX":@"0",@"dynamicY":@"0",@"width":@50,@"height":@50,@"opacity":@.82,
+                @"cornerRadius":@100,@"bgColor":@(0x55000000),@"strokeColor":@(0xFFDEC29D),@"strokeWidth":@1,
+                @"displayInGame":@YES,@"displayInMenu":@NO,@"dragonSymbol":entry[2]} mutableCopy];
+            ControlButton *button=[ControlButton buttonWithProperties:props];
+            [self doAddButton:button atIndex:@([self.ctrlView.layoutDictionary[@"mControlDataList"] count])];
+            [button snapAndAlignX:MAX(0,CGRectGetMidX(self.ctrlView.bounds)-25) Y:MAX(0,CGRectGetMidY(self.ctrlView.bounds)-25)];
+            [button update];
+            [self attachHUDGestures:button];
+            self.resizeView.target=button;
+            self.resizeView.hidden=NO;
+            self.hudInspectorOpen=YES;
+            [self refreshHUDToolbar];
+            if (category==3) [self actionMenuBtnEdit];
+        }]];
+    }
     [self presentViewController:sheet animated:YES completion:nil];
 }
 - (void)hudSelectedActions:(UIButton *)sender {
@@ -481,6 +645,7 @@ static NSString *DragonHUDPath(NSString *name) {
     [self.ctrlView loadControlLayout:parsed];
     for (ControlButton *button in self.ctrlView.subviews) [self attachHUDGestures:button];
     self.currentFileName = name;
+    self.hudLoadedExisting=YES;
     self.savedLayout = DragonHUDCopy(self.ctrlView.layoutDictionary);
     [self refreshHUDToolbar];
     return YES;
@@ -490,6 +655,8 @@ static NSString *DragonHUDPath(NSString *name) {
     if (self.navigationBar.hidden) {
         self.ctrlView.frame = getSafeArea(self.view.frame);
     }
+    CGRect safe=UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
+    self.hudHint.frame=CGRectMake(CGRectGetMinX(safe)+8,CGRectGetMaxY(safe)-31,MAX(0,CGRectGetWidth(safe)-16),25);
 
     // Update dynamic position for each view
     for (UIView *view in self.ctrlView.subviews) {
@@ -580,6 +747,7 @@ static NSString *DragonHUDPath(NSString *name) {
             showDialog(localize(@"custom_controls.control_menu.save.error.write",nil),error.localizedDescription ?: @"JSON"); return;
         }
         self.currentFileName = name;
+        self.hudLoadedExisting=YES;
         self.savedLayout = DragonHUDCopy(self.ctrlView.layoutDictionary);
         if (self.setDefaultCtrl) self.setDefaultCtrl([name stringByAppendingPathExtension:@"json"]);
         [self refreshHUDToolbar];
@@ -633,6 +801,8 @@ static NSString *DragonHUDPath(NSString *name) {
     self.navigationBar.hidden = !self.navigationBar.hidden;
     self.hudChrome.hidden = !self.navigationBar.hidden;
     self.hudToolbar.hidden = !self.navigationBar.hidden;
+    self.hudInspectorOpen=NO;
+    self.hudInspector.hidden=YES;
     if (!self.navigationBar.hidden) [self.view bringSubviewToFront:self.navigationBar];
     self.ctrlView.layer.borderWidth = self.navigationBar.hidden ? 0 : 2;
     self.ctrlView.userInteractionEnabled = self.navigationBar.hidden || isCustom;
@@ -993,17 +1163,17 @@ CGFloat currentY;
     currentY = 6.0;
 
     CGFloat shortest = MIN(self.view.frame.size.width, self.view.frame.size.height);
-    CGFloat tempW = MIN(self.view.frame.size.width * .82, MAX(300,shortest));
-    CGFloat tempH = MIN(self.view.frame.size.height * .84, shortest);
+    CGFloat tempW=MIN(self.view.bounds.size.width-24,MAX(300,shortest*1.30));
+    CGFloat tempH=MAX(150,self.view.bounds.size.height*.84);
 
     self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     self.view.tintColor=DragonGlassRed();
     UIVisualEffectView *blurView=DragonMaterialPanel();
     blurView.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;
     blurView.frame = CGRectMake(
-        (self.view.frame.size.width - MAX(tempW, tempH))/2,
-        (self.view.frame.size.height - MIN(tempW, tempH))/2,
-        MAX(tempW, tempH), MIN(tempW, tempH));
+        (self.view.bounds.size.width-tempW)/2,
+        (self.view.bounds.size.height-tempH)/2,
+        tempW,tempH);
     blurView.layer.cornerRadius = 20.0;
     blurView.clipsToBounds = YES;
     [self.view addSubview:blurView];
@@ -1320,9 +1490,9 @@ CGFloat currentY;
     if (self.switchFwdLock) {
         self.targetButton.properties[@"forwardLock"] = @(self.switchFwdLock.isOn);
     }
-    self.targetButton.properties[@"isToggle"] = @(self.switchToggleable.isOn);
-    self.targetButton.properties[@"passThruEnabled"] = @(self.switchMousePass.isOn);
-    self.targetButton.properties[@"isSwipeable"] = @(self.switchSwipeable.isOn);
+    if (self.switchToggleable) self.targetButton.properties[@"isToggle"]=@(self.switchToggleable.isOn);
+    if (self.switchMousePass) self.targetButton.properties[@"passThruEnabled"]=@(self.switchMousePass.isOn);
+    if (self.switchSwipeable) self.targetButton.properties[@"isSwipeable"]=@(self.switchSwipeable.isOn);
 
     NSMutableDictionary *newProperties = DragonHUDCopy(self.targetButton.properties);
     CustomControlsViewController *editor = (CustomControlsViewController *)self.presentingViewController;

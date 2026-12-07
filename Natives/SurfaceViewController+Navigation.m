@@ -206,11 +206,14 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"cell"];
     }
     cell.backgroundColor=UIColor.clearColor;
-    cell.textLabel.text=localize(self.menuArray[indexPath.row],nil);
+    // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
+    NSInteger command=[@[@2,@3,@1,@0][indexPath.row] integerValue];
+    cell.textLabel.text=localize(self.menuArray[command],nil);
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     cell.textLabel.numberOfLines=2;
-    cell.textLabel.textColor=indexPath.row==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
-    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape"][indexPath.row]];
+    cell.textLabel.textColor=command==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
+    cell.backgroundColor=command==2?DragonGlassSelected():UIColor.clearColor;
+    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape"][command]];
     cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
 
@@ -219,7 +222,7 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
-    [self didSelectMenuItem:indexPath.row];
+    [self didSelectMenuItem:[@[@2,@3,@1,@0][indexPath.row] intValue]];
 }
 
 - (void)didSelectMenuItem:(int)item {

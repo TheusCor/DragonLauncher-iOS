@@ -435,3 +435,23 @@
 "dragon.hud.apply" = "Apply";
 "dragon.hud.properties" = "Properties";
 "dragon.hud.studio_hint" = "Tap a control to select it. Drag to position.";
+
+"dragon.hud.opacity" = "Opacity";
+"dragon.hud.mapping_advanced" = "Map / edit";
+"dragon.hud.category_basic" = "Basic and utility";
+"dragon.hud.category_movement" = "Movement";
+"dragon.hud.category_combat" = "Combat";
+"dragon.hud.mod_hint" = "Unbound shortcuts. Choose the key configured in your mod.";
+"dragon.hud.preset.inventory" = "Inventory";
+"dragon.hud.preset.drop" = "Drop item";
+"dragon.hud.preset.pause" = "Pause";
+"dragon.hud.preset.keyboard" = "Keyboard";
+"dragon.hud.preset.jump" = "Jump";
+"dragon.hud.preset.sneak" = "Sneak";
+"dragon.hud.preset.sprint" = "Sprint";
+"dragon.hud.preset.attack" = "Attack";
+"dragon.hud.preset.use" = "Use / interact";
+"dragon.hud.preset.ki" = "Ki";
+"dragon.hud.preset.transform" = "Transformation";
+"dragon.hud.preset.fly" = "Fly";
+"dragon.hud.preset.skill" = "Skill";
