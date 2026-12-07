@@ -149,15 +149,32 @@ static NSString *DragonHUDPath(NSString *name) {
 }
 - (UIButton *)hudTool:(NSString *)key icon:(NSString *)icon action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *config = [UIButtonConfiguration tintedButtonConfiguration];
-    config.title = localize(key,nil);
-    config.image = [UIImage systemImageNamed:icon];
-    config.imagePadding = 5;
-    config.contentInsets = NSDirectionalEdgeInsetsMake(5,10,5,10);
-    config.baseForegroundColor = [UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
-    button.configuration = config;
+    UIColor *gold = [UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = [UIButtonConfiguration tintedButtonConfiguration];
+        config.title = localize(key,nil);
+        config.image = [UIImage systemImageNamed:icon];
+        config.imagePadding = 5;
+        config.contentInsets = NSDirectionalEdgeInsetsMake(5,10,5,10);
+        config.baseForegroundColor = gold;
+        button.configuration = config;
+    } else {
+        [button setTitle:localize(key,nil) forState:UIControlStateNormal];
+        [button setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
+        button.tintColor = gold;
+        button.contentEdgeInsets = UIEdgeInsetsMake(5,10,5,10);
+    }
     [button addTarget:self action:action forControlEvents:UIControlEventPrimaryActionTriggered];
     return button;
+}
+- (void)hudSetTitle:(NSString *)title forButton:(UIButton *)button {
+    if (!button) return;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = button.configuration;
+        if (![config.title isEqualToString:title]) { config.title = title; button.configuration = config; }
+    } else if (![button.currentTitle isEqualToString:title]) {
+        [button setTitle:title forState:UIControlStateNormal];
+    }
 }
 - (void)buildHUDToolbar {
     self.hudGrid = [CAShapeLayer layer];
@@ -218,11 +235,8 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudUndo.enabled = editing && self.undoManager.canUndo;
     self.hudRedo.enabled = editing && self.undoManager.canRedo;
     self.hudSelection.enabled = editing && button != nil;
-    if (self.hudSelection) {
-        UIButtonConfiguration *config = self.hudSelection.configuration;
-        config.title = button ? (button.properties[@"name"] ?: localize(@"dragon.hud.joystick",nil)) : localize(@"dragon.hud.selection",nil);
-        self.hudSelection.configuration = config;
-    }
+    [self hudSetTitle:button ? (button.properties[@"name"] ?: localize(@"dragon.hud.joystick",nil)) :
+        localize(@"dragon.hud.selection",nil) forButton:self.hudSelection];
     self.hudOutline.hidden = !editing || !button;
     if (editing && button) {
         CGRect frame = [self.ctrlView convertRect:button.frame toView:self.view];
@@ -285,9 +299,7 @@ static NSString *DragonHUDPath(NSString *name) {
 - (void)hudSnapAction:(UIButton *)sender {
     if (self.previewMode) return;
     self.ctrlView.dragonSnapMode = (self.ctrlView.dragonSnapMode+1)%3;
-    UIButtonConfiguration *config = sender.configuration;
-    config.title = localize(@[@"dragon.hud.snap_auto",@"dragon.hud.snap_grid",@"dragon.hud.snap_free"][self.ctrlView.dragonSnapMode],nil);
-    sender.configuration = config;
+    [self hudSetTitle:localize(@[@"dragon.hud.snap_auto",@"dragon.hud.snap_grid",@"dragon.hud.snap_free"][self.ctrlView.dragonSnapMode],nil) forButton:sender];
     [self updateHUDGrid];
     [self refreshHUDToolbar];
 }
@@ -302,9 +314,7 @@ static NSString *DragonHUDPath(NSString *name) {
             visible = visible && [((ControlSubButton *)button).parentDrawer.properties[key] boolValue];
         button.hidden = !visible;
     }
-    UIButtonConfiguration *config = sender.configuration;
-    config.title = localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil);
-    sender.configuration = config;
+    [self hudSetTitle:localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil) forButton:sender];
     [self refreshHUDToolbar];
 }
 - (BOOL)hudHasChanges { return ![self.savedLayout isEqual:self.ctrlView.layoutDictionary]; }
@@ -1069,9 +1079,14 @@ CGFloat currentY;
         self.pickerMapping = [[UIPickerView alloc] init];
         self.pickerMapping.delegate = self;
         self.pickerMapping.dataSource = self;
+        NSArray *codes = self.targetButton.properties[@"keycodes"];
+        // Preserve unknown legacy/mod key mappings instead of silently clearing them.
+        for (NSNumber *key in codes) if ([key isKindOfClass:NSNumber.class] && ![self.keyValueMap containsObject:key]) {
+            [self.keyValueMap addObject:key];
+            [self.keyCodeMap addObject:[NSString stringWithFormat:@"Key %@",key]];
+        }
         [self.pickerMapping reloadAllComponents];
-        for (int i = 0; i < 4; i++) {
-            NSArray *codes = self.targetButton.properties[@"keycodes"];
+        for (int i=0;i<4;i++) {
             NSUInteger row = [self.keyValueMap indexOfObject:i < codes.count ? codes[i] : @0];
             [self.pickerMapping selectRow:row == NSNotFound ? [self.keyValueMap indexOfObject:@0] : row inComponent:i animated:NO];
         }
@@ -1277,8 +1292,16 @@ CGFloat currentY;
     self.targetButton.properties[@"isSwipeable"] = @(self.switchSwipeable.isOn);
 
     NSMutableDictionary *newProperties = DragonHUDCopy(self.targetButton.properties);
-    if (![self.oldProperties isEqual:newProperties]) {
-        [(CustomControlsViewController *)self.presentingViewController doUpdateButton:self.targetButton from:self.oldProperties to:newProperties];
+    CustomControlsViewController *editor = (CustomControlsViewController *)self.presentingViewController;
+    if (self.oldOrientation) {
+        ControlDrawer *drawer = (ControlDrawer *)self.targetButton;
+        NSDictionary *before = @{@"properties":self.oldProperties, @"orientation":self.oldOrientation, @"children":self.oldDrawerChildren ?: @[]};
+        NSMutableArray *children = [NSMutableArray new];
+        for (ControlButton *child in drawer.buttons) [children addObject:DragonHUDCopy(child.properties)];
+        NSDictionary *after = @{@"properties":newProperties, @"orientation":drawer.drawerData[@"orientation"], @"children":children};
+        if (![before isEqual:after]) [editor doUpdateDrawerState:drawer from:before to:after];
+    } else if (![self.oldProperties isEqual:newProperties]) {
+        [editor doUpdateButton:self.targetButton from:self.oldProperties to:newProperties];
     }
     self.oldProperties = nil;
     [self dismissViewControllerAnimated:YES completion:nil];

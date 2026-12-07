@@ -121,4 +121,20 @@
     }
 }
 
+- (void)doUpdateDrawerState:(ControlButton *)button from:(NSDictionary *)from to:(NSDictionary *)to {
+    if (![button isKindOfClass:ControlDrawer.class]) return;
+    ControlDrawer *drawer = (ControlDrawer *)button;
+    NSUndoManager *undo = self.undoManager;
+    [[undo prepareWithInvocationTarget:self] doUpdateDrawerState:button from:to to:from];
+    undo.actionName = localize(@"Edit",nil);
+    NSData *data = [NSJSONSerialization dataWithJSONObject:to options:0 error:nil];
+    NSDictionary *snapshot = data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil] : to;
+    [drawer.properties setDictionary:snapshot[@"properties"]];
+    drawer.drawerData[@"orientation"] = snapshot[@"orientation"];
+    NSArray *children = snapshot[@"children"];
+    for (NSUInteger i=0;i<MIN(children.count,drawer.buttons.count);i++)
+        [((ControlButton *)drawer.buttons[i]).properties setDictionary:children[i]];
+    [drawer update];
+}
+
 @end

@@ -526,8 +526,10 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     CustomControlsViewController *vc = [[CustomControlsViewController alloc] init];
     vc.modalPresentationStyle = UIModalPresentationOverFullScreen;
     vc.setDefaultCtrl = ^(NSString *name){
-        if (PLProfiles.current.selectedProfile[@"defaultTouchCtrl"]) PLProfiles.current.selectedProfile[@"defaultTouchCtrl"] = name;
-        else setPrefObject(@"control.default_ctrl", name);
+        if (PLProfiles.current.selectedProfile[@"defaultTouchCtrl"]) {
+            PLProfiles.current.selectedProfile[@"defaultTouchCtrl"] = name;
+            [PLProfiles.current save];
+        } else setPrefObject(@"control.default_ctrl", name);
     };
     vc.getDefaultCtrl = ^{
         return [PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];

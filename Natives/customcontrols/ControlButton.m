@@ -204,10 +204,8 @@
         NSString *name = self.properties[@"name"];
         NSString *symbol = self.properties[@"dragonSymbol"];
         UIImage *image = [symbol isKindOfClass:NSString.class] && symbol.length ? [UIImage systemImageNamed:symbol] : nil;
-        if (self.properties[@"dragonFontSize"]) {
-            CGFloat size = [self.properties[@"dragonFontSize"] floatValue];
-            self.titleLabel.font = [UIFont systemFontOfSize:size > 0 ? MAX(8,MIN(32,size)) : 17];
-        }
+        CGFloat size = [self.properties[@"dragonFontSize"] floatValue];
+        self.titleLabel.font = [UIFont systemFontOfSize:size > 0 ? MAX(8,MIN(32,size)) : 17];
         [self setTitle:image ? nil : name forState:UIControlStateNormal];
         [self setImage:image forState:UIControlStateNormal];
         self.imageView.contentMode = UIViewContentModeScaleAspectFit;
