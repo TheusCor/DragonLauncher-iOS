@@ -647,6 +647,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
     self.shouldHideControlsFromRecording = getPrefFloat(@"control.recording_hide");
     [self.ctrlView hideViewFromCapture:self.shouldHideControlsFromRecording];
+    if ([self.dragonMenuHandle.layer respondsToSelector:@selector(disableUpdateMask)]) {
+        self.dragonMenuHandle.layer.disableUpdateMask = self.shouldHideControlsFromRecording ? ((1 << 1) | (1 << 4)) : 0;
+    }
     self.ctrlView.frame = getSafeArea(self.view.frame);
     [self.floatingStick reloadPreferences];
     self.floatingStick.frame = self.ctrlView.frame;
@@ -808,8 +811,13 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         menuButton.menu = [UIMenu menuWithTitle:@"" image:nil identifier:nil
             options:UIMenuOptionsDisplayInline children:items];
         menuButton.showsMenuAsPrimaryAction = YES;
-        self.edgeGesture.enabled = NO;
+        // Runtime menu and edge access coexist. Never disable the edge gesture here.
     }
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self layoutDragonMenu];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator

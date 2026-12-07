@@ -37,6 +37,9 @@ CGPoint lastVirtualMousePoint;
 @property(nonatomic) NSArray *menuArray;
 @property(nonatomic) UITableView *menuView;
 @property(nonatomic) UIScreenEdgePanGestureRecognizer* edgeGesture;
+@property(nonatomic,strong) UIButton *dragonMenuHandle;
+@property(nonatomic,strong) UIControl *dragonMenuShield;
+@property(nonatomic) BOOL dragonMenuOpen;
 
 @end
 
@@ -53,6 +56,7 @@ CGPoint lastVirtualMousePoint;
 @interface SurfaceViewController(Navigation)<UIGestureRecognizerDelegate, UITableViewDataSource, UITableViewDelegate>
 
 - (void)actionOpenNavigationMenu;
+- (void)layoutDragonMenu;
 - (void)didSelectMenuItem:(int)item;
 - (void)viewWillTransitionToSize_Navigation:(CGRect)frame;
 

@@ -1,4 +1,5 @@
 #import "CustomControlsViewController.h"
+#import "DragonGlassStyle.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
 #import "PLProfiles.h"
@@ -7,100 +8,119 @@
 
 @implementation SurfaceViewController(Navigation)
 
-static UIView *menuSwipeView;
+// The side menu stays independent of the runtime HUD button. A dedicated
+// small handle consumes its own touch; the game surface is not transformed.
 - (void)initCategory_Navigation {
-    UIPanGestureRecognizer *menuPanGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
-    menuPanGesture.delegate = self;
-
-    UIView *menuSwipeLineView = [[UIView alloc] initWithFrame:CGRectMake(11.0, self.view.frame.size.height/2 - 100.0, 8.0, 200.0)];
-    menuSwipeLineView.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
-    menuSwipeLineView.backgroundColor = UIColor.whiteColor;
-    menuSwipeLineView.layer.cornerRadius = 4;
-    menuSwipeLineView.userInteractionEnabled = NO;
-
-    UIView *menuSwipeView = [[UIView alloc] initWithFrame:CGRectMake(self.view.frame.size.width, 0, 30.0, self.view.frame.size.height)];
-    menuSwipeView.autoresizingMask = UIViewAutoresizingFlexibleHeight | UIViewAutoresizingFlexibleLeftMargin;
-    menuSwipeView.backgroundColor = [UIColor colorWithRed:0 green:0 blue:0 alpha:0.1];
-    [menuSwipeView addGestureRecognizer:menuPanGesture];
-    [menuSwipeView addSubview:menuSwipeLineView];
-    [self.rootView addSubview:menuSwipeView];
-
     self.menuArray = @[@"game.menu.force_close", @"game.menu.log_output", @"game.menu.custom_controls", @"Settings"];
+    self.dragonMenuShield = [[UIControl alloc] initWithFrame:self.view.bounds];
+    self.dragonMenuShield.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    self.dragonMenuShield.backgroundColor=[UIColor colorWithWhite:0 alpha:.24];
+    self.dragonMenuShield.hidden=YES;
+    [self.dragonMenuShield addTarget:self action:@selector(actionOpenNavigationMenu) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.dragonMenuShield];
 
-    self.menuView = [[UITableView alloc] initWithFrame:CGRectMake(self.view.frame.size.width + 30.0, 0, 
-        self.view.frame.size.width * 0.3 - 36.0 * 0.7, self.view.frame.size.height)];
-
-    //menuView.backgroundColor = [UIColor colorWithRed:240.0/255.0 green:240.0/255.0 blue:240.0/255.0 alpha:1];
-    self.menuView.dataSource = self;
-    self.menuView.delegate = self;
-    self.menuView.hidden = YES;
-    self.menuView.layer.cornerRadius = 12;
-    self.menuView.scrollEnabled = NO;
-    self.menuView.separatorInset = UIEdgeInsetsZero;
+    self.menuView=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    self.menuView.dataSource=self;
+    self.menuView.delegate=self;
+    self.menuView.hidden=YES;
+    self.menuView.backgroundColor=[UIColor colorWithRed:.10 green:.065 blue:.075 alpha:.97];
+    self.menuView.layer.cornerRadius=18;
+    self.menuView.layer.cornerCurve=kCACornerCurveContinuous;
+    self.menuView.layer.borderWidth=.6;
+    self.menuView.layer.borderColor=[UIColor colorWithWhite:1 alpha:.18].CGColor;
+    self.menuView.clipsToBounds=YES;
+    self.menuView.rowHeight=48;
+    self.menuView.separatorColor=[UIColor colorWithWhite:1 alpha:.10];
+    self.menuView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
+    self.menuView.alwaysBounceVertical=NO;
+    self.menuView.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(0,0,200,38)];
+    title.text=@"DRAGON  •  MENU";
+    title.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+    title.textAlignment=NSTextAlignmentCenter;
+    title.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+    self.menuView.tableHeaderView=title;
     [self.view addSubview:self.menuView];
 }
-
 - (void)setupCategory_Navigation {
-    self.edgeGesture = [[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
-    self.edgeGesture.edges = UIRectEdgeRight;
-    self.edgeGesture.delegate = self;
+    self.edgeGesture=[[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
+    self.edgeGesture.edges=UIRectEdgeRight;
+    self.edgeGesture.delegate=self;
     [self.touchView addGestureRecognizer:self.edgeGesture];
-}
 
-static CGPoint lastCenterPoint;
-- (void)animateMenuScale:(CGFloat)scale duration:(CGFloat)duration {
-    CGFloat centerX = self.rootView.bounds.size.width / 2;
-    CGFloat centerY = self.rootView.bounds.size.height / 2;
-    [UIView animateWithDuration:duration delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        lastCenterPoint.x = centerX * scale;
-        self.rootView.center = CGPointMake(lastCenterPoint.x, centerY);
-        self.rootView.transform = CGAffineTransformScale(CGAffineTransformIdentity, scale, scale);
-        self.menuView.transform = CGAffineTransformScale(CGAffineTransformIdentity, (1.1-scale)*2.5, (1.1-scale)*2.5);
-        self.menuView.frame = CGRectMake(self.rootView.frame.size.width, self.rootView.frame.origin.y, self.menuView.frame.size.width, self.menuView.contentSize.height);
-    } completion:^(BOOL finished) {
-        self.menuView.hidden = scale == 1.0;
-        [self setNeedsUpdateOfHomeIndicatorAutoHidden];
-        [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
-        [self setNeedsStatusBarAppearanceUpdate];
-    }];
+    if (realUIIdiom!=UIUserInterfaceIdiomTV) {
+        UIButton *handle=[UIButton buttonWithType:UIButtonTypeSystem];
+        handle.backgroundColor=[UIColor colorWithRed:.10 green:.065 blue:.075 alpha:.72];
+        handle.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+        handle.layer.cornerRadius=10;
+        handle.layer.borderWidth=.5;
+        handle.layer.borderColor=[UIColor colorWithWhite:1 alpha:.22].CGColor;
+        [handle setImage:[UIImage systemImageNamed:@"chevron.left"] forState:UIControlStateNormal];
+        handle.accessibilityLabel=localize(@"dragon.game.side_menu",nil);
+        [handle addTarget:self action:@selector(actionOpenNavigationMenu) forControlEvents:UIControlEventTouchUpInside];
+        UIPanGestureRecognizer *pan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
+        pan.maximumNumberOfTouches=1;
+        [handle addGestureRecognizer:pan];
+        self.dragonMenuHandle=handle;
+        [self.view addSubview:handle];
+    }
+    [self layoutDragonMenu];
 }
-
+- (CGRect)dragonMenuFrameForOpen:(BOOL)open {
+    CGRect bounds=self.view.bounds;
+    UIEdgeInsets safe=self.view.safeAreaInsets;
+    CGFloat width=MIN(286,MAX(172,(bounds.size.width-safe.left-safe.right)*.38));
+    width=MIN(width,MAX(100,bounds.size.width-safe.left-safe.right-34));
+    CGFloat height=MIN(230,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
+    CGFloat y=safe.top+(bounds.size.height-safe.top-safe.bottom-height)/2;
+    CGFloat x=open ? bounds.size.width-safe.right-width-30 : bounds.size.width+8;
+    return CGRectMake(x,y,width,height);
+}
+- (void)layoutDragonMenu {
+    if (!self.menuView) return;
+    self.dragonMenuShield.frame=self.view.bounds;
+    self.menuView.frame=[self dragonMenuFrameForOpen:self.dragonMenuOpen];
+    CGRect bounds=self.view.bounds;
+    CGFloat centerY=CGRectGetMidY(bounds);
+    CGFloat x=CGRectGetMaxX(bounds)-MAX(22,self.view.safeAreaInsets.right);
+    // Respect the screen edge while avoiding the home indicator.
+    self.dragonMenuHandle.frame=CGRectMake(x,centerY-37,22,74);
+    if (self.dragonMenuHandle) [self.view bringSubviewToFront:self.dragonMenuHandle];
+}
+- (void)dragonSetMenuOpen:(BOOL)open animated:(BOOL)animated {
+    if (open && self.presentedViewController) return;
+    if (self.dragonMenuOpen==open && self.menuView.hidden==!open) return;
+    [self dragonCancelFloatingMovement];
+    self.dragonMenuOpen=open;
+    if (open) {
+        self.dragonMenuShield.hidden=NO;
+        self.menuView.hidden=NO;
+        [self.view bringSubviewToFront:self.dragonMenuShield];
+        [self.view bringSubviewToFront:self.menuView];
+        if (self.dragonMenuHandle) [self.view bringSubviewToFront:self.dragonMenuHandle];
+    }
+    [self.dragonMenuHandle setImage:[UIImage systemImageNamed:open?@"chevron.right":@"chevron.left"] forState:UIControlStateNormal];
+    [UIView animateWithDuration:animated && !UIAccessibilityIsReduceMotionEnabled()?.22:0
+        delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseOut
+        animations:^{
+            self.menuView.frame=[self dragonMenuFrameForOpen:open];
+            self.dragonMenuShield.alpha=open?1:0;
+        } completion:^(BOOL finished){
+            if (self.dragonMenuOpen!=open) return;
+            self.menuView.hidden=!open;
+            self.dragonMenuShield.hidden=!open;
+            [self setNeedsUpdateOfHomeIndicatorAutoHidden];
+            [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+            [self setNeedsStatusBarAppearanceUpdate];
+        }];
+}
 - (void)handleRightEdge:(UIPanGestureRecognizer *)sender {
-    if (lastCenterPoint.y == 0) {
-        lastCenterPoint.x = self.rootView.center.x;
-        lastCenterPoint.y = 1;
-    }
-
-    CGFloat centerX = self.rootView.bounds.size.width / 2;
-    CGFloat centerY = self.rootView.bounds.size.height / 2;
-
-    CGPoint translation = [sender translationInView:sender.view];
-
-    if (sender.state == UIGestureRecognizerStateBegan) {
-        [self dragonCancelFloatingMovement];
-        self.menuView.hidden = NO;
-    } else if (sender.state == UIGestureRecognizerStateChanged) {
-        self.rootView.center = CGPointMake(lastCenterPoint.x + translation.x/2, centerY + translation.y/10.0);
-        CGFloat scale = MAX(0.7, self.rootView.center.x / centerX);
-        self.rootView.transform = CGAffineTransformScale(CGAffineTransformIdentity, scale, scale);
-
-        self.menuView.frame = CGRectMake(self.rootView.frame.size.width, self.rootView.frame.origin.y, self.menuView.frame.size.width,  self.menuView.contentSize.height);
-        // scale is in range of 0.7-1
-        // 1.1 - scale produces in range of 0.4-0.1
-        // result in transform scale range of 1-0.25
-        self.menuView.transform = CGAffineTransformScale(CGAffineTransformIdentity, (1.1-scale)*2.5, (1.1-scale)*2.5);
-    } else {
-        CGPoint velocity = [sender velocityInView:sender.view];
-        CGFloat scale = (velocity.x >= 0) ? 1 : 0.7;
-
-        // calculate duration to produce smooth movement
-        // FIXME: any better way?
-        CGFloat duration = fabs(self.rootView.center.x - centerX * scale) / centerX + 0.1;
-        duration = MIN(0.4, duration);
-        //(110 - MIN(100, fabs(velocity.x))) / 100
-
-        [self animateMenuScale:scale duration:duration];
-    }
+    if (sender.state==UIGestureRecognizerStateBegan) [self dragonCancelFloatingMovement];
+    if (sender.state!=UIGestureRecognizerStateEnded) return;
+    CGFloat dx=[sender translationInView:self.view].x;
+    CGFloat vx=[sender velocityInView:self.view].x;
+    if (dx < -16 || vx < -180) [self dragonSetMenuOpen:YES animated:YES];
+    else if (dx > 16 || vx > 180) [self dragonSetMenuOpen:NO animated:YES];
 }
 
 - (void)actionForceClose {
@@ -129,7 +149,7 @@ static CGPoint lastCenterPoint;
 }
 
 - (void)actionOpenCustomControls {
-    [self animateMenuScale:1 duration:0.5];
+    [self dragonSetMenuOpen:NO animated:NO];
     [self.ctrlView removeAllButtons];
     CustomControlsViewController *vc = [[CustomControlsViewController alloc] init];
     vc.modalPresentationStyle = UIModalPresentationOverFullScreen;
@@ -150,11 +170,13 @@ static CGPoint lastCenterPoint;
 }
 
 - (void)actionOpenPreferences {
+    [self dragonSetMenuOpen:NO animated:NO];
     LauncherPreferencesViewController *vc = [[LauncherPreferencesViewController alloc] init];
     [self presentViewController:vc animated:YES completion:nil];
 }
 
 - (void)actionOpenNavigationMenu {
+    [self dragonSetMenuOpen:!self.dragonMenuOpen animated:YES];
 }
 
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
@@ -183,9 +205,14 @@ static CGPoint lastCenterPoint;
     if (cell == nil) {
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"cell"];
     }
-    cell.backgroundColor = UIColor.systemFillColor;
-
-    cell.textLabel.text = localize(self.menuArray[indexPath.row], nil);
+    cell.backgroundColor=UIColor.clearColor;
+    cell.textLabel.text=localize(self.menuArray[indexPath.row],nil);
+    cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+    cell.textLabel.numberOfLines=2;
+    cell.textLabel.textColor=indexPath.row==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
+    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape"][indexPath.row]];
+    cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+    cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
 
     return cell;
 }
@@ -202,6 +229,7 @@ static CGPoint lastCenterPoint;
             [self actionForceClose];
             break;
         case 1:
+            [self dragonSetMenuOpen:NO animated:NO];
             [self.logOutputView actionToggleLogOutput];
             break;
         case 2:
@@ -214,14 +242,7 @@ static CGPoint lastCenterPoint;
 }
 
 - (void)viewWillTransitionToSize_Navigation:(CGRect)frame {
-    if (self.rootView.transform.a != 0) {
-        CGFloat centerX = self.rootView.bounds.size.width / 2;
-        CGFloat centerY = self.rootView.bounds.size.height / 2;
-        self.rootView.center = lastCenterPoint = CGPointMake(centerX * self.rootView.transform.a, centerY);
-    }
-
-    self.menuView.frame = CGRectMake(self.rootView.frame.size.width, self.rootView.frame.origin.y,
-        frame.size.width*0.3 - 30.0*0.7, self.menuView.contentSize.height);
+    [self layoutDragonMenu];
 }
 
 @end

@@ -429,3 +429,9 @@
 "preference.detail.dragon_joystick_sprint" = "A short tap in the free joystick area takes a forward step. Double-tap nearby and hold the second touch, or swipe forward twice to sprint. Keep Left Ctrl bound to sprint in Minecraft.";
 "preference.title.dragon_joystick_minimal" = "Minimal dynamic style";
 "preference.detail.dragon_joystick_minimal" = "Thumb with subtle trail instead of circular base. Disable for circular style.";
+
+"dragon.game.side_menu" = "Open or close side menu";
+"dragon.hud.more" = "More";
+"dragon.hud.apply" = "Apply";
+"dragon.hud.properties" = "Properties";
+"dragon.hud.studio_hint" = "Tap a control to select it. Drag to position.";

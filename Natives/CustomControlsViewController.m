@@ -1,4 +1,5 @@
 #import "CustomControlsViewController.h"
+#import "DragonGlassStyle.h"
 #import "DBNumberedSlider.h"
 #import "FileListViewController.h"
 #import "LauncherPreferences.h"
@@ -38,6 +39,9 @@ static NSString *DragonHUDPath(NSString *name) {
 @property(nonatomic) CGRect selectedPoint;
 @property(nonatomic) UINavigationBar* navigationBar;
 @property(nonatomic, strong) UIScrollView *hudToolbar;
+@property(nonatomic,strong) UIVisualEffectView *hudChrome;
+@property(nonatomic,strong) UIButton *hudAdd;
+@property(nonatomic,strong) UILabel *hudTitle;
 @property(nonatomic, strong) UIButton *hudUndo, *hudRedo, *hudSelection, *hudSnap, *hudPreview;
 @property(nonatomic, strong) CAShapeLayer *hudGrid;
 @property(nonatomic, strong) UIView *hudOutline;
@@ -53,7 +57,9 @@ static NSString *DragonHUDPath(NSString *name) {
 {
     [super viewDidLoad];
     [self.undoManager removeAllActions];
-    self.view.backgroundColor = [UIColor colorWithWhite:0.2 alpha:0.5];
+    self.view.backgroundColor = [UIColor colorWithWhite:0.04 alpha:0.38];
+    self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    self.view.tintColor=DragonGlassRed();
     isControlModifiable = YES;
 
     [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
@@ -66,7 +72,10 @@ static NSString *DragonHUDPath(NSString *name) {
     guideLabel.numberOfLines = 0;
     guideLabel.textAlignment = NSTextAlignmentCenter;
     guideLabel.textColor = UIColor.whiteColor;
-    guideLabel.text = localize(@"custom_controls.hint", nil);
+    guideLabel.text = localize(@"dragon.hud.studio_hint", nil);
+    guideLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    guideLabel.alpha=.55;
+    guideLabel.userInteractionEnabled=NO;
     [self.view addSubview:guideLabel]; 
 
     self.ctrlView = [[ControlLayout alloc] initWithFrame:getSafeArea(self.view.frame)];
@@ -92,7 +101,7 @@ static NSString *DragonHUDPath(NSString *name) {
     CGFloat buttonScale = getPrefFloat(@"control.button_scale") / 100.0;
 
     self.resizeView = [[ControlHandleView alloc] initWithFrame:CGRectMake(0, 0, 30, 30)];
-    self.resizeView.backgroundColor = self.view.tintColor;
+    self.resizeView.backgroundColor = [UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     self.resizeView.layer.cornerRadius = self.resizeView.frame.size.width / 2;
     self.resizeView.clipsToBounds = YES;
     self.resizeView.hidden = YES;
@@ -193,35 +202,57 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudSelection = [self hudTool:@"dragon.hud.selection" icon:@"square.dashed" action:@selector(hudSelectedActions:)];
     self.hudSnap = [self hudTool:@"dragon.hud.snap_auto" icon:@"grid" action:@selector(hudSnapAction:)];
     self.hudPreview = [self hudTool:@"dragon.hud.preview_edit" icon:@"eye" action:@selector(hudPreviewAction:)];
-    UIStackView *bar = [[UIStackView alloc] initWithArrangedSubviews:@[
-        [self hudTool:@"dragon.hud.exit" icon:@"xmark" action:@selector(actionMenuExit)],
-        [self hudTool:@"dragon.hud.save" icon:@"square.and.arrow.down" action:@selector(actionMenuSave)],
-        [self hudTool:@"dragon.hud.layouts" icon:@"folder" action:@selector(hudLayoutActions:)],
-        [self hudTool:@"dragon.hud.add" icon:@"plus" action:@selector(hudAddActions:)],
-        self.hudSelection,self.hudUndo,self.hudRedo,self.hudSnap,self.hudPreview,
-        [self hudTool:@"dragon.hud.safe" icon:@"rectangle.inset.filled" action:@selector(actionMenuSafeArea)]
+    self.hudAdd=[self hudTool:@"dragon.hud.add" icon:@"plus" action:@selector(hudAddActions:)];
+    self.hudTitle=[UILabel new];
+    self.hudTitle.text=@"HUD Studio";
+    self.hudTitle.textColor=UIColor.whiteColor;
+    self.hudTitle.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    self.hudTitle.accessibilityTraits=UIAccessibilityTraitHeader;
+    UIButton *more=[self hudTool:@"dragon.hud.more" icon:@"ellipsis" action:@selector(hudMoreActions:)];
+    UIButton *save=[self hudTool:@"dragon.hud.apply" icon:@"checkmark" action:@selector(hudApplyAction)];
+    if (@available(iOS 15.0,*)) {
+        UIButtonConfiguration *config=[UIButtonConfiguration filledButtonConfiguration];
+        config.title=localize(@"dragon.hud.apply",nil);
+        config.image=[UIImage systemImageNamed:@"checkmark"];
+        config.imagePadding=5;
+        config.baseBackgroundColor=DragonGlassRed();
+        config.baseForegroundColor=UIColor.whiteColor;
+        config.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
+        save.configuration=config;
+    }
+    UIStackView *bar=[[UIStackView alloc] initWithArrangedSubviews:@[
+        [self hudTool:@"dragon.hud.exit" icon:@"chevron.left" action:@selector(actionMenuExit)],
+        self.hudTitle,self.hudAdd,self.hudSelection,more,save
     ]];
-    bar.axis = UILayoutConstraintAxisHorizontal;
-    bar.spacing = 6;
-    bar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.hudToolbar = [UIScrollView new];
-    self.hudToolbar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.hudToolbar.alwaysBounceHorizontal = YES;
-    self.hudToolbar.backgroundColor = [UIColor colorWithRed:.12 green:.08 blue:.10 alpha:.93];
-    self.hudToolbar.layer.cornerRadius = 12;
+    bar.axis=UILayoutConstraintAxisHorizontal;
+    bar.alignment=UIStackViewAlignmentCenter;
+    bar.spacing=5;
+    bar.translatesAutoresizingMaskIntoConstraints=NO;
+    self.hudChrome=DragonGlassBar();
+    self.hudChrome.translatesAutoresizingMaskIntoConstraints=NO;
+    [self.view addSubview:self.hudChrome];
+    self.hudToolbar=[UIScrollView new];
+    self.hudToolbar.translatesAutoresizingMaskIntoConstraints=NO;
+    self.hudToolbar.showsHorizontalScrollIndicator=NO;
+    self.hudToolbar.backgroundColor=UIColor.clearColor;
+    [self.hudChrome.contentView addSubview:self.hudToolbar];
     [self.hudToolbar addSubview:bar];
-    [self.view addSubview:self.hudToolbar];
-    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [self.hudToolbar.topAnchor constraintEqualToAnchor:safe.topAnchor constant:3],
-        [self.hudToolbar.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:6],
-        [self.hudToolbar.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-6],
-        [self.hudToolbar.heightAnchor constraintEqualToConstant:46],
-        [bar.leadingAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.leadingAnchor constant:5],
-        [bar.trailingAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.trailingAnchor constant:-5],
-        [bar.topAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.topAnchor constant:4],
-        [bar.bottomAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.bottomAnchor constant:-4],
-        [bar.heightAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.heightAnchor constant:-8]
+        [self.hudChrome.topAnchor constraintEqualToAnchor:safe.topAnchor constant:4],
+        [self.hudChrome.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
+        [self.hudChrome.widthAnchor constraintLessThanOrEqualToAnchor:safe.widthAnchor constant:-12],
+        [self.hudChrome.widthAnchor constraintEqualToAnchor:safe.widthAnchor multiplier:.88],
+        [self.hudChrome.heightAnchor constraintEqualToConstant:48],
+        [self.hudToolbar.leadingAnchor constraintEqualToAnchor:self.hudChrome.contentView.leadingAnchor constant:5],
+        [self.hudToolbar.trailingAnchor constraintEqualToAnchor:self.hudChrome.contentView.trailingAnchor constant:-5],
+        [self.hudToolbar.topAnchor constraintEqualToAnchor:self.hudChrome.contentView.topAnchor],
+        [self.hudToolbar.bottomAnchor constraintEqualToAnchor:self.hudChrome.contentView.bottomAnchor],
+        [bar.leadingAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.leadingAnchor constant:4],
+        [bar.trailingAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.trailingAnchor constant:-4],
+        [bar.topAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.topAnchor],
+        [bar.bottomAnchor constraintEqualToAnchor:self.hudToolbar.contentLayoutGuide.bottomAnchor],
+        [bar.heightAnchor constraintEqualToAnchor:self.hudToolbar.frameLayoutGuide.heightAnchor]
     ]];
     [self refreshHUDToolbar];
 }
@@ -234,9 +265,11 @@ static NSString *DragonHUDPath(NSString *name) {
     BOOL editing = self.previewMode == 0 && self.navigationBar.hidden;
     self.hudUndo.enabled = editing && self.undoManager.canUndo;
     self.hudRedo.enabled = editing && self.undoManager.canRedo;
-    self.hudSelection.enabled = editing && button != nil;
-    [self hudSetTitle:button ? (button.properties[@"name"] ?: localize(@"dragon.hud.joystick",nil)) :
-        localize(@"dragon.hud.selection",nil) forButton:self.hudSelection];
+    self.hudAdd.enabled=editing;
+    self.hudSelection.hidden=!editing || !button;
+    self.hudSelection.enabled=editing && button!=nil;
+    [self hudSetTitle:localize(@"Edit",nil) forButton:self.hudSelection];
+    self.hudTitle.text=self.previewMode?localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil):@"HUD Studio";
     self.hudOutline.hidden = !editing || !button;
     if (editing && button) {
         CGRect frame = [self.ctrlView convertRect:button.frame toView:self.view];
@@ -276,6 +309,21 @@ static NSString *DragonHUDPath(NSString *name) {
     sheet.popoverPresentationController.sourceRect = source.bounds;
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"Cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
     return sheet;
+}
+- (void)hudApplyAction {
+    [self actionMenuSaveWithExit:YES];
+}
+- (void)hudMoreActions:(UIButton *)sender {
+    UIAlertController *sheet=[self hudSheet:@"dragon.hud.more" source:sender];
+    if (self.previewMode==0) {
+        [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.layouts",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudLayoutActions:sender];}]];
+        if (self.undoManager.canUndo) [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.undo",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudUndoAction];}]];
+        if (self.undoManager.canRedo) [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.redo",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudRedoAction];}]];
+        [sheet addAction:[UIAlertAction actionWithTitle:localize(@[@"dragon.hud.snap_auto",@"dragon.hud.snap_grid",@"dragon.hud.snap_free"][self.ctrlView.dragonSnapMode],nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudSnapAction:self.hudSnap];}]];
+        [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.safe",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuSafeArea];}]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:localize(@[@"dragon.hud.preview_game",@"dragon.hud.preview_menu",@"dragon.hud.preview_edit"][self.previewMode],nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self hudPreviewAction:self.hudPreview];}]];
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 - (void)hudAddActions:(UIButton *)sender {
     if (self.previewMode) return;
@@ -479,47 +527,26 @@ static NSString *DragonHUDPath(NSString *name) {
 
 - (void)showControlPopover:(UIGestureRecognizer *)sender {
     if (self.previewMode || !self.navigationBar.hidden) return;
-    self.currentGesture = sender;
-
-    if (sender.state != UIGestureRecognizerStateBegan &&
-        sender.state != UIGestureRecognizerStateEnded) {
-        return;
+    if (sender.state!=UIGestureRecognizerStateBegan && sender.state!=UIGestureRecognizerStateEnded) return;
+    if ([sender isKindOfClass:UILongPressGestureRecognizer.class] && sender.state!=UIGestureRecognizerStateBegan) return;
+    self.currentGesture=sender;
+    UIView *target=sender.view;
+    if (target==self.ctrlView) {
+        CGPoint point=[sender locationInView:self.ctrlView];
+        UIView *hit=[self.ctrlView hitTest:point withEvent:nil];
+        while (hit && hit!=self.ctrlView && ![hit isKindOfClass:ControlButton.class]) hit=hit.superview;
+        target=hit;
+        self.selectedPoint=CGRectMake(point.x,point.y,1,1);
     }
-
-    UIMenuController *menuController = [UIMenuController sharedMenuController];
-
-    if (![sender.view isKindOfClass:[ControlButton class]]) {
-        UIMenuItem *actionExit = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.exit", nil) action:@selector(actionMenuExit)];
-        UIMenuItem *actionSave = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.save", nil) action:@selector(actionMenuSave)];
-        UIMenuItem *actionLoad = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.load", nil) action:@selector(actionMenuLoad)];
-        UIMenuItem *actionSafeArea = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.safe_area", nil) action:@selector(actionMenuSafeArea)];
-        UIMenuItem *actionAddButton = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.add_button", nil) action:@selector(actionMenuAddButton)];
-        UIMenuItem *actionAddDrawer = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.add_drawer", nil) action:@selector(actionMenuAddDrawer)];
-        UIMenuItem *actionAddJoystick = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.control_menu.add_joystick", nil) action:@selector(actionMenuAddJoystick)];
-        [menuController setMenuItems:@[actionExit, actionSave, actionLoad, actionSafeArea, actionAddButton, actionAddDrawer, actionAddJoystick]];
-
-        CGPoint point = [sender locationInView:sender.view];
-        self.selectedPoint = CGRectMake(point.x, point.y, 1.0, 1.0);
+    [[UIMenuController sharedMenuController] hideMenu];
+    if ([target isKindOfClass:ControlButton.class]) {
+        self.resizeView.target=(ControlButton *)target;
+        self.resizeView.hidden=NO;
+        self.selectedPoint=target.bounds;
     } else {
-        UIMenuItem *actionEdit = [[UIMenuItem alloc] initWithTitle:localize(@"Edit", nil) action:@selector(actionMenuBtnEdit)];
-        UIMenuItem *actionCopy = [[UIMenuItem alloc] initWithTitle:localize(@"Copy", nil) action:@selector(actionMenuBtnCopy)];
-        UIMenuItem *actionDelete = [[UIMenuItem alloc] initWithTitle:localize(@"Remove", nil) action:@selector(actionMenuBtnDelete)];
-        if ([sender.view isKindOfClass:[ControlDrawer class]]) {
-            UIMenuItem *actionAddSubButton = [[UIMenuItem alloc] initWithTitle:localize(@"custom_controls.button_menu.add_subbutton", nil) action:@selector(actionMenuAddSubButton)];
-            [menuController setMenuItems:@[actionEdit, actionCopy, actionDelete, actionAddSubButton]];
-        } else {
-            [menuController setMenuItems:@[actionEdit, actionCopy, actionDelete]];
-        }
-        self.selectedPoint = sender.view.bounds;
+        self.resizeView.target=nil;
+        self.resizeView.hidden=YES;
     }
-
-    if (sender.view != self.ctrlView) {
-        [self.ctrlView becomeFirstResponder];
-    }
-    [sender.view becomeFirstResponder];
-
-    self.resizeView.hidden = sender.view == self.ctrlView;
-    [self setButtonMenuVisibleForView:sender.view];
     [self refreshHUDToolbar];
 }
 
@@ -604,6 +631,7 @@ static NSString *DragonHUDPath(NSString *name) {
     BOOL isCustom = ((UISegmentedControl *)self.navigationBar.items[0].titleView).selectedSegmentIndex == 2;
 
     self.navigationBar.hidden = !self.navigationBar.hidden;
+    self.hudChrome.hidden = !self.navigationBar.hidden;
     self.hudToolbar.hidden = !self.navigationBar.hidden;
     if (!self.navigationBar.hidden) [self.view bringSubviewToFront:self.navigationBar];
     self.ctrlView.layer.borderWidth = self.navigationBar.hidden ? 0 : 2;
@@ -939,6 +967,8 @@ CGFloat currentY;
 - (UILabel*)addLabel:(NSString *)name {
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0.0, currentY, 0.0, 0.0)];
     label.text = name;
+    label.font=[UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    label.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     label.numberOfLines = 0;
     [label sizeToFit];
     [self.scrollView addSubview:label];
@@ -963,18 +993,18 @@ CGFloat currentY;
     currentY = 6.0;
 
     CGFloat shortest = MIN(self.view.frame.size.width, self.view.frame.size.height);
-    CGFloat tempW = MIN(self.view.frame.size.width * 0.75, shortest);
-    CGFloat tempH = MIN(self.view.frame.size.height * 0.6, shortest);
+    CGFloat tempW = MIN(self.view.frame.size.width * .82, MAX(300,shortest));
+    CGFloat tempH = MIN(self.view.frame.size.height * .84, shortest);
 
-    UIBlurEffectStyle blurStyle = UIBlurEffectStyleSystemMaterial;
-    UIVisualEffectView *blurView;
-    blurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:blurStyle]];
+    self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    self.view.tintColor=DragonGlassRed();
+    UIVisualEffectView *blurView=DragonMaterialPanel();
     blurView.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;
     blurView.frame = CGRectMake(
         (self.view.frame.size.width - MAX(tempW, tempH))/2,
         (self.view.frame.size.height - MIN(tempW, tempH))/2,
         MAX(tempW, tempH), MIN(tempW, tempH));
-    blurView.layer.cornerRadius = 10.0;
+    blurView.layer.cornerRadius = 20.0;
     blurView.clipsToBounds = YES;
     [self.view addSubview:blurView];
 
@@ -988,7 +1018,10 @@ CGFloat currentY;
     
     UIBarButtonItem *popoverCancelButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(actionEditCancel)];
     UIBarButtonItem *popoverDoneButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(actionEditFinish)];
-    popoverToolbar.items = @[popoverCancelButton, btnFlexibleSpace, popoverDoneButton]; 
+    UIBarButtonItem *heading=[[UIBarButtonItem alloc] initWithTitle:localize(@"dragon.hud.properties",nil) style:UIBarButtonItemStylePlain target:nil action:nil];
+    heading.enabled=NO;
+    UIBarButtonItem *secondSpace=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil];
+    popoverToolbar.items=@[popoverCancelButton,btnFlexibleSpace,heading,secondSpace,popoverDoneButton]; 
     [blurView.contentView addSubview:popoverToolbar];
 
     self.scrollView = [[UIScrollView alloc] initWithFrame:CGRectMake(5.0, popoverToolbar.frame.size.height, blurView.frame.size.width - 10.0, blurView.frame.size.height - popoverToolbar.frame.size.height)];
