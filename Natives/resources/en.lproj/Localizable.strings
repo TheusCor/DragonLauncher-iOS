@@ -384,3 +384,6 @@
 "dragon.landscape_pages" = "Minecraft landscapes";
 "dragon.modpacks_subtitle" = "Manage and install modpacks";
 "dragon.news_button" = "Launcher news";
+
+"dragon.details_show" = "Show modpacks and game configuration";
+"dragon.details_hide" = "Hide modpacks and game configuration";

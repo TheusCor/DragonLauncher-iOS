@@ -362,6 +362,10 @@ static UIColor *DragonPanel(void) {
 @property(nonatomic, strong) UIPageControl *landscapePages;
 @property(nonatomic) CGFloat landscapeWidth;
 @property(nonatomic, strong) UIButton *modpacksButton;
+@property(nonatomic, strong) UIButton *detailsToggle;
+@property(nonatomic, strong) UIView *modpacksDetails;
+@property(nonatomic, strong) UIView *gameConfigDetails;
+@property(nonatomic) BOOL detailsExpanded;
 @property(nonatomic, strong) UIBarButtonItem *newsItem;
 @property(nonatomic, strong) UILabel *profileName;
 @property(nonatomic, strong) UILabel *profileVersion;
@@ -420,6 +424,60 @@ static UIColor *DragonPanel(void) {
         [stack.bottomAnchor constraintEqualToAnchor:panel.bottomAnchor]
     ]];
     return panel;
+}
+
+// A wrapper can be hidden as a stack arranged subview without forcing its
+// contents (buttons, labels, margins) to zero height at required priority.
+- (UIView *)collapsibleDetails:(UIView *)content {
+    UIView *wrapper = [UIView new];
+    wrapper.clipsToBounds = YES;
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [wrapper addSubview:content];
+    NSLayoutConstraint *bottom = [content.bottomAnchor constraintEqualToAnchor:wrapper.bottomAnchor];
+    bottom.priority = 999;
+    [NSLayoutConstraint activateConstraints:@[
+        [content.topAnchor constraintEqualToAnchor:wrapper.topAnchor],
+        [content.leadingAnchor constraintEqualToAnchor:wrapper.leadingAnchor],
+        [content.trailingAnchor constraintEqualToAnchor:wrapper.trailingAnchor],
+        bottom
+    ]];
+    return wrapper;
+}
+
+- (void)updateDetailsToggle {
+    NSString *symbol = self.detailsExpanded ? @"chevron.up" : @"chevron.down";
+    UIImage *image = [UIImage systemImageNamed:symbol
+        withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold]];
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = self.detailsToggle.configuration;
+        config.image = image;
+        self.detailsToggle.configuration = config;
+    } else {
+        [self.detailsToggle setImage:image forState:UIControlStateNormal];
+    }
+    self.detailsToggle.accessibilityLabel = localize(self.detailsExpanded ?
+        @"dragon.details_hide" : @"dragon.details_show", nil);
+}
+
+- (void)toggleHomeDetails:(UIButton *)sender {
+    [self.view layoutIfNeeded];
+    self.detailsExpanded = !self.detailsExpanded;
+    [self updateDetailsToggle];
+    void (^changes)(void) = ^{
+        self.modpacksDetails.hidden = !self.detailsExpanded;
+        self.gameConfigDetails.hidden = !self.detailsExpanded;
+        self.modpacksDetails.accessibilityElementsHidden = !self.detailsExpanded;
+        self.gameConfigDetails.accessibilityElementsHidden = !self.detailsExpanded;
+        [self.view layoutIfNeeded];
+    };
+    if (UIAccessibilityIsReduceMotionEnabled()) {
+        [UIView performWithoutAnimation:changes];
+    } else {
+        [UIView animateWithDuration:0.32 delay:0
+            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction |
+                UIViewAnimationOptionCurveEaseInOut
+            animations:changes completion:nil];
+    }
 }
 
 - (UIButton *)action:(NSString *)title icon:(NSString *)icon selector:(SEL)selector {
@@ -646,7 +704,25 @@ static UIColor *DragonPanel(void) {
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
         self.profileName, self.profileVersion, self.installStatus
     ] spacing:4];
-    UIStackView *profileRow = [[UIStackView alloc] initWithArrangedSubviews:@[profileIcon, profileText]];
+    self.detailsToggle = [UIButton buttonWithType:UIButtonTypeSystem];
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config = [UIButtonConfiguration tintedButtonConfiguration];
+        if (@available(iOS 26.0, tvOS 26.0, *)) config = [UIButtonConfiguration glassButtonConfiguration];
+        config.baseForegroundColor = DragonGold();
+        config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+        config.contentInsets = NSDirectionalEdgeInsetsMake(0, 0, 0, 0);
+        self.detailsToggle.configuration = config;
+    } else {
+        self.detailsToggle.tintColor = DragonGold();
+        self.detailsToggle.backgroundColor = DragonPanel();
+        self.detailsToggle.layer.cornerRadius = 22;
+    }
+    [self.detailsToggle.widthAnchor constraintEqualToConstant:44].active = YES;
+    [self.detailsToggle.heightAnchor constraintEqualToConstant:44].active = YES;
+    [self.detailsToggle setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [self.detailsToggle addTarget:self action:@selector(toggleHomeDetails:) forControlEvents:UIControlEventPrimaryActionTriggered];
+    [self updateDetailsToggle];
+    UIStackView *profileRow = [[UIStackView alloc] initWithArrangedSubviews:@[profileIcon, profileText, self.detailsToggle]];
     profileRow.axis = UILayoutConstraintAxisHorizontal;
     profileRow.alignment = UIStackViewAlignmentCenter;
     profileRow.spacing = 10;
@@ -666,10 +742,10 @@ static UIColor *DragonPanel(void) {
     }
     self.modpacksButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
     self.modpacksButton.accessibilityHint = localize(@"dragon.modpacks_subtitle", nil);
+    self.modpacksDetails = [self collapsibleDetails:[self column:@[separator, self.modpacksButton] spacing:7]];
     UIView *hero = [self panel:@[
-        profileRow, self.playButton, self.profileButton, separator, self.modpacksButton
+        profileRow, self.playButton, self.profileButton, self.modpacksDetails
     ]];
-    [hero.heightAnchor constraintGreaterThanOrEqualToConstant:258].active = YES;
 
     self.ramLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
     self.javaLabel = [self label:@"" style:UIFontTextStyleSubheadline color:UIColor.labelColor];
@@ -680,7 +756,14 @@ static UIColor *DragonPanel(void) {
         [self pair:[self label:localize(@"dragon.fps_target", nil) style:UIFontTextStyleFootnote color:UIColor.labelColor] second:self.jitLabel]
     ]];
 
-    UIStackView *body = [self column:@[header, landscape, hero, stats] spacing:13];
+    self.gameConfigDetails = [self collapsibleDetails:stats];
+    // Start compact; both optional sections follow the same disclosure button.
+    // The state is kept in this home controller when switching launcher tabs.
+    self.modpacksDetails.hidden = !self.detailsExpanded;
+    self.gameConfigDetails.hidden = !self.detailsExpanded;
+    self.modpacksDetails.accessibilityElementsHidden = !self.detailsExpanded;
+    self.gameConfigDetails.accessibilityElementsHidden = !self.detailsExpanded;
+    UIStackView *body = [self column:@[header, landscape, hero, self.gameConfigDetails] spacing:13];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
