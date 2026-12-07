@@ -96,9 +96,10 @@
 
     NSString *cellID;
     UITableViewCellStyle cellStyle;
-    if (item[@"type"] == self.typeChildPane || item[@"type"] == self.typePickField) {
-        cellID = @"cellValue1";
-        cellStyle = UITableViewCellStyleValue1;
+    BOOL hasValue = item[@"type"] == self.typeChildPane || item[@"type"] == self.typePickField;
+    if (hasValue) {
+        cellID = self.dragonStackedValues ? @"dragonValueSubtitle" : @"cellValue1";
+        cellStyle = self.dragonStackedValues ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1;
     } else {
         cellID = @"cellSubtitle";
         cellStyle = UITableViewCellStyleSubtitle;
@@ -142,7 +143,14 @@
     cell.imageView.tintColor = destructive ? UIColor.systemRedColor : nil;
     cell.imageView.image = [UIImage systemImageNamed:item[@"icon"]];
     
-    if (cellStyle != UITableViewCellStyleValue1) {
+    if (self.dragonStackedValues && item[@"type"] == self.typePickField) {
+        NSArray *keys = item[@"pickKeys"];
+        NSArray *labels = item[@"pickList"];
+        id current = self.getPreference(self.prefSections[indexPath.section], key);
+        NSUInteger index = current && keys ? [keys indexOfObject:current] : NSNotFound;
+        if (index != NSNotFound && index < labels.count) cell.detailTextLabel.text = labels[index];
+    }
+    if (!hasValue) {
         cell.detailTextLabel.text = nil;
         if ([item[@"hasDetail"] boolValue] && self.prefDetailVisible) {
             cell.detailTextLabel.text = localize(([NSString stringWithFormat:@"preference.detail.%@", key]), nil);
@@ -366,14 +374,15 @@
             actionWithTitle:pickList[i]
             image:nil identifier:nil
             handler:^(UIAction *action) {
-                cell.detailTextLabel.text = pickKeys[i];
+                cell.detailTextLabel.text = self.dragonStackedValues ? pickList[i] : pickKeys[i];
                 self.setPreference(self.prefSections[indexPath.section], item[@"key"], pickKeys[i]);
                 void(^invokeAction)(NSString *) = item[@"action"];
                 if (invokeAction) {
                     invokeAction(pickKeys[i]);
                 }
             }]];
-        if ([cell.detailTextLabel.text isEqualToString:pickKeys[i]]) {
+        id current = self.getPreference(self.prefSections[indexPath.section], item[@"key"]);
+        if ([current isEqual:pickKeys[i]]) {
             menuItems.lastObject.state = UIMenuElementStateOn;
         }
     }

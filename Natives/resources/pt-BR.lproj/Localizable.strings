@@ -115,7 +115,7 @@
 "preference.title.cosmetica" = "Capas da Cosmetica";
 "preference.title.debug_logging" = "Log de depuração";
 "preference.title.jitstreamer_server" = "IP do servidor JitStreamer";
-"preference.title.appicon" = "Definir ícone do aplicativo";
+"preference.title.appicon" = "Ícone do aplicativo";
 "preference.title.appicon-default" = "Dragon Launcher";
 "preference.title.appicon-dark" = "Dragon Launcher escuro";
 
@@ -136,9 +136,9 @@
 
 "preference.title.resolution" = "Resolução (%)";
 "preference.detail.resolution" = "Permite que você diminua a resolução do jogo.";
-"preference.title.press_duration" = "Duração de pressionamento longo (ms)";
-"preference.title.button_scale" = "Escala dos botões virtuais (%)";
-"preference.title.mouse_scale" = "Escala do mouse (%)";
+"preference.title.press_duration" = "Toque longo (ms)";
+"preference.title.button_scale" = "Tamanho dos botões (%)";
+"preference.title.mouse_scale" = "Tamanho do cursor (%)";
 "preference.detail.mouse_scale" = "Alterar o tamanho do mouse virtual";
 "preference.title.mouse_speed" = "Velocidade do mouse (%)";
 "preference.detail.mouse_speed" = "Alterar a velocidade do mouse virtual";
@@ -146,24 +146,24 @@
 "preference.title.slideable_hotbar" = "Hotbar deslizante";
 
 "preference.title.gyroscope_enable" = "Habilitar controles do gyrocópio";
-"preference.title.gyroscope_sensitivity" = "Sensibilidade de controles do Giroscópio";
+"preference.title.gyroscope_sensitivity" = "Sensibilidade do giroscópio (%)";
 "preference.detail.gyroscope_sensitivity" = "Ajustar a sensibilidade dos controles do giroscópio";
 
 "preference.title.java_home" = "Use Java 17 para o Minecraft < 1.17";
-"preference.title.java_args" = "Argumentos JVM";
+"preference.title.java_args" = "Argumentos da JVM";
 "preference.placeholder.java_args" = "Especifique os argumentos...";
 "preference.title.auto_ram" = "RAM automática";
 "preference.detail.auto_ram" = "Ativa o ajuste automático de RAM";
-"preference.title.allocated_memory" = "Alocação de memória (MB)";
+"preference.title.allocated_memory" = "RAM (MB)";
 "preference.detail.allocated_memory" = "Controla o quanto de RAM será usado pelo Minecraft";
 "preference.title.custom_env" = "Variáveis ambientais";
 
-"preference.title.debug_skip_wait_jit" = "Ignorar caixa de diálogo \"Aguardando JIT\"";
-"preference.title.debug_ipad_ui" = "Desbloquear iPadOS UI";
+"preference.title.debug_skip_wait_jit" = "Ignorar aviso de espera do JIT";
+"preference.title.debug_ipad_ui" = "Ativar interface do iPad";
 "preference.detail.debug_ipad_ui" = "Desbloqueie a interface de usuário exclusiva do iPad (alerta, teclado, etc.) se habilitada ou iPhone UI se estiver desativado.";
-"preference.title.debug_auto_correction" = "Auto correção";
+"preference.title.debug_auto_correction" = "Correção automática";
 "preference.detail.debug_auto_correction" = "Habilitar correção automática ao digitar texto no jogo.";
-"preference.title.debug_hide_home_indicator" = "Ocultar indicador principal";
+"preference.title.debug_hide_home_indicator" = "Ocultar indicador de início";
 "preference.detail.debug_hide_home_indicator" = "Isto desativará o indicador de casa de bloqueio. Você precisará usar o Acesso Orientado para ocultar e bloquear o indicador de casa ao mesmo tempo.";
 "preference.title.debug_show_layout_bounds" = "Mostrar limites de layout";
 "preference.detail.debug_show_layout_bounds" = "Mostrar limites e margens do clipe";
@@ -215,3 +215,49 @@
 "dragon.settings_controls" = "Controles";
 "dragon.settings_java" = "Java e execução";
 "dragon.settings_advanced" = "Avançado";
+
+"preference.title.hidden_sidebar" = "Ocultar menu lateral ao abrir";
+"preference.title.erase_demo_data" = "Apagar dados da demonstração";
+"preference.title.max_framerate" = "Limite de FPS";
+"preference.title.performance_hud" = "Mostrar HUD de desempenho";
+"preference.title.fullscreen_airplay" = "AirPlay em tela cheia";
+"preference.title.silence_other_audio" = "Pausar áudio de outros apps";
+"preference.title.silence_with_switch" = "Respeitar modo silencioso";
+"preference.title.allow_microphone" = "Permitir microfone";
+"preference.title.default_gamepad_ctrl" = "Configurar gamepad";
+"preference.title.hardware_hide" = "Ocultar controles com hardware";
+"preference.title.recording_hide" = "Ocultar controles em gravações";
+"preference.title.gesture_mouse" = "Gestos do mouse";
+"preference.title.gesture_hotbar" = "Gestos da barra de itens";
+"preference.title.disable_haptics" = "Desativar vibração dos botões";
+"preference.title.gyroscope_invert_x_axis" = "Inverter eixo X do giroscópio";
+"preference.title.manage_runtime" = "Gerenciar versões do Java";
+"preference.title.env_variables" = "Variáveis de ambiente";
+"preference.placeholder.env_variables" = "Insira as variáveis...";
+"preference.title.debug_always_attached_jit" = "Manter StikDebug conectado";
+"preference.detail.java_args" = "Argumentos enviados ao Java ao iniciar o Minecraft. Valores incorretos podem impedir a execução.";
+"preference.detail.env_variables" = "Variáveis de ambiente personalizadas usadas ao iniciar o Minecraft. Valores incorretos podem impedir a execução.";
+"preference.detail.appicon" = "Escolha o ícone do Dragon Launcher na tela de início.";
+"preference.detail.hidden_sidebar" = "Mantém o menu lateral recolhido ao abrir o launcher e ao girar a tela.";
+"preference.detail.max_framerate" = "Limita a taxa a 60 FPS em telas ProMotion.";
+"preference.detail.performance_hud" = "Mostra o painel de monitoramento quando disponível.";
+"preference.detail.fullscreen_airplay" = "Exibe o jogo em tela cheia em uma tela externa.";
+"preference.detail.silence_other_audio" = "Pausa o áudio de outros aplicativos ao iniciar o jogo.";
+"preference.detail.silence_with_switch" = "Desativa o áudio no modo silencioso, exceto em fones e caixas externas.";
+"preference.detail.allow_microphone" = "Ative apenas para mods de voz. Pode afetar o áudio de outros aplicativos.";
+"preference.detail.hardware_hide" = "Oculta os controles virtuais ao conectar um mouse ou gamepad.";
+"preference.detail.recording_hide" = "Oculta os controles em capturas e gravações, mantendo-os visíveis durante o jogo.";
+"preference.detail.gesture_mouse" = "Ativa gestos para colocar e quebrar blocos e rolar com dois dedos.";
+"preference.detail.gesture_hotbar" = "Ativa gestos nos espaços da barra de itens.";
+"preference.detail.press_duration" = "Tempo para acionar ações de toque longo.";
+"preference.detail.button_scale" = "Ajusta o tamanho dos botões virtuais.";
+"preference.detail.virtmouse_enable" = "Inicia o jogo com o mouse virtual ativado.";
+"preference.detail.slideable_hotbar" = "Permite deslizar pela barra de itens.";
+"preference.detail.gyroscope_enable" = "Permite mover a câmera inclinando o dispositivo.";
+"preference.detail.gyroscope_invert_x_axis" = "Inverte o movimento horizontal do giroscópio.";
+"preference.detail.debug_always_attached_jit" = "Use apenas se os mods precisarem carregar bibliotecas nativas durante a execução. Mantenha o PiP do StikDebug aberto.";
+"preference.detail.debug_skip_wait_jit" = "Ignora a verificação do depurador. Não permite executar sem JIT.";
+"preference.title.confirm.erase_demo_data" = "Todos os dados e versões das contas de demonstração serão apagados.";
+"preference.title.done.erase_demo_data" = "Dados da demonstração apagados.";
+"preference.title.confirm.reset_settings" = "As preferências personalizadas, incluindo resolução, controles e argumentos Java, serão restauradas.";
+"dragon.not_configured" = "Não configurado";

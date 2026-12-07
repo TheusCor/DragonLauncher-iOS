@@ -16,6 +16,7 @@ typedef void (^SetPreferenceBlock)(NSString *, NSString *, id);
 @property(nonatomic) NSMutableArray<NSNumber*>* prefSectionsVisibility;
 @property(nonatomic) NSArray<NSArray<NSDictionary*>*>* prefContents;
 @property(nonatomic) BOOL prefDetailVisible;
+@property(nonatomic) BOOL dragonStackedValues;
 
 - (UIBarButtonItem *)drawHelpButton;
 

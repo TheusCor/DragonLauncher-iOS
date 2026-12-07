@@ -369,3 +369,5 @@
 "dragon.settings_controls" = "Controls";
 "dragon.settings_java" = "Java and runtime";
 "dragon.settings_advanced" = "Advanced";
+
+"dragon.not_configured" = "Not configured";

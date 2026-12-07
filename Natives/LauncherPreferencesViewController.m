@@ -41,6 +41,7 @@
         setPrefObject(keyFull, value);
     };
     
+    self.dragonStackedValues = self.navigationController != nil;
     self.hasDetail = YES;
     self.prefDetailVisible = self.navigationController == nil;
     
@@ -329,13 +330,13 @@
             @{@"key": @"java_args",
                 @"hasDetail": @YES,
                 @"icon": @"slider.vertical.3",
-                @"type": self.typeTextField,
+                @"type": self.dragonStackedValues ? self.typePickField : self.typeTextField,
                 @"enableCondition": whenNotInGame
             },
             @{@"key": @"env_variables",
                 @"hasDetail": @YES,
                 @"icon": @"terminal",
-                @"type": self.typeTextField,
+                @"type": self.dragonStackedValues ? self.typePickField : self.typeTextField,
                 @"enableCondition": whenNotInGame
             },
             @{@"key": @"auto_ram",
@@ -448,6 +449,19 @@
             chevron.tintColor = UIColor.secondaryLabelColor;
             cell.accessoryView = chevron;
         }
+        NSDictionary *item = self.prefContents[indexPath.section][indexPath.row];
+        NSString *key = item[@"key"];
+        if ([key isEqualToString:@"java_args"] || [key isEqualToString:@"env_variables"]) {
+            cell.detailTextLabel.numberOfLines = 2;
+            cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+            if (!cell.detailTextLabel.text.length) cell.detailTextLabel.text = localize(@"dragon.not_configured", nil);
+        }
+        if ([cell.accessoryView isKindOfClass:DBNumberedSlider.class]) {
+            CGRect frame = cell.accessoryView.frame;
+            frame.size.width = MAX(104, MIN(156, tableView.bounds.size.width * 0.36));
+            cell.accessoryView.frame = frame;
+            cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+        }
         if ([cell.accessoryView isKindOfClass:UISwitch.class]) {
             ((UISwitch *)cell.accessoryView).onTintColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
         }
@@ -456,6 +470,37 @@
         }
     }
     return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *item = self.prefContents[indexPath.section][indexPath.row];
+    NSString *key = item[@"key"];
+    if (!self.dragonStackedValues || (![key isEqualToString:@"java_args"] && ![key isEqualToString:@"env_variables"])) {
+        [super tableView:tableView didSelectRowAtIndexPath:indexPath];
+        return;
+    }
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    NSString *section = self.prefSections[indexPath.section];
+    NSString *title = localize([NSString stringWithFormat:@"preference.title.%@", key], nil);
+    NSString *message = localize([NSString stringWithFormat:@"preference.detail.%@", key], nil);
+    UIAlertController *editor = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    [editor addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = self.getPreference(section, key);
+        field.placeholder = localize([NSString stringWithFormat:@"preference.placeholder.%@", key], nil);
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.spellCheckingType = UITextSpellCheckingTypeNo;
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [editor addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    __weak UIAlertController *weakEditor = editor;
+    [editor addAction:[UIAlertAction actionWithTitle:localize(@"OK", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        UITextField *field = weakEditor.textFields.firstObject;
+        if (!field) return;
+        self.setPreference(section, key, field.text ?: @"");
+        [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
+    }]];
+    [self presentViewController:editor animated:YES completion:nil];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
