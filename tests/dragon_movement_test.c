@@ -63,6 +63,32 @@ int main(void) {
     assert(DragonSprintUpdate(&s,DragonW,7.2,1));
     assert(!DragonSprintUpdate(&s,0,7.3,1));
     assert(!DragonSprintArmed(&s,7.31));
-    puts("Dragon movement: eight directions, deadzone, neutral, invalid input and sprint gestures passed");
+    DragonTapState taps={0};
+    DragonTapFinish(&taps,100,100,.09,2,10,1);
+    assert(DragonTapConsume(&taps,100,100,r,10.15,1)); // same-position double tap
+    assert(!DragonTapConsume(&taps,100,100,r,10.16,1)); // consumed, no triple tap
+    DragonTapFinish(&taps,100,100,.1,0,11,1);
+    assert(DragonTapConsume(&taps,102,75,r,11.15,1)); // ahead
+    DragonTapFinish(&taps,100,100,.1,0,12,1);
+    assert(!DragonTapConsume(&taps,150,150,r,12.15,1)); // unrelated reposition
+    DragonTapFinish(&taps,100,100,.1,0,13,1);
+    assert(!DragonTapConsume(&taps,100,100,r,13.5,1)); // expired
+    DragonTapFinish(&taps,100,100,.4,0,14,1);
+    assert(!DragonTapConsume(&taps,100,100,r,14.1,1)); // long hold
+    DragonTapFinish(&taps,100,100,.1,20,15,1);
+    assert(!DragonTapConsume(&taps,100,100,r,15.1,1)); // drag, not tap
+    DragonTapFinish(&taps,100,100,.1,0,16,1);
+    assert(!DragonTapConsume(&taps,100,100,r,16.1,0)); // disabled
+    DragonTapFinish(&taps,100,100,.1,0,17,1);
+    DragonTapReset(&taps);
+    assert(!DragonTapConsume(&taps,100,100,r,17.1,1)); // interruption
+    DragonSprintStartTap(&s,18);
+    assert(DragonSprintUpdate(&s,DragonW,18.01,1));
+    assert(DragonSprintUpdate(&s,DragonW|DragonA,18.1,1));
+    assert(!DragonSprintUpdate(&s,0,18.2,1));
+    assert(!DragonSprintArmed(&s,18.21));
+    DragonSprintStartTap(&s,19);
+    assert(!DragonSprintUpdate(&s,DragonS,19.1,1));
+    puts("Dragon movement: directional math, sprint swipes and stationary double taps passed");
     return 0;
 }

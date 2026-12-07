@@ -39,4 +39,31 @@ static inline int DragonSprintRetap(const DragonSprintState *s,double x,double y
         y<0 && fabs(x)<=-y*.85 && hypot(x,y)<=travel*2.2 &&
         (DragonMovementMask(x,y,travel,deadzone)&DragonW);
 }
+// Two stationary taps in the free movement area are an explicit forward
+// sprint gesture, even when the floating stick has no persistent center.
+// The first tap is neutral; the second must be nearby or just ahead.
+typedef struct { uint8_t armed; double x,y,released; } DragonTapState;
+static inline void DragonTapReset(DragonTapState *s) { *s=(DragonTapState){0}; }
+static inline void DragonTapFinish(DragonTapState *s,double x,double y,double duration,double excursion,double now,int enabled) {
+    DragonTapReset(s);
+    if (!enabled || !isfinite(x) || !isfinite(y) || !isfinite(now) ||
+        !isfinite(duration) || duration<0 || duration>.22 ||
+        !isfinite(excursion) || excursion<0 || excursion>8.0) return;
+    s->armed=1; s->x=x; s->y=y; s->released=now;
+}
+static inline int DragonTapConsume(DragonTapState *s,double x,double y,double travel,double now,int enabled) {
+    double dx=x-s->x, dy=y-s->y;
+    double radius=fmax(12.0,fmin(26.0,travel*.70));
+    int valid=enabled && s->armed && isfinite(now) && now>=s->released &&
+        now-s->released<=.32 && isfinite(x) && isfinite(y) &&
+        isfinite(travel) && travel>0 &&
+        (hypot(dx,dy)<=radius || (dy<0 && fabs(dx)<=-dy*.85 && hypot(dx,dy)<=travel*1.8));
+    DragonTapReset(s);
+    return valid;
+}
+// Explicit second stationary tap: engage forward sprint immediately.
+// Releasing or leaving forward direction follows normal sprint state rules.
+static inline void DragonSprintStartTap(DragonSprintState *s,double now) {
+    *s=(DragonSprintState){.mask=DragonW,.sprint=1,.began=now};
+}
 #endif

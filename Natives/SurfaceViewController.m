@@ -38,9 +38,13 @@ static GameSurfaceView* pojavWindow;
 // surface. It never participates in control-map serialization or camera gestures.
 @interface DragonFloatingStick : UIView {
     DragonSprintState _sprint;
+    DragonTapState _taps;
 }
 @property(nonatomic,strong) NSArray<UIView *> *trail;
-@property(nonatomic) CGPoint recentOrigin;
+@property(nonatomic) CGPoint recentOrigin, touchStart;
+@property(nonatomic) NSTimeInterval touchStartedAt;
+@property(nonatomic) CGFloat touchExcursion;
+@property(nonatomic) BOOL touchMovedDirection, tapSprint;
 @property(nonatomic) BOOL sprintEnabled, minimalStyle, sprintKeyDown;
 @property(nonatomic, copy) BOOL (^canStart)(void);
 @property(nonatomic, strong) UIView *ring, *knob;
@@ -67,7 +71,7 @@ static GameSurfaceView* pojavWindow;
         self.knob = [UIView new];
         self.knob.userInteractionEnabled = NO;
         self.knob.backgroundColor = [UIColor colorWithWhite:0.85 alpha:0.82];
-        self.knob.layer.borderColor = UIColor.whiteColor.CGColor;
+        self.knob.layer.borderColor = [UIColor colorWithWhite:.18 alpha:.8].CGColor;
         self.knob.layer.borderWidth = 1;
         [self addSubview:self.ring];
         NSMutableArray *dots=[NSMutableArray new];
@@ -140,6 +144,8 @@ static GameSurfaceView* pojavWindow;
     [self setSprintActive:NO];
     [self sendMask:0];
     DragonSprintReset(&_sprint);
+    DragonTapReset(&_taps);
+    self.tapSprint=NO;
     self.activeTouch=nil;
     [self hideStick];
 }
@@ -148,6 +154,7 @@ static GameSurfaceView* pojavWindow;
     CGFloat dx=point.x-self.origin.x,dy=point.y-self.origin.y;
     CGFloat distance=hypot(dx,dy);
     uint8_t mask=DragonMovementMask(dx,dy,travel,self.deadzone);
+    if (mask) self.touchMovedDirection=YES;
     BOOL sprint=DragonSprintUpdate(&_sprint,mask,now,self.sprintEnabled);
     if (!sprint) [self setSprintActive:NO];
     [self sendMask:mask];
@@ -181,8 +188,21 @@ static GameSurfaceView* pojavWindow;
         CGFloat dx=point.x-self.recentOrigin.x,dy=point.y-self.recentOrigin.y;
         BOOL armed=DragonSprintArmed(&_sprint,touch.timestamp);
         BOOL retap=self.sprintEnabled && DragonSprintRetap(&_sprint,dx,dy,travel,self.deadzone,touch.timestamp);
-        if (!retap && (!armed || hypot(dx,dy)>travel*2.2)) DragonSprintReset(&_sprint);
-        self.origin=retap ? self.recentOrigin : point;
+        BOOL doubleTap=DragonTapConsume(&_taps,point.x,point.y,travel,touch.timestamp,self.sprintEnabled);
+        self.touchStart=point;
+        self.touchStartedAt=touch.timestamp;
+        self.touchExcursion=0;
+        self.touchMovedDirection=NO;
+        self.tapSprint=doubleTap;
+        if (doubleTap) {
+            // Give the second held tap a virtual forward displacement.
+            // A real drag can still steer or return to neutral afterwards.
+            self.origin=CGPointMake(point.x,point.y+travel);
+            DragonSprintStartTap(&_sprint,touch.timestamp);
+        } else {
+            if (!retap && (!armed || hypot(dx,dy)>travel*2.2)) DragonSprintReset(&_sprint);
+            self.origin=retap ? self.recentOrigin : point;
+        }
         self.knob.alpha=self.opacity;
         [self moveAt:point time:touch.timestamp];
         if (!UIAccessibilityIsReduceMotionEnabled()) {
@@ -195,12 +215,20 @@ static GameSurfaceView* pojavWindow;
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.activeTouch || ![touches containsObject:self.activeTouch]) return;
     if (!self.canStart || !self.canStart()) { [self cancelMovement]; return; }
-    [self moveAt:[self.activeTouch locationInView:self] time:self.activeTouch.timestamp];
+    CGPoint point=[self.activeTouch locationInView:self];
+    self.touchExcursion=MAX(self.touchExcursion,hypot(point.x-self.touchStart.x,point.y-self.touchStart.y));
+    [self moveAt:point time:self.activeTouch.timestamp];
 }
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.activeTouch || ![touches containsObject:self.activeTouch]) return;
     if (!self.canStart || !self.canStart()) { [self cancelMovement]; return; }
     self.recentOrigin=self.origin;
+    CGPoint end=[self.activeTouch locationInView:self];
+    CGFloat excursion=MAX(self.touchExcursion,hypot(end.x-self.touchStart.x,end.y-self.touchStart.y));
+    DragonTapFinish(&_taps,self.touchStart.x,self.touchStart.y,
+        self.activeTouch.timestamp-self.touchStartedAt,excursion,self.activeTouch.timestamp,
+        self.sprintEnabled && !self.touchMovedDirection && !self.tapSprint);
+    self.tapSprint=NO;
     DragonSprintUpdate(&_sprint,0,self.activeTouch.timestamp,self.sprintEnabled);
     [self setSprintActive:NO];
     [self sendMask:0];
