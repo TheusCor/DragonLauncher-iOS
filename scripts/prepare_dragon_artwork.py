@@ -195,3 +195,11 @@ def backdrop(with_scene):
 image_asset("DragonBackdrop",backdrop(False),"backdrop.png")
 image_asset("DragonProfileBackdrop",backdrop(True),"profiles.png")
 print("Liquid Glass edition backdrops and voxel scenes prepared")
+
+# Build home-only artwork without changing the existing control/profile backgrounds.
+from dragon_home_landscapes import render_home_landscape
+for theme, asset in (("sunset", "DragonHomeSunset"), ("forest", "DragonHomeForest"), ("night", "DragonHomeNight")):
+    artwork = render_home_landscape(theme)
+    assert artwork.size == (1000, 540)
+    image_asset(asset, artwork, theme + ".jpg")
+print("Three high-resolution home landscapes prepared")

@@ -468,7 +468,7 @@ static UIColor *DragonPanel(void) {
 }
 
 - (UIView *)landscapeCarousel {
-    NSArray<NSString *> *assets = @[@"DragonLandscape", @"DragonControlLandscape", @"DragonDawnLandscape"];
+    NSArray<NSString *> *assets = @[@"DragonHomeSunset", @"DragonHomeForest", @"DragonHomeNight"];
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     scroll.pagingEnabled = YES;
@@ -497,6 +497,10 @@ static UIColor *DragonPanel(void) {
         image.contentMode = UIViewContentModeScaleAspectFill;
         image.clipsToBounds = YES;
         image.isAccessibilityElement = NO;
+        // The artwork is high resolution; its intrinsic size must not expand the carousel.
+        [image setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
+        [image setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
+        [image setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
         [pages addArrangedSubview:image];
         [image.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor].active = YES;
     }
@@ -527,8 +531,12 @@ static UIColor *DragonPanel(void) {
     [dots addTarget:self action:@selector(landscapePageChanged:) forControlEvents:UIControlEventValueChanged];
     self.landscapePages = dots;
     [container addSubview:dots];
+    // Prefer a compact banner but allow it to grow for accessibility text sizes.
+    NSLayoutConstraint *compactHeight = [container.heightAnchor constraintEqualToConstant:164];
+    compactHeight.priority = 999;
+    compactHeight.active = YES;
     [NSLayoutConstraint activateConstraints:@[
-        [container.heightAnchor constraintGreaterThanOrEqualToConstant:192],
+        [container.heightAnchor constraintGreaterThanOrEqualToConstant:152],
         [scroll.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:container.topAnchor],
