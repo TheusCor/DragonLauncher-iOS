@@ -279,7 +279,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
                 UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
         };
         [self.rootView insertSubview:self.floatingStick belowSubview:self.ctrlView];
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonCancelFloatingMovement)
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonApplicationWillResign:)
             name:UIApplicationWillResignActiveNotification object:nil];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonKeyboardChanged:)
             name:GCKeyboardDidConnectNotification object:nil];
@@ -400,7 +400,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         if (getPrefBool(@"control.hardware_hide")) {
             self.ctrlView.hidden = YES;
         }
-        [self updateControlHiddenState:self.toggleHidden];
+        if (self.floatingStick) [self updateControlHiddenState:self.toggleHidden];
     }];
     self.controllerDisconnectCallback = [[NSNotificationCenter defaultCenter] addObserverForName:GCControllerDidDisconnectNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
         NSLog(@"Input: Controller disconnected!");
@@ -409,7 +409,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         if (getPrefBool(@"control.hardware_hide")) {
             self.ctrlView.hidden = NO;
         }
-        [self updateControlHiddenState:self.toggleHidden];
+        if (self.floatingStick) [self updateControlHiddenState:self.toggleHidden];
     }];
     if (GCController.controllers.count == 1) {
         [ControllerInput initKeycodeTable];
@@ -447,6 +447,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 - (void)dragonCancelFloatingMovement {
     [self.floatingStick cancelMovement];
+}
+- (void)dragonApplicationWillResign:(NSNotification *)note {
+    [self dragonCancelFloatingMovement];
 }
 - (void)dragonKeyboardChanged:(NSNotification *)note {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1120,6 +1123,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     }
     CGPoint location = [sender locationInView:self.ctrlView];
     for (ControlButton *button in self.swipeableButtons) {
+        if (self.floatingStick && button.hidden) continue;
         if (CGRectContainsPoint(button.frame, location) && (ControlButton *)self.swipingButton != button) {
             [self executebtn_up:self.swipingButton isOutside:NO];
             self.swipingButton = (ControlButton *)button;
