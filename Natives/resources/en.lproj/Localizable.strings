@@ -424,3 +424,8 @@
 "dragon.hud.icon" = "Icon";
 "dragon.hud.font" = "Font (0 = auto)";
 "dragon.hud.text_only" = "Text only";
+
+"preference.title.dragon_joystick_sprint" = "Double-forward sprint";
+"preference.detail.dragon_joystick_sprint" = "Move forward twice quickly, releasing or returning to neutral between gestures. Keep Left Ctrl bound to sprint in Minecraft.";
+"preference.title.dragon_joystick_minimal" = "Minimal dynamic style";
+"preference.detail.dragon_joystick_minimal" = "Thumb with subtle trail instead of circular base. Disable for circular style.";

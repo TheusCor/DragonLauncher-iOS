@@ -36,7 +36,12 @@ static GameSurfaceView* pojavWindow;
 
 // Independent touch-only overlay, below the existing HUD and above the game
 // surface. It never participates in control-map serialization or camera gestures.
-@interface DragonFloatingStick : UIView
+@interface DragonFloatingStick : UIView {
+    DragonSprintState _sprint;
+}
+@property(nonatomic,strong) NSArray<UIView *> *trail;
+@property(nonatomic) CGPoint recentOrigin;
+@property(nonatomic) BOOL sprintEnabled, minimalStyle, sprintKeyDown;
 @property(nonatomic, copy) BOOL (^canStart)(void);
 @property(nonatomic, strong) UIView *ring, *knob;
 @property(nonatomic, strong) UITouch *activeTouch;
@@ -65,6 +70,16 @@ static GameSurfaceView* pojavWindow;
         self.knob.layer.borderColor = UIColor.whiteColor.CGColor;
         self.knob.layer.borderWidth = 1;
         [self addSubview:self.ring];
+        NSMutableArray *dots=[NSMutableArray new];
+        for (NSInteger i=0;i<6;i++) {
+            UIView *dot=[UIView new];
+            dot.userInteractionEnabled=NO;
+            dot.backgroundColor=[UIColor colorWithWhite:1 alpha:.9];
+            dot.hidden=YES;
+            [self addSubview:dot];
+            [dots addObject:dot];
+        }
+        self.trail=dots.copy;
         [self addSubview:self.knob];
         self.ring.hidden = self.knob.hidden = YES;
         [self reloadPreferences];
@@ -77,10 +92,18 @@ static GameSurfaceView* pojavWindow;
     self.opacity = MAX(0.15, MIN(1, getPrefFloat(@"control.dragon_joystick_opacity") / 100.0));
     self.sensitivity = MAX(0.5, MIN(2, getPrefFloat(@"control.dragon_joystick_sensitivity") / 100.0));
     self.deadzone = MAX(0.10, MIN(0.50, getPrefFloat(@"control.dragon_joystick_deadzone") / 100.0));
+    self.sprintEnabled=getPrefBool(@"control.dragon_joystick_sprint");
+    self.minimalStyle=getPrefBool(@"control.dragon_joystick_minimal");
     self.ring.alpha = self.knob.alpha = self.opacity;
     self.ring.bounds = CGRectMake(0, 0, self.diameter, self.diameter);
     self.ring.layer.cornerRadius = self.diameter / 2;
-    CGFloat knobSize = self.diameter * 0.36;
+    CGFloat knobSize = self.diameter * (self.minimalStyle ? .29 : .36);
+    for (NSUInteger i=0;i<self.trail.count;i++) {
+        UIView *dot=self.trail[i];
+        CGFloat size=knobSize*(.18+.075*i);
+        dot.bounds=CGRectMake(0,0,size,size);
+        dot.layer.cornerRadius=size/2;
+    }
     self.knob.bounds = CGRectMake(0, 0, knobSize, knobSize);
     self.knob.layer.cornerRadius = knobSize / 2;
 }
@@ -89,8 +112,8 @@ static GameSurfaceView* pojavWindow;
         !self.canStart || !self.canStart()) return nil;
     CGFloat w = self.bounds.size.width, h = self.bounds.size.height;
     // Leave the upper HUD, right camera region and central hotbar available.
-    if (point.x >= 0 && point.x < w * 0.42 &&
-        point.y >= h * 0.28 && point.y < h * 0.88) return self;
+    if (point.x >= 0 && point.x < w * 0.45 &&
+        point.y >= h * 0.25 && point.y < h * 0.88) return self;
     return nil;
 }
 - (void)sendMask:(uint8_t)mask {
@@ -103,47 +126,86 @@ static GameSurfaceView* pojavWindow;
         CallbackBridge_nativeSendKey(keys[i], 0, 1, 0);
     self.pressedMask = mask;
 }
+- (void)setSprintActive:(BOOL)active {
+    if (self.sprintKeyDown==active) return;
+    CallbackBridge_nativeSendKey(GLFW_KEY_LEFT_CONTROL,0,active?1:0,0);
+    self.sprintKeyDown=active;
+}
+- (void)hideStick {
+    [self.knob.layer removeAllAnimations];
+    self.ring.hidden=self.knob.hidden=YES;
+    for (UIView *dot in self.trail) dot.hidden=YES;
+}
 - (void)cancelMovement {
+    [self setSprintActive:NO];
     [self sendMask:0];
-    self.activeTouch = nil;
-    self.ring.hidden = self.knob.hidden = YES;
+    DragonSprintReset(&_sprint);
+    self.activeTouch=nil;
+    [self hideStick];
+}
+- (void)moveAt:(CGPoint)point time:(NSTimeInterval)now {
+    CGFloat travel=self.diameter*.32/self.sensitivity;
+    CGFloat dx=point.x-self.origin.x,dy=point.y-self.origin.y;
+    CGFloat distance=hypot(dx,dy);
+    uint8_t mask=DragonMovementMask(dx,dy,travel,self.deadzone);
+    BOOL sprint=DragonSprintUpdate(&_sprint,mask,now,self.sprintEnabled);
+    if (!sprint) [self setSprintActive:NO];
+    [self sendMask:mask];
+    if (sprint) [self setSprintActive:YES];
+    if (distance>travel) {
+        self.origin=CGPointMake(point.x-dx*travel/distance,point.y-dy*travel/distance);
+        dx=point.x-self.origin.x; dy=point.y-self.origin.y; distance=travel;
+    }
+    CGFloat visualTravel=self.diameter*.32;
+    CGFloat scale=distance>0 ? visualTravel*MIN(1,distance/travel)/distance : 0;
+    self.ring.hidden=self.minimalStyle;
+    self.ring.center=self.origin;
+    self.knob.hidden=NO;
+    self.knob.center=self.minimalStyle ? point : CGPointMake(self.origin.x+dx*scale,self.origin.y+dy*scale);
+    self.knob.backgroundColor=sprint ? [UIColor colorWithRed:1 green:.79 blue:.43 alpha:.94] : [UIColor colorWithWhite:.85 alpha:.82];
+    for (NSUInteger i=0;i<self.trail.count;i++) {
+        UIView *dot=self.trail[i];
+        CGFloat f=(i+1.0)/(self.trail.count+1.0);
+        dot.hidden=!self.minimalStyle || distance<travel*self.deadzone;
+        dot.center=CGPointMake(self.origin.x+dx*f,self.origin.y+dy*f);
+        dot.alpha=self.opacity*(.12+.3*f);
+    }
 }
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (self.activeTouch || !self.canStart || !self.canStart()) return;
     for (UITouch *touch in touches) {
         if (touch.type != UITouchTypeDirect) continue;
         self.activeTouch = touch;
-        self.origin = [touch locationInView:self];
-        self.ring.center = self.knob.center = self.origin;
-        self.ring.hidden = self.knob.hidden = NO;
-        [self sendMask:0];
+        CGPoint point=[touch locationInView:self];
+        CGFloat travel=self.diameter*.32/self.sensitivity;
+        CGFloat dx=point.x-self.recentOrigin.x,dy=point.y-self.recentOrigin.y;
+        BOOL armed=DragonSprintArmed(&_sprint,touch.timestamp);
+        BOOL retap=self.sprintEnabled && DragonSprintRetap(&_sprint,dx,dy,travel,self.deadzone,touch.timestamp);
+        if (!retap && (!armed || hypot(dx,dy)>travel*2.2)) DragonSprintReset(&_sprint);
+        self.origin=retap ? self.recentOrigin : point;
+        self.knob.alpha=self.opacity;
+        [self moveAt:point time:touch.timestamp];
+        if (!UIAccessibilityIsReduceMotionEnabled()) {
+            self.knob.alpha=0;
+            [UIView animateWithDuration:.09 delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionAllowUserInteraction animations:^{ self.knob.alpha=self.opacity; } completion:nil];
+        }
         break;
     }
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.activeTouch || ![touches containsObject:self.activeTouch]) return;
     if (!self.canStart || !self.canStart()) { [self cancelMovement]; return; }
-    CGPoint point = [self.activeTouch locationInView:self];
-    CGFloat dx = point.x - self.origin.x, dy = point.y - self.origin.y;
-    CGFloat distance = hypot(dx,dy);
-    CGFloat visualTravel = self.diameter * 0.32;
-    CGFloat travel = visualTravel / self.sensitivity;
-    [self sendMask:DragonMovementMask(dx,dy,travel,self.deadzone)];
-    // Move the base with the thumb when it crosses the travel limit.
-    if (distance > travel) {
-        self.origin = CGPointMake(point.x - dx * travel / distance,
-                                  point.y - dy * travel / distance);
-        dx = point.x - self.origin.x;
-        dy = point.y - self.origin.y;
-        distance = travel;
-    }
-    CGFloat fraction = MIN(1, distance / travel);
-    CGFloat scale = distance > 0 ? visualTravel * fraction / distance : 0;
-    self.ring.center = self.origin;
-    self.knob.center = CGPointMake(self.origin.x + dx * scale, self.origin.y + dy * scale);
+    [self moveAt:[self.activeTouch locationInView:self] time:self.activeTouch.timestamp];
 }
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    if (self.activeTouch && [touches containsObject:self.activeTouch]) [self cancelMovement];
+    if (!self.activeTouch || ![touches containsObject:self.activeTouch]) return;
+    if (!self.canStart || !self.canStart()) { [self cancelMovement]; return; }
+    self.recentOrigin=self.origin;
+    DragonSprintUpdate(&_sprint,0,self.activeTouch.timestamp,self.sprintEnabled);
+    [self setSprintActive:NO];
+    [self sendMask:0];
+    self.activeTouch=nil;
+    [self hideStick];
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (self.activeTouch && [touches containsObject:self.activeTouch]) [self cancelMovement];
@@ -1102,7 +1164,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 {
     // Prefer an explicit HUD movement action over any in-progress floating touch.
     for (NSNumber *key in sender.properties[@"keycodes"]) {
-        if (DragonIsMovementKey(key.intValue)) { [self dragonCancelFloatingMovement]; break; }
+        if (DragonIsMovementKey(key.intValue) || key.intValue == GLFW_KEY_LEFT_CONTROL) { [self dragonCancelFloatingMovement]; break; }
     }
     if(self.shouldTriggerHaptic) {
         [self.lightHaptic impactOccurred];

@@ -314,3 +314,8 @@
 "dragon.hud.icon" = "Ícone";
 "dragon.hud.font" = "Fonte (0 = auto)";
 "dragon.hud.text_only" = "Somente texto";
+
+"preference.title.dragon_joystick_sprint" = "Corrida por duplo avanço";
+"preference.detail.dragon_joystick_sprint" = "Avance duas vezes rapidamente, soltando ou voltando ao centro entre elas. Mantenha Ctrl esquerdo como tecla de corrida no Minecraft.";
+"preference.title.dragon_joystick_minimal" = "Visual dinâmico minimalista";
+"preference.detail.dragon_joystick_minimal" = "Polegar com rastro discreto, sem base circular. Desative para restaurar o visual circular.";

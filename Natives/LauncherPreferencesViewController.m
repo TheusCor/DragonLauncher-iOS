@@ -229,6 +229,16 @@
                 @"enableCondition": whenNotInGame,
                 @"requestReload": @YES
             },
+            @{@"key": @"dragon_joystick_sprint",
+                @"hasDetail": @YES, @"icon": @"figure.run",
+                @"type": self.typeSwitch,
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
+            @{@"key": @"dragon_joystick_minimal",
+                @"hasDetail": @YES, @"icon": @"circle.dotted",
+                @"type": self.typeSwitch,
+                @"enableCondition": ^BOOL(){ return whenNotInGame() && getPrefBool(@"control.dragon_floating_joystick"); }
+            },
             @{@"key": @"dragon_joystick_size",
                 @"hasDetail": @YES, @"icon": @"arrow.up.left.and.arrow.down.right.circle",
                 @"type": self.typeSlider, @"min": @(64), @"max": @(160),

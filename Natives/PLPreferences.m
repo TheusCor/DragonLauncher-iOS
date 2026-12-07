@@ -37,6 +37,8 @@
             @"dragon_joystick_opacity": @(65),
             @"dragon_joystick_sensitivity": @(100),
             @"dragon_joystick_deadzone": @(22),
+            @"dragon_joystick_sprint": @YES,
+            @"dragon_joystick_minimal": @YES,
             @"hardware_hide": @YES,
             @"recording_hide": @YES,
             @"gesture_mouse": @YES,
