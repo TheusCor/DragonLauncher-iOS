@@ -434,10 +434,8 @@ static UIColor *DragonPanel(void) {
             return attrs;
         };
         config.baseForegroundColor = DragonGold();
-        if ([icon isEqualToString:@"square.stack"]) config.baseBackgroundColor = [UIColor colorWithRed:0.48 green:0.12 blue:0.16 alpha:1];
-        else if ([icon isEqualToString:@"shippingbox"]) config.baseBackgroundColor = [UIColor colorWithRed:0.30 green:0.18 blue:0.43 alpha:1];
-        else if ([icon isEqualToString:@"gauge"]) config.baseBackgroundColor = [UIColor colorWithRed:0.50 green:0.28 blue:0.10 alpha:1];
-        else config.baseBackgroundColor = [UIColor colorWithWhite:0.25 alpha:1];
+        config.baseBackgroundColor = [UIColor colorWithRed:0.31 green:0.19 blue:0.21 alpha:1];
+        config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         button.configuration = config;
     } else {
         [button setTitle:title forState:UIControlStateNormal];
@@ -475,7 +473,7 @@ static UIColor *DragonPanel(void) {
     logo.contentMode = UIViewContentModeScaleAspectFit;
     [logo.widthAnchor constraintEqualToConstant:44].active = YES;
     [logo.heightAnchor constraintEqualToConstant:44].active = YES;
-    UILabel *brand = [self label:@"Dragon Launcher" style:UIFontTextStyleHeadline color:DragonGold()];
+    UILabel *brand = [self label:@"Dragon Launcher" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
     NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"0.2.2";
     UILabel *subtitle = [self label:[NSString stringWithFormat:@"Minecraft Java  •  v%@ Alpha", version] style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[logo, [self column:@[brand, subtitle] spacing:4]]];
@@ -483,7 +481,7 @@ static UIColor *DragonPanel(void) {
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
 
-    UILabel *greeting = [self label:localize(@"dragon.greeting", nil) style:UIFontTextStyleTitle2 color:DragonGold()];
+    UILabel *greeting = [self label:localize(@"dragon.home_subtitle", nil) style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.profileName = [self label:@"" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
@@ -495,6 +493,7 @@ static UIColor *DragonPanel(void) {
         selectConfig.image = [UIImage systemImageNamed:@"chevron.down"];
         selectConfig.imagePadding = 8;
         selectConfig.baseForegroundColor = DragonGold();
+        selectConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         self.profileButton.configuration = selectConfig;
     } else {
         [self.profileButton setTitle:localize(@"dragon.change_profile", nil) forState:UIControlStateNormal];
@@ -511,7 +510,7 @@ static UIColor *DragonPanel(void) {
         playConfig.imagePadding = 9;
         playConfig.baseBackgroundColor = DragonRed();
         playConfig.baseForegroundColor = UIColor.whiteColor;
-        playConfig.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+        playConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         self.playButton.configuration = playConfig;
     } else {
         [self.playButton setTitle:localize(@"Play", nil) forState:UIControlStateNormal];
@@ -527,7 +526,7 @@ static UIColor *DragonPanel(void) {
     banner.clipsToBounds = YES;
     banner.layer.cornerRadius = 15;
     banner.accessibilityElementsHidden = YES;
-    [banner.heightAnchor constraintEqualToConstant:116].active = YES;
+    [banner.heightAnchor constraintEqualToConstant:104].active = YES;
     UIView *hero = [self panel:@[
         banner,
         [self label:localize(@"dragon.selected_profile", nil) style:UIFontTextStyleCaption1 color:DragonGold()],
@@ -549,7 +548,7 @@ static UIColor *DragonPanel(void) {
         self.jitLabel
     ]];
 
-    UIStackView *body = [self column:@[header, greeting, hero, quick, stats] spacing:11];
+    UIStackView *body = [self column:@[header, greeting, hero, quick, stats] spacing:9];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;

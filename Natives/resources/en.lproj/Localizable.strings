@@ -377,3 +377,5 @@
 "dragon.desc_controls" = "Touch, gamepad and sensitivity";
 "dragon.desc_java" = "Versions, memory and arguments";
 "dragon.desc_advanced" = "Debugging and extra options";
+
+"dragon.home_subtitle" = "Manage your profiles and play.";

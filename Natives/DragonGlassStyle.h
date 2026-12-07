@@ -33,7 +33,7 @@ static inline UIVisualEffectView *DragonGlassBar(void) {
     if (!UIAccessibilityIsReduceTransparencyEnabled()) {
         if (@available(iOS 26.0, tvOS 26.0, *)) {
             UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-            glass.tintColor = [UIColor colorWithRed:0.30 green:0.12 blue:0.15 alpha:0.26];
+            glass.tintColor = [UIColor colorWithRed:0.30 green:0.12 blue:0.15 alpha:0.13];
             effect = glass;
         } else {
             effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark];
@@ -58,6 +58,35 @@ static inline UIVisualEffectView *DragonMaterialPanel(void) {
     view.layer.cornerRadius = 21;
     view.layer.borderWidth = 0.7;
     view.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.17].CGColor;
+    view.clipsToBounds = YES;
+    return view;
+}
+
+static inline UIVisualEffectView *DragonGlassSelection(void) {
+    UIVisualEffect *effect = nil;
+    BOOL reduced = UIAccessibilityIsReduceTransparencyEnabled();
+    if (!reduced) {
+        if (@available(iOS 26.0, tvOS 26.0, *)) {
+            UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+            glass.tintColor = [DragonGlassRed() colorWithAlphaComponent:0.56];
+            effect = glass;
+        } else {
+            effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark];
+        }
+    }
+    UIVisualEffectView *view = [[UIVisualEffectView alloc] initWithEffect:effect];
+    view.userInteractionEnabled = NO;
+    view.accessibilityElementsHidden = YES;
+    if (@available(iOS 26.0, tvOS 26.0, *)) {
+        view.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
+    }
+    // A restrained tint and edge keep the selection readable even without refraction.
+    view.backgroundColor = effect ? UIColor.clearColor : DragonGlassRed();
+    view.contentView.backgroundColor = effect ? [DragonGlassRed() colorWithAlphaComponent:0.23] : UIColor.clearColor;
+    view.layer.cornerRadius = 24;
+    view.layer.cornerCurve = kCACornerCurveContinuous;
+    view.layer.borderWidth = 0.65;
+    view.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor;
     view.clipsToBounds = YES;
     return view;
 }

@@ -42,6 +42,10 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic) int profileSelectedAt;
 @property(nonatomic, strong) UIStackView *dragonTabStrip;
 @property(nonatomic, strong) UIVisualEffectView *dragonTabGlass;
+@property(nonatomic, strong) UIVisualEffectView *dragonSelectionGlass;
+@property(nonatomic) NSInteger dragonSelectionIndex;
+@property(nonatomic) CGRect dragonSelectionTarget;
+@property(nonatomic) BOOL dragonDraggingSelection;
 @property(nonatomic, strong) NSArray<UIButton *> *dragonTabs;
 @property(nonatomic, weak) UIViewController *dragonInsetOwner;
 @property(nonatomic) UIEdgeInsets dragonOriginalInsets;
@@ -267,7 +271,14 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     glass.hidden = YES;
     self.dragonTabGlass = glass;
     self.dragonTabStrip = strip;
+    self.dragonSelectionIndex = NSNotFound;
+    self.dragonSelectionGlass = DragonGlassSelection();
+    self.dragonSelectionGlass.hidden = YES;
+    [glass.contentView addSubview:self.dragonSelectionGlass];
     [glass.contentView addSubview:strip];
+    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(dragonDragTabs:)];
+    pan.maximumNumberOfTouches = 1;
+    [glass addGestureRecognizer:pan];
     [NSLayoutConstraint activateConstraints:@[
         [strip.leadingAnchor constraintEqualToAnchor:glass.contentView.leadingAnchor],
         [strip.trailingAnchor constraintEqualToAnchor:glass.contentView.trailingAnchor],
@@ -279,12 +290,107 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 }
 
 - (void)dragonTabTapped:(UIButton *)sender {
-    if (self.presentedViewController || self.topViewController.presentedViewController) return;
+    [self dragonNavigateToTab:sender.tag];
+}
+
+- (void)dragonNavigateToTab:(NSInteger)index {
+    if (index < 0 || index >= (NSInteger)self.dragonTabs.count ||
+        self.presentedViewController || self.topViewController.presentedViewController) {
+        [self dragonUpdateChrome];
+        return;
+    }
     [self.view endEditing:YES];
-    NSInteger page = sender.tag == 3 ? 2 : sender.tag == 2 ? 4 : sender.tag;
+    NSInteger page = index == 3 ? 2 : index == 2 ? 4 : index;
     LauncherMenuViewController *sidebar = sidebarViewController;
     [sidebar loadViewIfNeeded];
     [sidebar openDragonPage:page];
+    [self dragonUpdateChrome];
+}
+
+- (CGRect)dragonSelectionFrameForTab:(NSInteger)index {
+    if (index < 0 || index >= (NSInteger)self.dragonTabs.count) return CGRectZero;
+    UIButton *button = self.dragonTabs[index];
+    CGRect frame = [button convertRect:button.bounds toView:self.dragonTabGlass.contentView];
+    if (CGRectIsEmpty(frame)) return CGRectZero;
+    return CGRectInset(frame, 0.5, 0.5);
+}
+
+- (void)dragonMoveSelection:(NSInteger)index animated:(BOOL)animated {
+    UIVisualEffectView *bubble = self.dragonSelectionGlass;
+    if (!bubble || self.dragonDraggingSelection) return;
+    CGRect target = [self dragonSelectionFrameForTab:index];
+    if (CGRectIsEmpty(target)) {
+        bubble.hidden = YES;
+        self.dragonSelectionIndex = NSNotFound;
+        self.dragonSelectionTarget = CGRectZero;
+        return;
+    }
+    BOOL hadSelection = !bubble.hidden && self.dragonSelectionIndex != NSNotFound;
+    BOOL changed = self.dragonSelectionIndex != index;
+    if (hadSelection && !changed && CGRectEqualToRect(target, self.dragonSelectionTarget)) return;
+    bubble.hidden = NO;
+    self.dragonSelectionIndex = index;
+    self.dragonSelectionTarget = target;
+    CGPoint center = CGPointMake(CGRectGetMidX(target), CGRectGetMidY(target));
+    CGRect bounds = CGRectMake(0, 0, target.size.width, target.size.height);
+    if (!hadSelection || !animated || UIAccessibilityIsReduceMotionEnabled()) {
+        [bubble.layer removeAllAnimations];
+        bubble.transform = CGAffineTransformIdentity;
+        bubble.bounds = bounds;
+        bubble.center = center;
+        return;
+    }
+    // Use one moving glass element, not four independently colored backgrounds.
+    // Begin from the current presentation position for rapid consecutive taps.
+    [UIView animateWithDuration:0.36 delay:0 usingSpringWithDamping:0.78 initialSpringVelocity:0
+        options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+        animations:^{
+            bubble.bounds = bounds;
+            bubble.center = center;
+            bubble.transform = CGAffineTransformIdentity;
+        } completion:nil];
+}
+
+- (void)dragonDragTabs:(UIPanGestureRecognizer *)pan {
+    UIVisualEffectView *bubble = self.dragonSelectionGlass;
+    if (!bubble || bubble.hidden || self.dragonTabGlass.hidden ||
+        UIAccessibilityIsReduceMotionEnabled() || self.dragonTabs.count == 0) return;
+    UIView *content = self.dragonTabGlass.contentView;
+    CGPoint point = [pan locationInView:content];
+    if (pan.state == UIGestureRecognizerStateBegan) {
+        CALayer *presentation = (CALayer *)bubble.layer.presentationLayer;
+        CGPoint visibleCenter = presentation ? presentation.position : bubble.center;
+        [bubble.layer removeAllAnimations];
+        bubble.center = visibleCenter;
+        self.dragonDraggingSelection = YES;
+    }
+    if (!self.dragonDraggingSelection) return;
+    if (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) {
+        CGRect first = [self dragonSelectionFrameForTab:0];
+        CGRect last = [self dragonSelectionFrameForTab:self.dragonTabs.count-1];
+        CGFloat x = MAX(CGRectGetMidX(first), MIN(CGRectGetMidX(last), point.x));
+        CGFloat stretch = MIN(0.12, fabs([pan velocityInView:content].x) / 5000.0);
+        bubble.center = CGPointMake(x, CGRectGetMidY(first));
+        bubble.transform = CGAffineTransformMakeScale(1 + stretch, 1 - stretch * 0.5);
+        return;
+    }
+    if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled ||
+        pan.state == UIGestureRecognizerStateFailed) {
+        NSInteger target = self.dragonSelectionIndex;
+        if (pan.state == UIGestureRecognizerStateEnded) {
+            CGFloat distance = CGFLOAT_MAX;
+            for (UIButton *button in self.dragonTabs) {
+                CGRect frame = [self dragonSelectionFrameForTab:button.tag];
+                CGFloat d = fabs(CGRectGetMidX(frame) - bubble.center.x);
+                if (d < distance) { distance = d; target = button.tag; }
+            }
+        }
+        self.dragonDraggingSelection = NO;
+        self.dragonSelectionTarget = CGRectZero;
+        if (pan.state == UIGestureRecognizerStateEnded) [self dragonNavigateToTab:target];
+        // The actual navigation root remains the source of truth, also on cancellation.
+        [self dragonUpdateChrome];
+    }
 }
 
 - (void)dragonUpdateChrome {
@@ -307,8 +413,14 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         self.dragonInsetOwner = nil;
     }
     self.dragonTabGlass.hidden = !show;
+    if (!show) {
+        self.dragonDraggingSelection = NO;
+        self.dragonSelectionGlass.hidden = YES;
+        self.dragonSelectionIndex = NSNotFound;
+        self.dragonSelectionTarget = CGRectZero;
+    }
     if (show) {
-        CGFloat height = 54;
+        CGFloat height = 58;
         CGFloat bottom = CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom;
         if (showToolbar && !self.toolbar.hidden && self.toolbar.superview) {
             CGRect toolbarRect = [self.toolbar convertRect:self.toolbar.bounds toView:self.view];
@@ -317,7 +429,9 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         CGFloat left = self.view.safeAreaInsets.left + 10;
         CGFloat right = self.view.safeAreaInsets.right + 10;
         CGRect frame = CGRectMake(left, bottom-height-5, MAX(0, CGRectGetWidth(self.view.bounds)-left-right), height);
+        BOOL sizeChanged = !CGSizeEqualToSize(frame.size, self.dragonTabGlass.frame.size);
         if (!CGRectEqualToRect(frame, self.dragonTabGlass.frame)) self.dragonTabGlass.frame = frame;
+        [self.dragonTabGlass layoutIfNeeded];
         if (self.dragonInsetOwner != top) {
             self.dragonOriginalInsets = top.additionalSafeAreaInsets;
             self.dragonInsetOwner = top;
@@ -334,10 +448,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         for (UIButton *button in self.dragonTabs) {
             BOOL active = button.tag == selected;
             UIColor *color = active ? red : gold;
-            UIColor *fill = active ? [DragonGlassRed() colorWithAlphaComponent:0.64] : UIColor.clearColor;
-            if (![button.backgroundColor isEqual:fill]) button.backgroundColor = fill;
-            button.layer.cornerRadius = 22;
-            button.layer.masksToBounds = YES;
+            if (![button.backgroundColor isEqual:UIColor.clearColor]) button.backgroundColor = UIColor.clearColor;
             if (@available(iOS 15.0, *)) {
                 UIButtonConfiguration *cfg = button.configuration;
                 if (![cfg.baseForegroundColor isEqual:color]) {
@@ -350,6 +461,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             UIAccessibilityTraits traits = UIAccessibilityTraitButton | (active ? UIAccessibilityTraitSelected : 0);
             if (button.accessibilityTraits != traits) button.accessibilityTraits = traits;
         }
+        [self dragonMoveSelection:selected animated:!sizeChanged && self.view.window != nil];
         [self.view bringSubviewToFront:self.dragonTabGlass];
     }
     self.dragonUpdatingChrome = NO;
