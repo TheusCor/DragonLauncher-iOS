@@ -457,3 +457,19 @@
 "dragon.hud.preset.skill" = "Skill";
 
 "dragon.hud.close" = "Close";
+
+"dragon.hud.cancel" = "Cancel";
+"dragon.hud.controls" = "Controls";
+"dragon.hud.appearance" = "Appearance";
+"dragon.hud.keys" = "Keys";
+"dragon.hud.search_keys" = "Search keys";
+"dragon.hud.no_key" = "No key";
+"dragon.hud.select_hint" = "Select a control in the preview or list to edit its properties.";
+"dragon.hud.all" = "All";
+"dragon.hud.game" = "Game";
+"dragon.hud.menu" = "Menu";
+"dragon.hud.grid" = "Grid";
+"dragon.hud.round" = "Circle";
+"dragon.hud.square" = "Square";
+"dragon.hud.rounded" = "Rounded";
+"dragon.hud.border" = "Toggle border";

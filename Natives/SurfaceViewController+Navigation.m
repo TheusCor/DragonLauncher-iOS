@@ -27,7 +27,7 @@
     self.menuView.layer.cornerRadius=18;
     self.menuView.layer.cornerCurve=kCACornerCurveContinuous;
     self.menuView.layer.borderWidth=.6;
-    self.menuView.layer.borderColor=[UIColor colorWithWhite:1 alpha:.18].CGColor;
+    self.menuView.layer.borderColor=[UIColor colorWithRed:.89 green:.72 blue:.53 alpha:.42].CGColor;
     self.menuView.clipsToBounds=YES;
     self.menuView.rowHeight=48;
     self.menuView.separatorColor=[UIColor colorWithWhite:1 alpha:.10];
@@ -35,7 +35,7 @@
     self.menuView.alwaysBounceVertical=NO;
     self.menuView.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(0,0,200,38)];
-    title.text=@"DRAGON  •  MENU";
+    title.text=@"DRAGON MENU";
     title.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     title.textAlignment=NSTextAlignmentCenter;
     title.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
@@ -151,7 +151,7 @@
         message:localize(@"game.menu.confirm.force_close", nil)
         preferredStyle:UIAlertControllerStyleAlert];
 
-    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleDefault handler:nil];
+    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:localize(@"dragon.hud.cancel", nil) style:UIAlertActionStyleDefault handler:nil];
     [alert addAction:cancelAction];
 
     UIAlertAction* okAction = [UIAlertAction actionWithTitle:localize(@"OK", nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction * action) {
@@ -220,7 +220,7 @@
 }
 
 - (BOOL)prefersStatusBarHidden {
-    return self.menuView.hidden;
+    return YES;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {

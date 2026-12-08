@@ -347,3 +347,19 @@
 "dragon.hud.preset.skill" = "Habilidade";
 
 "dragon.hud.close" = "Fechar";
+
+"dragon.hud.cancel" = "Cancelar";
+"dragon.hud.controls" = "Controles";
+"dragon.hud.appearance" = "Aparência";
+"dragon.hud.keys" = "Teclas";
+"dragon.hud.search_keys" = "Buscar tecla";
+"dragon.hud.no_key" = "Sem tecla";
+"dragon.hud.select_hint" = "Selecione um controle na prévia ou na lista para editar suas propriedades.";
+"dragon.hud.all" = "Todos";
+"dragon.hud.game" = "Jogo";
+"dragon.hud.menu" = "Menu";
+"dragon.hud.grid" = "Grade";
+"dragon.hud.round" = "Circular";
+"dragon.hud.square" = "Quadrado";
+"dragon.hud.rounded" = "Arredondado";
+"dragon.hud.border" = "Ativar / desativar borda";
