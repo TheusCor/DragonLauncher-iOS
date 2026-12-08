@@ -416,3 +416,11 @@
 "dragon.smart.ungroup" = "Retirar do grupo";
 "dragon.smart.new_group" = "Criar grupo";
 "dragon.smart.group_unavailable" = "Controles fixos, de alternância, de deslize e analógicos não são agrupados automaticamente.";
+
+"dragon.refined.snap" = "Snap magnético";
+"dragon.refined.safe_outline" = "Mostrar limites seguros";
+"dragon.refined.scope_safe" = "Área segura";
+"dragon.refined.scope_full" = "Tela total";
+"dragon.refined.scope_confirm" = "Alterar a área deste HUD? As posições atuais serão preservadas sempre que couberem. Esta alteração será gravada ao aplicar o layout e limpa o histórico de desfazer.";
+"dragon.refined.zoom" = "Zoom de precisão";
+"dragon.refined.expand" = "Expandir / recolher propriedades";

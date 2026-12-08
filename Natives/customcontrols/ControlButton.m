@@ -250,7 +250,7 @@
 
 // NOTE: Unlike Android's impl, this method uses dp instead of px (no call to dpToPx), "view.center" instead of "view.pos + view.size/2"
 - (BOOL)canSnap:(ControlButton *)button {
-    return button != self &&
+    return [button isKindOfClass:ControlButton.class] && !button.hidden && button != self &&
       MathUtils_dist(button.center.x, button.center.y, self.center.x, self.center.y)
         <= MAX(button.frame.size.width/2.0 + self.frame.size.width/2.0,
                button.frame.size.height/2.0 + self.frame.size.height/2.0) + MIN_DISTANCE;
@@ -285,7 +285,7 @@
     frame.origin.y = y;
     self.frame = frame;
 
-    for (ControlButton *button in self.superview.subviews) {
+    for (ControlButton *button in [(ControlLayout *)self.superview dragonControlButtons]) {
         //Step 1: Filter unwanted buttons
         if (![self canSnap:button]) continue;
         

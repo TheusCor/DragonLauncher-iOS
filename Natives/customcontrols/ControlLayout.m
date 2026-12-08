@@ -34,8 +34,14 @@
     [self loadControlLayout:self.layoutDictionary];
 }
 
+- (NSArray<__kindof UIView *> *)dragonControlButtons {
+    NSMutableArray *buttons=[NSMutableArray new];
+    for (UIView *view in self.subviews) if ([view isKindOfClass:ControlButton.class]) [buttons addObject:view];
+    return buttons.copy;
+}
+
 - (void)removeAllButtons {
-    [self.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
+    [self.dragonControlButtons makeObjectsPerformSelector:@selector(removeFromSuperview)];
     [self.layoutDictionary removeAllObjects];
 }
 
