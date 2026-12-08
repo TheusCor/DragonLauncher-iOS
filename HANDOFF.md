@@ -10,10 +10,10 @@ Atualizado em 08/12/2026.
 6. Consultar HEAD atual de alpha-v0.3-controls, commits e Actions; se houver divergência, reconciliar antes de alterar.
 
 ## Estado atual
-- Build 26 Fluid Glass, v0.3.0 Alpha.
-- Último commit de código conhecido: 782b4b65e3f80fed946ff5117ab99976685f717a (Natives/CustomControlsViewController.m e AGENTS.md na revisão final).
+- Build 28 Smart HUD modes, v0.3.0 Alpha (source committed; CI/device pending).
+- Último baseline validado em CI antes da Build 28: f6602cd71636f74e5d76d15de2e265ad79f9832c (Build 27, CI 48011230899). Consulte HEAD da branch para SHA atual.
 - Branch alpha-v0.3-controls. Commits somente documentais posteriores não são nova build.
-- CI Alpha sucesso: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48002038153
+- CI Alpha Build 27 sucesso: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48011230899 (links abaixo são artefatos da Build 26).
 - Full: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48002038153/artifacts/16142331213
 - Slim: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48002038153/artifacts/16141554473
 - Artefatos ZIP disponíveis na consulta de 08/12, expiração informada 15/12/2026; verificar novamente quando necessário.
@@ -45,3 +45,7 @@ Proprietário informou “Funcionando” e forneceu ScreenRecording_12-08-2026 0
 
 ## Build 27 — zoom por pinça (08/12/2026)
 Pedido do proprietário: zoom com dois dedos no editor HUD e explicação de como criar/editar Smart HUD. Implementação delimitada: UIPinchGestureRecognizer no viewport, zoom contínuo 100–175% centrado no ponto móvel entre os dedos, pan incremental de dois dedos sem duplicar o deslocamento quando pinça está ativa, bloqueio durante arraste de controle/zona e modo de área segura/prévia, pan de zonas limitado a um dedo; atualizar apenas geometria/percentual durante gesto. Preservar botão de zoom, coordenadas lógicas, JSON, resolução, runtime, joystick e Smart HUD. Testes C de clamp e âncora adicionados; CI e teste físico pendentes. Rollback Build 26 código 782b4b6, aprovado no escopo do editor. Smart HUD atual: Mais > Smart HUD > criar DBC/genérico; primeira conversão gera cópia; selecionar botão e Mais > Smart HUD > modos permite fixar ou atribuir Combate/Exploração/Voo/Combate+Voo/todos; grupos e áreas protegidas editáveis; modos rápidos são fixos no código, criar/renomear modos arbitrários não implementado. Nenhuma alteração Smart nesta build. Próximo: verificar CI, disponibilizar IPA, testar pinça/arraste/área segura e preservação de layout no iPhone.
+
+
+## Build 28 — edição de Perfis rápidos (08/12/2026)
+Owner approved native implementation after interactive mockup: select Perfis rápidos in Smart HUD Studio and manage modes in Properties; per-control membership also directly accessible. Build 27 Alpha CI 48011230899 succeeded; pinch still needs device test. Build 28 retains pinch, base three modes (editable memberships, protected names/deletion), adds up to 13 custom modes with stable single-bit IDs 8–32768, create/rename/delete, native checklist of controls, multi-mode assignments and pinned controls; child assignment ensures parent drawer visible. Existing mask defaults remain 7; new mode membership explicit, pinned always visible; old layouts read without migration. Custom definitions in existing dragonSmartHUD config, masks in existing dragonModes, save only via normal Apply; undo grouping for membership/deletion, names use undo; runtime deferred menu uses actual definitions and original tracking/layout guards, resets to Combate on layout reload as before. New modes use generic sparkles icon (no icon picker or dedicated live mode preview in this iteration). English/PT-BR strings. Source changes require CI; C test legacy/custom mask and allocation added. Test create, select, edit, pin, drawer, rename/delete, undo/redo, save/reload, runtime menu, held/toggled inputs and pinch on iPhone. No changes to Java, JIT, Forge, joystick, signing, resolution, memory or approved visual structure. Rollback Build 27 f6602cd (CI passed, physical pending), Build 26 782b4b6 (owner approved editor). CI/device pending.

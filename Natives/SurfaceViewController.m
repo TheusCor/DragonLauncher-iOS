@@ -780,9 +780,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     __weak ControlButton *selector=button;
     __weak NSDictionary *sourceLayout=self.ctrlView.layoutDictionary;
     NSMutableArray *actions=[NSMutableArray new];
-    for (NSNumber *value in @[@1,@2,@4]) {
-        unsigned mode=value.unsignedIntValue;
-        UIAction *a=[UIAction actionWithTitle:DragonSmartModeTitle(mode) image:[UIImage systemImageNamed:mode==1?@"bolt.shield":mode==2?@"location":@"bird"] identifier:nil handler:^(__kindof UIAction *action){
+    for (NSDictionary *row in DragonSmartModes(self.ctrlView.layoutDictionary)) {
+        unsigned mode=[row[@"id"] unsignedIntValue];
+        UIAction *a=[UIAction actionWithTitle:row[@"name"] image:[UIImage systemImageNamed:row[@"icon"]] identifier:nil handler:^(__kindof UIAction *action){
             // UIKit can temporarily reparent the button and add private views while presenting its menu.
             // Apply on the main queue, tied to the original layout rather than transient view ancestry.
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -801,7 +801,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
                     ((ControlDrawer *)c).areButtonsVisible=NO;
                 }
                 [host updateControlHiddenState:host.toggleHidden];
-                control.accessibilityLabel=DragonSmartModeTitle(mode);
+                control.accessibilityLabel=DragonSmartLayoutModeTitle(layout,mode);
                 NSLog(@"[DragonSmartHUD] Mode changed to %u",mode);
                 if(@available(iOS 15.0,*)) {
                     // The deferred provider supplies fresh checkmarks the next time the menu opens.
@@ -824,10 +824,10 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         }];
         button.menu=[UIMenu menuWithTitle:localize(@"dragon.smart.modes",nil) children:@[items]];
     }else{
-        button.menu=[UIMenu menuWithTitle:DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1) children:[self dragonSmartActionsForButton:button]];
+        button.menu=[UIMenu menuWithTitle:DragonSmartLayoutModeTitle(self.ctrlView.layoutDictionary,self.ctrlView.dragonSmartMode?:1) children:[self dragonSmartActionsForButton:button]];
     }
     button.showsMenuAsPrimaryAction=YES;
-    button.accessibilityLabel=DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1);
+    button.accessibilityLabel=DragonSmartLayoutModeTitle(self.ctrlView.layoutDictionary,self.ctrlView.dragonSmartMode?:1);
 }
 - (void)loadCustomControls {
     [self dragonCancelFloatingMovement];

@@ -13,5 +13,11 @@ int main(void){
     assert(b.x==500&&b.y==210);
     assert(DragonSmartModeVisible(5,0,1)&&DragonSmartModeVisible(5,0,4));
     assert(!DragonSmartModeVisible(5,0,2)&&DragonSmartModeVisible(5,1,2));
-    puts("Smart HUD geometry: protected areas, no-space fallback, unchanged safe position, mode masks passed");
+    assert(DragonSmartModeVisible(8,0,8)&&!DragonSmartModeVisible(7,0,8));
+    assert(DragonSmartModeVisible(32768,0,32768)&&DragonSmartModeVisible(0,1,32768));
+    assert(!DragonSmartModeVisible(0,0,8));
+    assert(DragonSmartCustomModeValid(8)&&DragonSmartCustomModeValid(32768));
+    assert(!DragonSmartCustomModeValid(7)&&!DragonSmartCustomModeValid(12)&&!DragonSmartCustomModeValid(65536));
+    assert(DragonSmartNextMode(7)==8&&DragonSmartNextMode(15)==16&&DragonSmartNextMode(65535)==0);
+    puts("Smart HUD geometry and legacy/custom mode masks passed");
 }

@@ -50,6 +50,27 @@ static inline NSString *DragonSmartSymbol(NSDictionary *p) {
 static inline NSString *DragonSmartModeTitle(unsigned mode) {
     return localize(mode==2?@"dragon.smart.explore":mode==4?@"dragon.smart.flight":@"dragon.smart.combat",nil);
 }
+static inline unsigned DragonSmartMask(NSDictionary *p) { return p[@"dragonModes"]?[p[@"dragonModes"] unsignedIntValue]:7u; }
+static inline BOOL DragonSmartPinned(NSDictionary *p) {return [p[@"dragonPinned"] boolValue]||[p[@"dragonModeSelector"] boolValue];}
 static inline BOOL DragonSmartPropertyVisible(NSDictionary *p,unsigned mode) {
-    return DragonSmartModeVisible(p[@"dragonModes"]?[p[@"dragonModes"] unsignedIntValue]:7u,[p[@"dragonPinned"] boolValue],mode);
+    return DragonSmartModeVisible(DragonSmartMask(p),DragonSmartPinned(p),mode);
+}
+static inline NSArray<NSDictionary *> *DragonSmartModes(NSDictionary *layout) {
+    NSMutableArray *rows=[@[@{@"id":@1,@"name":DragonSmartModeTitle(1),@"icon":@"bolt.shield"},@{@"id":@2,@"name":DragonSmartModeTitle(2),@"icon":@"location"},@{@"id":@4,@"name":DragonSmartModeTitle(4),@"icon":@"bird"}] mutableCopy];
+    id custom=DragonSmartConfig(layout)[@"customModes"];
+    if(![custom isKindOfClass:NSArray.class])return rows;
+    unsigned used=7;
+    for(id entry in custom){
+        if(![entry isKindOfClass:NSDictionary.class]||![entry[@"id"] isKindOfClass:NSNumber.class]||![entry[@"name"] isKindOfClass:NSString.class])continue;
+        unsigned bit=[entry[@"id"] unsignedIntValue];
+        NSString *name=[entry[@"name"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if(!DragonSmartCustomModeValid(bit)||(used&bit)||!name.length||name.length>40)continue;
+        used|=bit;
+        [rows addObject:@{@"id":@(bit),@"name":name,@"icon":@"sparkles"}];
+    }
+    return rows;
+}
+static inline NSString *DragonSmartLayoutModeTitle(NSDictionary *layout,unsigned mode){
+    for(NSDictionary *row in DragonSmartModes(layout))if([row[@"id"] unsignedIntValue]==mode)return row[@"name"];
+    return DragonSmartModeTitle(1);
 }

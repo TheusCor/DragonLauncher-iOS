@@ -33,5 +33,9 @@ static inline int DragonSmartPlace(DragonSmartRect preferred,double w,double h,c
     return found;
 }
 static inline int DragonSmartModeVisible(unsigned mask,int pinned,unsigned mode){
-    return pinned || ((mask&7u)&(mode&7u))!=0;
+    return pinned || ((mask&0xffffu)&(mode&0xffffu))!=0;
 }
+
+// Three legacy bits plus thirteen additional slots; reject composite/invalid mode IDs.
+static inline int DragonSmartCustomModeValid(unsigned mode){return mode>=8u && mode<=32768u && !(mode&(mode-1u));}
+static inline unsigned DragonSmartNextMode(unsigned used){for(unsigned bit=8;bit<=32768u;bit<<=1)if(!(used&bit))return bit;return 0;}

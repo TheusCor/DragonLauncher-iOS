@@ -431,3 +431,13 @@
 "dragon.studio.drawer" = "Gaveta";
 "dragon.studio.drawer_open" = "Abrir gaveta";
 "dragon.studio.drawer_close" = "Fechar gaveta";
+
+"dragon.smart.manage_modes" = "Gerenciar modos";
+"dragon.smart.edit_membership" = "Modos do controle";
+"dragon.smart.new_mode" = "Criar novo modo";
+"dragon.smart.rename_mode" = "Renomear modo";
+"dragon.smart.delete_mode" = "Excluir modo";
+"dragon.smart.edit_mode_controls" = "Editar controles do modo";
+"dragon.smart.mode_name" = "Nome do modo";
+"dragon.smart.mode_limit" = "Limite de 13 modos personalizados atingido.";
+"dragon.smart.mode_invalid" = "Use um nome único de 1 a 40 caracteres.";

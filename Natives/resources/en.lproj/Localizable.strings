@@ -541,3 +541,13 @@
 "dragon.studio.drawer" = "Drawer";
 "dragon.studio.drawer_open" = "Open drawer";
 "dragon.studio.drawer_close" = "Close drawer";
+
+"dragon.smart.manage_modes" = "Manage modes";
+"dragon.smart.edit_membership" = "Control modes";
+"dragon.smart.new_mode" = "Create mode";
+"dragon.smart.rename_mode" = "Rename mode";
+"dragon.smart.delete_mode" = "Delete mode";
+"dragon.smart.edit_mode_controls" = "Edit mode controls";
+"dragon.smart.mode_name" = "Mode name";
+"dragon.smart.mode_limit" = "Limit of 13 custom modes reached.";
+"dragon.smart.mode_invalid" = "Use a unique name of 1 to 40 characters.";
