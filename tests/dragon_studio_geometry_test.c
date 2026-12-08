@@ -21,5 +21,13 @@ int main(void){
     assert(near(DragonStudioDragAxis(-5,800,40,0),0));
     assert(near(DragonStudioDragAxis(799,800,40,1),760));
     assert(near(DragonStudioDragAxis(40,20,50,0),0));
-    puts("Dragon HUD Studio geometry: fit, aspect ratio, round trip, free/snap movement and bounds passed");
+    assert(DragonStudioDrawerChildVisible(1,1,1));
+    assert(!DragonStudioDrawerChildVisible(1,0,1));
+    assert(!DragonStudioDrawerChildVisible(0,1,1));
+    assert(!DragonStudioDrawerChildVisible(1,1,0));
+    assert(near(DragonStudioAspectHeight(73,38,146,393,0),76));
+    assert(near(DragonStudioAspectHeight(73,38,73,393,0),38));
+    assert(near(DragonStudioAspectHeight(50,50,86,393,1),86));
+    assert(near(DragonStudioAspectHeight(50,100,150,200,0),200));
+    puts("Dragon HUD Studio geometry: fit, free/snap movement, bounds, drawer visibility and live aspect ratio passed");
 }

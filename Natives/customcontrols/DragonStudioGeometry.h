@@ -17,3 +17,13 @@ static inline double DragonStudioDragAxis(double position,double extent,double c
     if(snap)position=round(position/16.0)*16.0;
     return fmax(0,fmin(fmax(0,extent-control),position));
 }
+
+static inline int DragonStudioDrawerChildVisible(int parentVisible,int drawerOpen,int childVisible) {
+    return parentVisible && drawerOpen && childVisible;
+}
+// Use dimensions at touch-down so rounding intermediate sizes never distorts the original ratio.
+static inline double DragonStudioAspectHeight(double oldW,double oldH,double newW,double availableH,int square) {
+    if(!isfinite(oldW)||!isfinite(oldH)||!isfinite(newW)||!isfinite(availableH))return 16;
+    double h=square?newW:round(fmax(16,oldH)*newW/fmax(16,oldW));
+    return fmax(16,fmin(availableH,h));
+}

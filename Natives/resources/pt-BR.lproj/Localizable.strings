@@ -427,3 +427,7 @@
 
 "dragon.refined.snap_short" = "Snap";
 "dragon.refined.bounds_short" = "Limites";
+
+"dragon.studio.drawer" = "Gaveta";
+"dragon.studio.drawer_open" = "Abrir gaveta";
+"dragon.studio.drawer_close" = "Fechar gaveta";
