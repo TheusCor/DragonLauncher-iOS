@@ -14,5 +14,12 @@ int main(void){
     f=DragonStudioFitRect(852,393,0,0,1200,700);assert(near(f.scale,1));
     f=DragonStudioFitRect(0,393,0,0,400,200);assert(near(f.scale,1)&&near(f.width,0));
     f=DragonStudioFitRect(852,393,0,0,-1,200);assert(near(f.width,0));
-    puts("Dragon HUD Studio geometry: fit, aspect ratio, round trip and invalid dimensions passed");
+    // Small successive translations must accumulate from the original position, not the rounded frame.
+    assert(near(DragonStudioDragAxis(32+1,800,40,0),33));
+    assert(near(DragonStudioDragAxis(32+7,800,40,1),32));
+    assert(near(DragonStudioDragAxis(32+9,800,40,1),48));
+    assert(near(DragonStudioDragAxis(-5,800,40,0),0));
+    assert(near(DragonStudioDragAxis(799,800,40,1),760));
+    assert(near(DragonStudioDragAxis(40,20,50,0),0));
+    puts("Dragon HUD Studio geometry: fit, aspect ratio, round trip, free/snap movement and bounds passed");
 }

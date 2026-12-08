@@ -775,35 +775,57 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     });
 }
 
-- (void)dragonSmartModeMenu:(ControlButton *)button {
+- (NSArray<UIMenuElement *> *)dragonSmartActionsForButton:(ControlButton *)button {
     __weak SurfaceViewController *owner=self;
     __weak ControlButton *selector=button;
+    __weak NSDictionary *sourceLayout=self.ctrlView.layoutDictionary;
     NSMutableArray *actions=[NSMutableArray new];
     for (NSNumber *value in @[@1,@2,@4]) {
         unsigned mode=value.unsignedIntValue;
         UIAction *a=[UIAction actionWithTitle:DragonSmartModeTitle(mode) image:[UIImage systemImageNamed:mode==1?@"bolt.shield":mode==2?@"location":@"bird"] identifier:nil handler:^(__kindof UIAction *action){
-            SurfaceViewController *host=owner;
-            if (!host || !selector || selector.superview!=host.ctrlView) return;
-            if ((host.ctrlView.dragonSmartMode?:1)==mode) return;
-            // Avoid changing visibility of a currently held or toggled command.
-            if (host.swipingButton) return;
-            for (ControlButton *c in host.ctrlView.dragonControlButtons)
-                if (c!=selector && (c.isTracking || (c.isToggleOn&&([c isKindOfClass:ControlSubButton.class]||!DragonSmartPropertyVisible(c.properties,mode))))) return;
-            host.ctrlView.dragonSmartMode=mode;
-            for (ControlButton *c in host.ctrlView.dragonControlButtons) if ([c isKindOfClass:ControlDrawer.class]) {
-                ControlDrawer *d=(ControlDrawer *)c; d.areButtonsVisible=NO;
-            }
-            [host updateControlHiddenState:host.toggleHidden];
-            // Do not rebuild or replace the UIMenu while its action is executing.
-            NSLog(@"[DragonSmartHUD] Mode changed to %u",mode);
+            // UIKit can temporarily reparent the button and add private views while presenting its menu.
+            // Apply on the main queue, tied to the original layout rather than transient view ancestry.
             dispatch_async(dispatch_get_main_queue(), ^{
-                if (selector.superview==host.ctrlView) [host dragonSmartModeMenu:selector];
+                SurfaceViewController *host=owner;
+                ControlButton *control=selector;
+                NSDictionary *layout=sourceLayout;
+                if(!host||!control||!layout||host.ctrlView.layoutDictionary!=layout||!DragonSmartEnabled(layout))return;
+                if((host.ctrlView.dragonSmartMode?:1)==mode)return;
+                if(host.swipingButton)return;
+                for(ControlButton *c in host.ctrlView.dragonControlButtons){
+                    if(c==control)continue;
+                    if(c.isTracking||(c.isToggleOn&&([c isKindOfClass:ControlSubButton.class]||!DragonSmartPropertyVisible(c.properties,mode))))return;
+                }
+                host.ctrlView.dragonSmartMode=mode;
+                for(ControlButton *c in host.ctrlView.dragonControlButtons)if([c isKindOfClass:ControlDrawer.class]){
+                    ((ControlDrawer *)c).areButtonsVisible=NO;
+                }
+                [host updateControlHiddenState:host.toggleHidden];
+                control.accessibilityLabel=DragonSmartModeTitle(mode);
+                NSLog(@"[DragonSmartHUD] Mode changed to %u",mode);
+                if(@available(iOS 15.0,*)) {
+                    // The deferred provider supplies fresh checkmarks the next time the menu opens.
+                }else if(control.superview==host.ctrlView)[host dragonSmartModeMenu:control];
             });
         }];
         a.state=(self.ctrlView.dragonSmartMode?:1)==mode?UIMenuElementStateOn:UIMenuElementStateOff;
         [actions addObject:a];
     }
-    button.menu=[UIMenu menuWithTitle:DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1) children:actions];
+    return actions.copy;
+}
+- (void)dragonSmartModeMenu:(ControlButton *)button {
+    if(@available(iOS 15.0,*)){
+        __weak SurfaceViewController *owner=self;
+        __weak ControlButton *selector=button;
+        UIDeferredMenuElement *items=[UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)){
+            SurfaceViewController *host=owner;
+            ControlButton *control=selector;
+            completion(host&&control?[host dragonSmartActionsForButton:control]:@[]);
+        }];
+        button.menu=[UIMenu menuWithTitle:localize(@"dragon.smart.modes",nil) children:@[items]];
+    }else{
+        button.menu=[UIMenu menuWithTitle:DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1) children:[self dragonSmartActionsForButton:button]];
+    }
     button.showsMenuAsPrimaryAction=YES;
     button.accessibilityLabel=DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1);
 }

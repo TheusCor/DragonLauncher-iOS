@@ -10,3 +10,10 @@ static inline DragonStudioFit DragonStudioFitRect(double logicalW,double logical
     double w=logicalW*scale,h=logicalH*scale;
     return (DragonStudioFit){x+(width-w)/2,y+(height-h)/2,w,h,scale};
 }
+
+// A visual grid is deliberately not an input to this calculation. Only explicit snap rounds.
+static inline double DragonStudioDragAxis(double position,double extent,double control,int snap) {
+    if(!isfinite(position)||!isfinite(extent)||!isfinite(control)||extent<=0||control<=0)return 0;
+    if(snap)position=round(position/16.0)*16.0;
+    return fmax(0,fmin(fmax(0,extent-control),position));
+}

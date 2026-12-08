@@ -534,3 +534,6 @@
 "dragon.refined.scope_confirm" = "Change this HUD's editing area? Current positions will be retained where they fit. This change is saved when applying the layout and clears undo history.";
 "dragon.refined.zoom" = "Precision zoom";
 "dragon.refined.expand" = "Expand / collapse properties";
+
+"dragon.refined.snap_short" = "Snap";
+"dragon.refined.bounds_short" = "Bounds";

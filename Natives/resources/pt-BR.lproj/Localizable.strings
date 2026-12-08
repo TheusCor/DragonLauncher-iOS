@@ -424,3 +424,6 @@
 "dragon.refined.scope_confirm" = "Alterar a área deste HUD? As posições atuais serão preservadas sempre que couberem. Esta alteração será gravada ao aplicar o layout e limpa o histórico de desfazer.";
 "dragon.refined.zoom" = "Zoom de precisão";
 "dragon.refined.expand" = "Expandir / recolher propriedades";
+
+"dragon.refined.snap_short" = "Snap";
+"dragon.refined.bounds_short" = "Limites";

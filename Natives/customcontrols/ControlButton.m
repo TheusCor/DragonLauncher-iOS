@@ -1,5 +1,6 @@
 #import "ControlButton.h"
 #import "DragonSmartHUD.h"
+#import "DragonStudioGeometry.h"
 #import "ControlJoystick.h"
 #import "ControlLayout.h"
 #import "CustomControlsUtils.h"
@@ -269,9 +270,8 @@
 - (void)snapAndAlignX:(CGFloat)x Y:(CGFloat)y {
     NSInteger mode = [(ControlLayout *)self.superview dragonSnapMode];
     if (isControlModifiable && mode != 0) {
-        if (mode == 1) { x = round(x/16.0)*16.0; y = round(y/16.0)*16.0; }
-        x = MAX(0,MIN(x,self.superview.bounds.size.width-self.frame.size.width));
-        y = MAX(0,MIN(y,self.superview.bounds.size.height-self.frame.size.height));
+        x=DragonStudioDragAxis(x,self.superview.bounds.size.width,self.frame.size.width,mode==1);
+        y=DragonStudioDragAxis(y,self.superview.bounds.size.height,self.frame.size.height,mode==1);
         self.properties[@"dynamicX"] = [self generateDynamicX:x];
         self.properties[@"dynamicY"] = [self generateDynamicY:y];
         CGRect frame = self.frame; frame.origin = CGPointMake(x,y); self.frame = frame;

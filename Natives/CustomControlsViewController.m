@@ -160,6 +160,7 @@ static NSString *DragonHUDPath(NSString *name) {
 @property(nonatomic) CGPoint studioPan,studioPanStart;
 @property(nonatomic) CGRect studioViewportFrame,studioMoveStart;
 @property(nonatomic) BOOL studioDragging;
+@property(nonatomic,weak) UIPanGestureRecognizer *studioDragGesture;
 
 @end
 
@@ -300,7 +301,9 @@ static NSString *DragonHUDPath(NSString *name) {
 - (void)hudUndoChanged:(NSNotification *)note { [self refreshHUDToolbar]; }
 - (void)attachHUDGestures:(ControlButton *)button {
     [button addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(showControlPopover:)]];
-    [button addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onTouch:)]];
+    UIPanGestureRecognizer *drag=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onTouch:)];
+    drag.maximumNumberOfTouches=1;
+    [button addGestureRecognizer:drag];
 }
 - (UIButton *)hudTool:(NSString *)key icon:(NSString *)icon action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -595,12 +598,25 @@ static NSString *DragonHUDPath(NSString *name) {
     self.studioEdit=[self hudIconTool:@"Edit" icon:@"pencil" action:@selector(actionMenuBtnEdit)];
     self.studioDuplicate=[self hudIconTool:@"dragon.hud.duplicate" icon:@"square.on.square" action:@selector(actionMenuBtnCopy)];
     self.studioRemove=[self hudIconTool:@"Remove" icon:@"trash" action:@selector(studioConfirmRemove:)];
-    self.studioGridButton=[self hudIconTool:@"dragon.hud.grid" icon:@"grid" action:@selector(studioGridAction)];
-    self.studioSnapButton=[self hudIconTool:@"dragon.refined.snap" icon:@"magnet" action:@selector(studioToggleSnap)];
-    self.studioSafeButton=[self hudIconTool:@"dragon.refined.safe_outline" icon:@"shield" action:@selector(studioToggleSafe)];
+    self.studioGridButton=[self hudTool:@"dragon.hud.grid" icon:@"grid" action:@selector(studioGridAction)];
+    self.studioSnapButton=[self hudTool:@"dragon.refined.snap_short" icon:@"point.topleft.down.to.point.bottomright.curvepath" action:@selector(studioToggleSnap)];
+    self.studioSafeButton=[self hudTool:@"dragon.refined.bounds_short" icon:@"shield" action:@selector(studioToggleSafe)];
+    self.studioSnapButton.accessibilityLabel=localize(@"dragon.refined.snap",nil);
+    self.studioSafeButton.accessibilityLabel=localize(@"dragon.refined.safe_outline",nil);
     self.studioScopeButton=[self hudTool:@"dragon.refined.scope_safe" icon:@"rectangle" action:@selector(studioToggleScope)];
     self.studioZoomButton=[self hudTool:@"dragon.refined.zoom" icon:@"magnifyingglass" action:@selector(studioZoomAction)];
     self.studioExpandButton=[self hudIconTool:@"dragon.refined.expand" icon:@"arrow.up.left.and.arrow.down.right" action:@selector(studioExpandAction)];
+    for(UIButton *b in @[self.studioGridButton,self.studioSnapButton,self.studioSafeButton,self.studioScopeButton,self.studioZoomButton]){
+        if(@available(iOS 15.0,*)){
+            UIButtonConfiguration *c=b.configuration;
+            c.contentInsets=NSDirectionalEdgeInsetsMake(5,5,5,5);c.imagePadding=3;
+            c.titleTextAttributesTransformer=^NSDictionary *(NSDictionary *incoming){
+                NSMutableDictionary *attributes=[incoming mutableCopy];
+                attributes[NSFontAttributeName]=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];return attributes;
+            };
+            b.configuration=c;
+        }
+    }
     UIStackView *tools=[[UIStackView alloc] initWithArrangedSubviews:@[self.studioFilter,self.studioGridButton,self.studioSnapButton,self.studioSafeButton,self.studioScopeButton,self.studioZoomButton,self.studioExpandButton]];
     tools.axis=UILayoutConstraintAxisHorizontal; tools.spacing=2; tools.alignment=UIStackViewAlignmentCenter;
     tools.translatesAutoresizingMaskIntoConstraints=NO;
@@ -631,7 +647,7 @@ static NSString *DragonHUDPath(NSString *name) {
         if(self.studioWide){
             CGFloat panelW=MIN(218,MAX(178,safe.size.width*.25));
             self.studioInspectorFrame=CGRectMake(CGRectGetMaxX(safe)-panelW-6,top,panelW,MAX(1,bottom-top));
-            viewport=CGRectMake(CGRectGetMinX(safe)+5,top,MAX(1,CGRectGetMinX(self.studioInspectorFrame)-CGRectGetMinX(safe)-13),MAX(1,bottom-top));
+            if(!isInGame)viewport=CGRectMake(CGRectGetMinX(safe)+5,top,MAX(1,CGRectGetMinX(self.studioInspectorFrame)-CGRectGetMinX(safe)-13),MAX(1,bottom-top));
         }else if(!isInGame) {
             // Expanded mode keeps the entire device aspect ratio and exposes every edge.
             viewport=CGRectMake(4,top,MAX(1,bounds.size.width-8),MAX(1,bottom-top));
@@ -677,7 +693,7 @@ static NSString *DragonHUDPath(NSString *name) {
     self.studioPan=CGPointZero;[self layoutStudioWorkspace];[self refreshHUDToolbar];
 }
 - (void)studioPanPreview:(UIPanGestureRecognizer *)sender {
-    if(!self.navigationBar.hidden||self.studioZoom<=1)return;
+    if(!self.navigationBar.hidden||self.studioZoom<=1||self.studioDragging)return;
     if(sender.state==UIGestureRecognizerStateBegan)self.studioPanStart=self.studioPan;
     CGPoint delta=[sender translationInView:self.studioViewport];
     self.studioPan=CGPointMake(self.studioPanStart.x+delta.x,self.studioPanStart.y+delta.y);
@@ -702,8 +718,8 @@ static NSString *DragonHUDPath(NSString *name) {
             ControlButton *b=buttons[i];
             if([b isKindOfClass:ControlSubButton.class]&&![[((ControlSubButton *)b).parentDrawer.drawerData objectForKey:@"orientation"] isEqual:@"FREE"])continue;
             CGRect f=[frames[i] CGRectValue];
-            CGFloat x=MAX(0,MIN(target.size.width-f.size.width,f.origin.x));
-            CGFloat y=MAX(0,MIN(target.size.height-f.size.height,f.origin.y));
+            CGFloat x=DragonStudioDragAxis(f.origin.x,target.size.width,f.size.width,0);
+            CGFloat y=DragonStudioDragAxis(f.origin.y,target.size.height,f.size.height,0);
             b.properties[@"dynamicX"]=[b generateDynamicX:x];b.properties[@"dynamicY"]=[b generateDynamicY:y];
             [b update];
         }
@@ -1298,18 +1314,24 @@ static NSString *DragonHUDPath(NSString *name) {
     self.hudGrid.hidden = !editing || !self.studioGridVisible;
     self.studioScreenOutline.hidden=!editing;
     self.studioSafeOutline.hidden=!editing||!self.studioSafeVisible;
-    self.studioGridButton.selected=self.studioGridVisible;
-    self.studioSnapButton.selected=self.ctrlView.dragonSnapMode==1;
-    self.studioSafeButton.selected=self.studioSafeVisible;
-    self.studioExpandButton.selected=self.studioExpanded;
-    for(UIButton *b in @[self.studioGridButton?:[UIButton new],self.studioSnapButton?:[UIButton new],self.studioSafeButton?:[UIButton new],self.studioExpandButton?:[UIButton new]]) {
-        if(@available(iOS 15.0,*)){UIButtonConfiguration *c=b.configuration;c.baseBackgroundColor=b.selected?DragonGlassRed():UIColor.clearColor;b.configuration=c;}
-    }
+    [self studioSetToggle:self.studioGridButton active:self.studioGridVisible];
+    [self studioSetToggle:self.studioSnapButton active:self.ctrlView.dragonSnapMode==1];
+    [self studioSetToggle:self.studioSafeButton active:self.studioSafeVisible];
+    [self studioSetToggle:self.studioExpandButton active:self.studioExpanded];
     [self hudSetTitle:localize([self.ctrlView.layoutDictionary[@"dragonFullScreen"] boolValue]?@"dragon.refined.scope_full":@"dragon.refined.scope_safe",nil) forButton:self.studioScopeButton];
     [self hudSetTitle:[NSString stringWithFormat:@"%.0f%%",self.studioZoom*100] forButton:self.studioZoomButton];
     self.hudHint.hidden=YES;
     [self hudRefreshInspector:button editing:editing];
     [self studioDrawZones];
+}
+- (void)studioSetToggle:(UIButton *)button active:(BOOL)active {
+    if(!button)return;
+    if(button.selected!=active)button.selected=active;
+    if(@available(iOS 15.0,*)){
+        UIColor *target=active?DragonGlassRed():UIColor.clearColor;
+        UIButtonConfiguration *c=button.configuration;
+        if(![c.baseBackgroundColor isEqual:target]){c.baseBackgroundColor=target;button.configuration=c;}
+    }
 }
 - (void)updateHUDGrid {
     self.hudGrid.frame = self.hudCanvas.bounds;
@@ -2002,6 +2024,7 @@ static NSString *DragonHUDPath(NSString *name) {
     }
 
     if (self.previewMode || !self.navigationBar.hidden) return;
+    if(self.studioDragGesture && self.studioDragGesture!=sender)return;
     CGPoint translation = [sender translationInView:self.ctrlView];
 
     ControlButton *button = (ControlButton *)sender.view;
@@ -2012,6 +2035,7 @@ static NSString *DragonHUDPath(NSString *name) {
         case UIGestureRecognizerStateBegan: {
             origButtonRect = button.frame;
             self.studioMoveStart=button.frame;
+            self.studioDragGesture=sender;
             self.studioDragging=YES;
             [self setButtonMenuVisibleForView:nil];
             self.resizeView.hidden = NO;
@@ -2020,13 +2044,15 @@ static NSString *DragonHUDPath(NSString *name) {
         } break;
         case UIGestureRecognizerStateChanged: {
             //button.center = CGPointMake(button.center.x + translation.x, button.center.y + translation.y);
-            if(!self.studioDragging)return;
+            if(!self.studioDragging||self.studioDragGesture!=sender)return;
             [button snapAndAlignX:clamp(self.studioMoveStart.origin.x+translation.x, 0, MAX(0,self.ctrlView.bounds.size.width-button.frame.size.width)) Y:clamp(self.studioMoveStart.origin.y+translation.y, 0, MAX(0,self.ctrlView.bounds.size.height-button.frame.size.height))];
         } break;
         case UIGestureRecognizerStateCancelled:
         case UIGestureRecognizerStateEnded: {
+            if(self.studioDragGesture!=sender)return;
             if (self.studioDragging&&!CGRectEqualToRect(origButtonRect,button.frame)) [self doMoveOrResizeButton:button from:origButtonRect to:button.frame];
             self.studioDragging=NO;
+            self.studioDragGesture=nil;
         } break;
         default: break;
     }
