@@ -1,4 +1,6 @@
 #import "ControlButton.h"
+#import "DragonSmartHUD.h"
+#import "ControlJoystick.h"
 #import "ControlLayout.h"
 #import "CustomControlsUtils.h"
 #import "NSPredicateUtilitiesExternal.h"
@@ -11,6 +13,10 @@
 
 #define INSERT_VALUE(KEY, VALUE) \
   string = [string stringByReplacingOccurrencesOfString:[NSString stringWithFormat:@"${%@}", @(KEY)] withString:VALUE];
+
+@interface ControlButton ()
+@property(nonatomic,strong) CAGradientLayer *dragonGlassLayer;
+@end
 
 @implementation ControlButton
 
@@ -200,12 +206,40 @@
     self.layer.cornerRadius = MIN(self.frame.size.width, self.frame.size.height) / 200.0 * propCornerRadius;
     self.layer.borderWidth = propStrokeWidth;
 
+    // Static gradient (no live backdrop blur or additional touch views).
+    NSString *glass=[self.properties[@"dragonGlass"] isKindOfClass:NSString.class]?self.properties[@"dragonGlass"]:nil;
+    BOOL styled=glass.length && ![self isKindOfClass:ControlJoystick.class];
+    if (styled) {
+        BOOL light=[glass isEqual:@"light"], solid=[glass isEqual:@"solid"];
+        self.backgroundColor=[UIColor colorWithRed:.09 green:.13 blue:.19 alpha:solid?.94:light?.13:.40];
+        self.layer.borderWidth=light?.65:1;
+        self.layer.borderColor=[UIColor colorWithWhite:1 alpha:.66].CGColor;
+        if (!self.dragonGlassLayer) {
+            self.dragonGlassLayer=[CAGradientLayer layer];
+            self.dragonGlassLayer.startPoint=CGPointMake(.1,0);
+            self.dragonGlassLayer.endPoint=CGPointMake(.8,1);
+            [self.layer insertSublayer:self.dragonGlassLayer atIndex:0];
+        }
+        self.dragonGlassLayer.hidden=light||solid;
+        self.dragonGlassLayer.colors=@[(id)[UIColor colorWithWhite:1 alpha:.32].CGColor,
+            (id)[UIColor colorWithWhite:1 alpha:.065].CGColor,(id)[UIColor colorWithWhite:1 alpha:.015].CGColor];
+        self.dragonGlassLayer.locations=@[@0,@.38,@1];
+        self.dragonGlassLayer.frame=self.bounds;
+        self.dragonGlassLayer.cornerRadius=self.layer.cornerRadius;
+        if ([self.properties[@"isToggle"] boolValue]) self.savedBackgroundColor=self.backgroundColor;
+    } else {
+        [self.dragonGlassLayer removeFromSuperlayer]; self.dragonGlassLayer=nil;
+    }
     [UIView performWithoutAnimation:^{
         NSString *name = self.properties[@"name"];
         NSString *symbol = self.properties[@"dragonSymbol"];
-        UIImage *image = [symbol isKindOfClass:NSString.class] && symbol.length ? [UIImage systemImageNamed:symbol] : nil;
+        if (styled && !symbol.length) symbol=DragonSmartSymbol(self.properties);
+        CGFloat iconSize=MAX(11,MIN(30,MIN(self.bounds.size.width,self.bounds.size.height)*.48));
+        UIImage *image = [symbol isKindOfClass:NSString.class] && symbol.length ? [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:iconSize weight:UIImageSymbolWeightSemibold]] : nil;
         CGFloat size = [self.properties[@"dragonFontSize"] floatValue];
-        self.titleLabel.font = [UIFont systemFontOfSize:size > 0 ? MAX(8,MIN(32,size)) : 17];
+        self.titleLabel.font = [UIFont systemFontOfSize:size > 0 ? MAX(8,MIN(32,size)) : styled?MAX(9,MIN(14,self.bounds.size.height*.34)):17];
+        self.titleLabel.numberOfLines=styled?1:0;
+        self.titleLabel.lineBreakMode=styled?NSLineBreakByTruncatingTail:NSLineBreakByCharWrapping;
         [self setTitle:image ? nil : name forState:UIControlStateNormal];
         [self setImage:image forState:UIControlStateNormal];
         self.imageView.contentMode = UIViewContentModeScaleAspectFit;

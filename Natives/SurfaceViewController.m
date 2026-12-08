@@ -4,6 +4,7 @@
 
 #import "authenticator/BaseAuthenticator.h"
 #import "customcontrols/ControlButton.h"
+#import "customcontrols/DragonSmartHUD.h"
 #import "customcontrols/ControlDrawer.h"
 #import "customcontrols/ControlJoystick.h"
 #import "customcontrols/ControlSubButton.h"
@@ -713,6 +714,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
 - (void)updateControlHiddenState:(BOOL)hide {
     BOOL floating = [self dragonFloatingAvailable];
+    BOOL smart=DragonSmartEnabled(self.ctrlView.layoutDictionary);
     if (!floating || hide || self.ctrlView.hidden) [self dragonCancelFloatingMovement];
     for (UIView *view in self.ctrlView.subviews) {
         ControlButton *button = (ControlButton *)view;
@@ -721,6 +723,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
             (isGrabbing && [button.properties[@"displayInGame"] boolValue]) ||
             (!isGrabbing && [button.properties[@"displayInMenu"] boolValue]));
         if (floating && DragonIsSimpleMovementButton(button)) hidden = YES;
+        if (smart && isGrabbing && !DragonSmartPropertyVisible(button.properties,self.ctrlView.dragonSmartMode?:1)) hidden=YES;
         if (!hidden && ![button isKindOfClass:ControlSubButton.class]) {
             button.hidden = hidden;
             if ([button isKindOfClass:ControlDrawer.class]) {
@@ -728,6 +731,13 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
             }
         } else if (hidden) {
             button.hidden = hidden;
+        }
+    }
+    if (smart) {
+        for (ControlButton *button in self.ctrlView.subviews) if ([button isKindOfClass:ControlDrawer.class]) {
+            ControlDrawer *drawer=(ControlDrawer *)button;
+            if (hide || drawer.hidden) drawer.areButtonsVisible=NO;
+            [drawer restoreButtonVisibility];
         }
     }
 }
@@ -765,12 +775,40 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     });
 }
 
+- (void)dragonSmartModeMenu:(ControlButton *)button {
+    __weak SurfaceViewController *owner=self;
+    __weak ControlButton *selector=button;
+    NSMutableArray *actions=[NSMutableArray new];
+    for (NSNumber *value in @[@1,@2,@4]) {
+        unsigned mode=value.unsignedIntValue;
+        UIAction *a=[UIAction actionWithTitle:DragonSmartModeTitle(mode) image:[UIImage systemImageNamed:mode==1?@"bolt.shield":mode==2?@"location":@"bird"] identifier:nil handler:^(__kindof UIAction *action){
+            SurfaceViewController *host=owner;
+            if (!host || !selector || selector.superview!=host.ctrlView) return;
+            // Avoid changing visibility of a currently held or toggled command.
+            if (host.swipingButton) return;
+            for (ControlButton *c in host.ctrlView.subviews)
+                if (c!=selector && (c.isTracking || (c.isToggleOn&&!DragonSmartPropertyVisible(c.properties,mode)))) return;
+            host.ctrlView.dragonSmartMode=mode;
+            for (ControlButton *c in host.ctrlView.subviews) if ([c isKindOfClass:ControlDrawer.class]) {
+                ControlDrawer *d=(ControlDrawer *)c; d.areButtonsVisible=NO;
+            }
+            [host updateControlHiddenState:host.toggleHidden];
+            [host dragonSmartModeMenu:selector];
+        }];
+        a.state=(self.ctrlView.dragonSmartMode?:1)==mode?UIMenuElementStateOn:UIMenuElementStateOff;
+        [actions addObject:a];
+    }
+    button.menu=[UIMenu menuWithTitle:DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1) children:actions];
+    button.showsMenuAsPrimaryAction=YES;
+    button.accessibilityLabel=DragonSmartModeTitle(self.ctrlView.dragonSmartMode?:1);
+}
 - (void)loadCustomControls {
     [self dragonCancelFloatingMovement];
     self.edgeGesture.enabled = YES;
     [self.swipeableButtons removeAllObjects];
     NSString *controlFile = [PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];
     [self.ctrlView loadControlFile:controlFile];
+    self.ctrlView.dragonSmartMode=1;
 
     ControlButton *menuButton;
     for (ControlButton *button in self.ctrlView.subviews) {
@@ -786,6 +824,10 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
             }
         }
 
+        if (DragonSmartEnabled(self.ctrlView.layoutDictionary) && [button.properties[@"dragonModeSelector"] boolValue]) {
+            [self dragonSmartModeMenu:button];
+            continue;
+        }
         [button addTarget:self action:@selector(executebtn_down:) forControlEvents:UIControlEventTouchDown];
         [button addTarget:self action:@selector(executebtn_up_inside:) forControlEvents:UIControlEventTouchUpInside];
         [button addTarget:self action:@selector(executebtn_up_outside:) forControlEvents:UIControlEventTouchUpOutside];
@@ -1264,7 +1306,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     }
     CGPoint location = [sender locationInView:self.ctrlView];
     for (ControlButton *button in self.swipeableButtons) {
-        if (self.floatingStick && button.hidden) continue;
+        if ((self.floatingStick || DragonSmartEnabled(self.ctrlView.layoutDictionary)) && button.hidden) continue;
         if (CGRectContainsPoint(button.frame, location) && (ControlButton *)self.swipingButton != button) {
             [self executebtn_up:self.swipingButton isOutside:NO];
             self.swipingButton = (ControlButton *)button;
@@ -1304,6 +1346,14 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
 - (void)executebtn_up_inside:(ControlButton *)sender {
     [self executebtn_up:sender isOutside:NO];
+    if (!DragonSmartEnabled(self.ctrlView.layoutDictionary) ||
+        ![DragonSmartConfig(self.ctrlView.layoutDictionary)[@"autoClose"] boolValue] ||
+        ![sender isKindOfClass:ControlSubButton.class] || sender.isToggleOn ||
+        [sender.properties[@"isSwipeable"] boolValue] || self.swipingButton) return;
+    ControlDrawer *drawer=((ControlSubButton *)sender).parentDrawer;
+    for (ControlButton *child in drawer.buttons) if (child!=sender&&(child.isTracking||child.isToggleOn)) return;
+    drawer.areButtonsVisible=NO;
+    [drawer restoreButtonVisibility];
 }
 
 - (void)executebtn_up_outside:(ControlButton *)sender {

@@ -1,4 +1,7 @@
 #import "ControlDrawer.h"
+#import "ControlLayout.h"
+#import "DragonSmartHUD.h"
+#import "../ios_uikit_bridge.h"
 #import "CustomControlsUtils.h"
 #import "../LauncherPreferences.h"
 #import "../utils.h"
@@ -26,12 +29,30 @@
 }
 
 - (void)restoreButtonVisibility {
+    ControlLayout *layout=(ControlLayout *)self.superview;
+    BOOL smart=DragonSmartEnabled(layout.layoutDictionary);
     for (ControlButton *button in self.buttons) {
-        button.hidden = !self.areButtonsVisible;
+        if (!smart || isControlModifiable) { button.hidden=!self.areButtonsVisible; continue; }
+        BOOL visible=isGrabbing?[button.properties[@"displayInGame"] ?: self.properties[@"displayInGame"] boolValue]:
+            [button.properties[@"displayInMenu"] ?: self.properties[@"displayInMenu"] boolValue];
+        button.hidden=self.hidden || !self.areButtonsVisible || !visible ||
+            (isGrabbing&&!DragonSmartPropertyVisible(button.properties,layout.dragonSmartMode?:1));
     }
 }
 
 - (void)switchButtonVisibility {
+    ControlLayout *layout=(ControlLayout *)self.superview;
+    BOOL smart=DragonSmartEnabled(layout.layoutDictionary);
+    if (smart && !self.areButtonsVisible) {
+        // Smart drawers can reuse the same area, but never hide a held/toggled command.
+        for (ControlButton *other in layout.subviews) if ([other isKindOfClass:ControlDrawer.class] && other!=self) {
+            ControlDrawer *drawer=(ControlDrawer *)other;
+            for (ControlButton *child in drawer.buttons) if (child.isTracking||child.isToggleOn) return;
+        }
+        for (ControlButton *other in layout.subviews) if ([other isKindOfClass:ControlDrawer.class] && other!=self) {
+            ControlDrawer *drawer=(ControlDrawer *)other; drawer.areButtonsVisible=NO; [drawer restoreButtonVisibility];
+        }
+    }
     self.areButtonsVisible = !self.areButtonsVisible;
     [self restoreButtonVisibility];
 }

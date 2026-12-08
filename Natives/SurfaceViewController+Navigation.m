@@ -182,14 +182,10 @@
     };
     vc.modalPresentationStyle = UIModalPresentationOverFullScreen;
     vc.setDefaultCtrl = ^(NSString *name){
-        if (PLProfiles.current.selectedProfile[@"defaultTouchCtrl"]) {
-            // Save default to current profile
-            PLProfiles.current.selectedProfile[@"defaultTouchCtrl"] = name;
+        if (PLProfiles.current.selectedProfile) {
+            PLProfiles.current.selectedProfile[@"defaultTouchCtrl"]=name;
             [PLProfiles.current save];
-        } else {
-            // Save default to preferences
-            setPrefObject(@"control.default_ctrl", name);
-        }
+        } else setPrefObject(@"control.default_ctrl",name);
     };
     vc.getDefaultCtrl = ^{
         return [PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];
