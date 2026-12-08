@@ -716,6 +716,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     BOOL floating = [self dragonFloatingAvailable];
     BOOL smart=DragonSmartEnabled(self.ctrlView.layoutDictionary);
     if (!floating || hide || self.ctrlView.hidden) [self dragonCancelFloatingMovement];
+    unsigned context=isGrabbing?1:2;
+    unsigned activeMode=isGrabbing?(self.ctrlView.dragonSmartMode?:1):(self.ctrlView.dragonSmartMenuMode?:65536);
+    [self.ctrlView dragonApplyGeometryMode:smart?activeMode:0];
     for (UIView *view in self.ctrlView.dragonControlButtons) {
         ControlButton *button = (ControlButton *)view;
         if (!button.canBeHidden) continue;
@@ -723,7 +726,11 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
             (isGrabbing && [button.properties[@"displayInGame"] boolValue]) ||
             (!isGrabbing && [button.properties[@"displayInMenu"] boolValue]));
         if (floating && DragonIsSimpleMovementButton(button)) hidden = YES;
-        if (smart && isGrabbing && !DragonSmartPropertyVisible(button.properties,self.ctrlView.dragonSmartMode?:1)) hidden=YES;
+        if(smart){
+            NSDictionary *parent=[button isKindOfClass:ControlSubButton.class]?((ControlSubButton *)button).parentDrawer.properties:nil;
+            hidden=hide||!DragonSmartContextVisible(button.properties,parent,self.ctrlView.layoutDictionary,activeMode,context);
+            if(floating&&DragonIsSimpleMovementButton(button))hidden=YES;
+        }
         if (!hidden && ![button isKindOfClass:ControlSubButton.class]) {
             button.hidden = hidden;
             if ([button isKindOfClass:ControlDrawer.class]) {
@@ -792,13 +799,20 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
                 ControlButton *control=selector;
                 NSDictionary *layout=sourceLayout;
                 if(!host||!control||!layout||host.ctrlView.layoutDictionary!=layout||!DragonSmartEnabled(layout))return;
-                if((host.ctrlView.dragonSmartMode?:1)==mode)return;
-                if(host.swipingButton)return;
-                for(ControlButton *c in host.ctrlView.dragonControlButtons){
-                    if(c==control)continue;
-                    if(c.isTracking||(c.isToggleOn&&([c isKindOfClass:ControlSubButton.class]||!DragonSmartPropertyVisible(c.properties,mode))))return;
+                unsigned scope=DragonSmartModeScope(layout,mode);
+                unsigned oldGame=host.ctrlView.dragonSmartMode?:1,oldMenu=host.ctrlView.dragonSmartMenuMode?:65536;
+                unsigned newGame=(scope&1)?mode:oldGame,newMenu=(scope&2)?mode:oldMenu;
+                if(oldGame==newGame&&oldMenu==newMenu)return;
+                BOOL affectsCurrent=isGrabbing?oldGame!=newGame:oldMenu!=newMenu;
+                if(affectsCurrent){
+                    if(host.swipingButton)return;
+                    for(ControlButton *c in host.ctrlView.dragonControlButtons){
+                        if(c==control)continue;
+                        if(c.isTracking||c.isToggleOn)return;
+                    }
                 }
-                host.ctrlView.dragonSmartMode=mode;
+                host.ctrlView.dragonSmartMode=newGame;host.ctrlView.dragonSmartMenuMode=newMenu;
+                if(!affectsCurrent)return;
                 for(ControlButton *c in host.ctrlView.dragonControlButtons)if([c isKindOfClass:ControlDrawer.class]){
                     ((ControlDrawer *)c).areButtonsVisible=NO;
                 }
@@ -810,7 +824,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
                 }else if(control.superview==host.ctrlView)[host dragonSmartModeMenu:control];
             });
         }];
-        a.state=(self.ctrlView.dragonSmartMode?:1)==mode?UIMenuElementStateOn:UIMenuElementStateOff;
+        unsigned scope=DragonSmartModeScope(self.ctrlView.layoutDictionary,mode);
+        BOOL selected=((scope&1)&&(self.ctrlView.dragonSmartMode?:1)==mode)||((scope&2)&&(self.ctrlView.dragonSmartMenuMode?:65536)==mode);
+        a.state=selected?UIMenuElementStateOn:UIMenuElementStateOff;
         [actions addObject:a];
     }
     return actions.copy;
@@ -839,6 +855,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self.ctrlView loadControlFile:controlFile];
     self.ctrlView.frame=[self.ctrlView.layoutDictionary[@"dragonFullScreen"] boolValue]?self.view.bounds:getSafeArea(self.view.frame);
     self.ctrlView.dragonSmartMode=DragonSmartInitialMode(self.ctrlView.layoutDictionary);
+    self.ctrlView.dragonSmartMenuMode=65536;
     self.swipingButton=nil;
 
     ControlButton *menuButton;

@@ -598,3 +598,9 @@
 "dragon.smart.icon_9" = "Nature";
 "dragon.smart.icon_10" = "Star";
 "dragon.smart.icon_11" = "Book";
+
+"dragon.smart.both_contexts" = "Game and menu";
+"dragon.smart.control_context" = "In this profile";
+"dragon.smart.inherit_context" = "Profile default";
+"dragon.smart.reset_position" = "Restore base position";
+"dragon.smart.context_hidden" = "Hidden";

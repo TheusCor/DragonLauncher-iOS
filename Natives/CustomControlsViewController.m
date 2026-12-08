@@ -151,7 +151,9 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 @property(nonatomic,copy) NSString *modeName,*modeIcon;
 @property(nonatomic,strong) UITextField *modeNameField;
 @property(nonatomic,strong) UIButton *modeIconButton;
-@property(nonatomic,copy) BOOL (^onModeApply)(NSString *,NSString *,NSIndexSet *);
+@property(nonatomic) unsigned modeScope;
+@property(nonatomic,strong) UISegmentedControl *modeScopeControl;
+@property(nonatomic,copy) BOOL (^onModeApply)(NSString *,NSString *,NSIndexSet *,unsigned);
 @end
 @implementation DragonHUDModePicker
 - (void)viewDidLoad {
@@ -161,7 +163,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(apply)];
     if(self.onModeApply){
-        UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.view.bounds.size.width,92)];
+        UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.view.bounds.size.width,130)];
         self.modeNameField=[[UITextField alloc] initWithFrame:CGRectMake(16,8,MAX(100,header.bounds.size.width-88),40)];
         self.modeNameField.autoresizingMask=UIViewAutoresizingFlexibleWidth;
         self.modeNameField.borderStyle=UITextBorderStyleRoundedRect;
@@ -174,7 +176,12 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         self.modeIconButton.accessibilityLabel=localize(@"dragon.smart.mode_icon",nil);
         [self.modeIconButton addTarget:self action:@selector(pickModeIcon:) forControlEvents:UIControlEventTouchUpInside];
         [header addSubview:self.modeIconButton];
-        UILabel *hint=[[UILabel alloc] initWithFrame:CGRectMake(16,52,MAX(100,header.bounds.size.width-32),36)];
+        self.modeScopeControl=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.smart.in_game",nil),localize(@"dragon.smart.in_menu",nil),localize(@"dragon.smart.both_contexts",nil)]];
+        self.modeScopeControl.frame=CGRectMake(16,52,MAX(100,header.bounds.size.width-32),32);
+        self.modeScopeControl.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+        self.modeScopeControl.selectedSegmentIndex=DragonSmartScope(self.modeScope)-1;
+        [header addSubview:self.modeScopeControl];
+        UILabel *hint=[[UILabel alloc] initWithFrame:CGRectMake(16,89,MAX(100,header.bounds.size.width-32),36)];
         hint.autoresizingMask=UIViewAutoresizingFlexibleWidth;hint.font=[UIFont systemFontOfSize:12];hint.textColor=UIColor.secondaryLabelColor;hint.numberOfLines=2;
         hint.text=localize(@"dragon.smart.pick_controls_hint",nil);[header addSubview:hint];
         self.tableView.tableHeaderView=header;self.tableView.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
@@ -213,7 +220,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 }
 - (void)cancel {[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)apply {
-    if(self.onModeApply&&!self.onModeApply(self.modeNameField.text?:@"",self.modeIcon?:@"sparkles",self.picked.copy))return;
+    if(self.onModeApply&&!self.onModeApply(self.modeNameField.text?:@"",self.modeIcon?:@"sparkles",self.picked.copy,(unsigned)self.modeScopeControl.selectedSegmentIndex+1))return;
     if(self.onApply)self.onApply(self.picked.copy);
     [self dismissViewControllerAnimated:YES completion:nil];
 }
@@ -274,7 +281,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 @property(nonatomic) CGRect studioViewportFrame,studioMoveStart;
 @property(nonatomic) BOOL studioDragging;
 @property(nonatomic,weak) UIPanGestureRecognizer *studioDragGesture;
-@property(nonatomic,strong) UIButton *studioDrawerToggle,*studioModeEdit;
+@property(nonatomic,strong) UIButton *studioDrawerToggle,*studioModeEdit,*studioProfileContext,*studioProfileReset;
 @property(nonatomic,strong) UIStackView *studioUniversalPanel;
 @property(nonatomic,copy) NSString *studioUniversalSignature;
 @property(nonatomic) unsigned studioModePreview;
@@ -648,8 +655,11 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.studioDrawerToggle.hidden=YES;
     self.studioModeEdit=[self hudTool:@"dragon.smart.manage_modes" icon:@"square.stack" action:@selector(studioModeInspector:)];
     self.studioModeEdit.hidden=YES;
+    self.studioProfileContext=[self hudTool:@"dragon.smart.control_context" icon:@"eye" action:@selector(studioProfileContextActions:)];
+    self.studioProfileReset=[self hudTool:@"dragon.smart.reset_position" icon:@"arrow.uturn.backward" action:@selector(studioResetProfilePosition:)];
+    self.studioProfileContext.hidden=self.studioProfileReset.hidden=YES;
     self.studioUniversalPanel=[UIStackView new];self.studioUniversalPanel.axis=UILayoutConstraintAxisVertical;self.studioUniversalPanel.spacing=4;self.studioUniversalPanel.hidden=YES;
-    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[self.studioInspectorHeading,heading,self.studioUniversalPanel,self.studioModeEdit,self.studioDrawerOwner,self.studioDrawerToggle,self.hudSizeLabel,self.hudSizeSlider,self.hudOpacityLabel,self.hudOpacitySlider,bottom,propertiesActions]];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[self.studioInspectorHeading,heading,self.studioUniversalPanel,self.studioModeEdit,self.studioProfileContext,self.studioProfileReset,self.studioDrawerOwner,self.studioDrawerToggle,self.hudSizeLabel,self.hudSizeSlider,self.hudOpacityLabel,self.hudOpacitySlider,bottom,propertiesActions]];
     stack.axis=UILayoutConstraintAxisVertical;
     stack.spacing=3;
     stack.translatesAutoresizingMaskIntoConstraints=NO;
@@ -883,7 +893,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     [self studioRefreshViewportGeometry];
 }
 - (void)studioToggleScope {
-    if(self.previewMode||!self.navigationBar.hidden)return;
+    if(self.previewMode||self.studioModePreview||!self.navigationBar.hidden)return;
     BOOL full=[self.ctrlView.layoutDictionary[@"dragonFullScreen"] boolValue];
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:localize(full?@"dragon.refined.scope_safe":@"dragon.refined.scope_full",nil) message:localize(@"dragon.refined.scope_confirm",nil) preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
@@ -921,6 +931,15 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 }
 - (BOOL)studioContextVisible:(ControlButton *)button {
     NSInteger mode=self.previewMode ?: self.studioVisibility;
+    if(self.studioModePreview&&DragonSmartEnabled(self.ctrlView.layoutDictionary)){
+        unsigned bit=self.studioModePreview,scope=DragonSmartModeScope(self.ctrlView.layoutDictionary,bit);
+        unsigned context=mode?(unsigned)mode:scope;
+        NSDictionary *parent=[button isKindOfClass:ControlSubButton.class]?((ControlSubButton *)button).parentDrawer.properties:nil;
+        // Keep the quick selector reachable while editing, even if it is game-only.
+        if(!self.previewMode&&[button.properties[@"dragonModeSelector"] boolValue])return YES;
+        if(!(scope&context))return NO;
+        return DragonSmartContextVisible(button.properties,parent,self.ctrlView.layoutDictionary,bit,context);
+    }
     if(!mode)return YES;
     NSString *key=mode==1?@"displayInGame":@"displayInMenu";
     if([button isKindOfClass:ControlSubButton.class]){
@@ -930,7 +949,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     return [button.properties[key] boolValue];
 }
 - (BOOL)studioModePreviewAllows:(ControlButton *)button {
-    if(!self.studioModePreview||self.previewMode||self.studioVisibility==2||!DragonSmartEnabled(self.ctrlView.layoutDictionary))return YES;
+    if(!self.studioModePreview||!DragonSmartEnabled(self.ctrlView.layoutDictionary))return YES;
     return DragonSmartPropertyVisible(button.properties,self.studioModePreview);
 }
 - (BOOL)studioButtonVisible:(ControlButton *)button {
@@ -955,7 +974,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     [self refreshHUDToolbar];
 }
 - (void)studioFilterChanged:(UISegmentedControl *)sender {
-    self.studioVisibility=sender.selectedSegmentIndex;self.studioModePreview=0;
+    self.studioVisibility=sender.selectedSegmentIndex;
     [self clearHUDSelection];
 }
 - (void)studioGridAction { if (!self.previewMode) { self.studioGridVisible=!self.studioGridVisible; [self refreshHUDToolbar]; } }
@@ -1219,10 +1238,10 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     DragonHUDModePicker *picker=[[DragonHUDModePicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
     picker.title=localize(row?@"dragon.smart.edit_mode_controls":@"dragon.smart.new_mode",nil);
     picker.names=names;picker.picked=picked;picker.locked=locked;
-    picker.modeName=row[@"name"]?:@"";picker.modeIcon=row[@"icon"]?:@"sparkles";
+    picker.modeName=row[@"name"]?:@"";picker.modeIcon=row[@"icon"]?:@"sparkles";picker.modeScope=row?DragonSmartModeScope(self.ctrlView.layoutDictionary,bit):1;
     __weak typeof(self) weakSelf=self;
     __weak DragonHUDModePicker *weakPicker=picker;
-    picker.onModeApply=^BOOL(NSString *raw,NSString *icon,NSIndexSet *selection){
+    picker.onModeApply=^BOOL(NSString *raw,NSString *icon,NSIndexSet *selection,unsigned scope){
         CustomControlsViewController *owner=weakSelf;if(!owner)return NO;
         NSString *name=[raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         BOOL valid=name.length&&name.length<=40;
@@ -1233,7 +1252,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
             [weakPicker presentViewController:error animated:YES completion:nil];return NO;
         }
         NSMutableArray *updatedRows=[rows mutableCopy];
-        NSDictionary *newRow=@{@"id":@(bit),@"name":name,@"icon":icon,@"enabled":row[@"enabled"]?:@YES};
+        NSDictionary *newRow=@{@"id":@(bit),@"name":name,@"icon":icon,@"enabled":row[@"enabled"]?:@YES,@"scope":@(DragonSmartScope(scope))};
         NSUInteger index=row?[rows indexOfObject:row]:NSNotFound;
         if(index!=NSNotFound)updatedRows[index]=newRow;else [updatedRows addObject:newRow];
         [owner.undoManager beginUndoGrouping];[owner studioSetCustomModes:updatedRows];
@@ -1244,7 +1263,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
             if(updated!=mask)[owner studioChangeMembership:button mask:updated pinned:NO];
         }
         for(NSUInteger i=0;i<buttons.count;i++)if([selection containsIndex:i])[owner studioEnsureDrawerMembership:buttons[i] mask:bit];
-        [owner.undoManager endUndoGrouping];owner.studioModePreview=bit;[owner refreshHUDToolbar];return YES;
+        [owner.undoManager endUndoGrouping];[owner studioSelectProfilePreview:bit];return YES;
     };
     UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:picker];nav.modalPresentationStyle=UIModalPresentationFullScreen;
     [self presentViewController:nav animated:YES completion:nil];
@@ -1259,7 +1278,13 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         [self.undoManager beginUndoGrouping];
         for(ControlButton *button in self.ctrlView.dragonControlButtons){
             unsigned mask=DragonSmartMask(button.properties);
-            if(mask&bit)[self studioChangeMembership:button mask:mask&~bit pinned:DragonSmartPinned(button.properties)];
+            if([button.properties[@"dragonModeSelector"] boolValue])continue;
+            NSMutableDictionary *before=DragonHUDCopy(button.properties),*after=DragonHUDCopy(button.properties);
+            if(mask&bit)after[@"dragonModes"]=@(mask&~bit);
+            for(NSString *key in @[@"dragonModePositions",@"dragonModeContexts"]){
+                if([after[key] isKindOfClass:NSMutableDictionary.class])[after[key] removeObjectForKey:DragonSmartModeKey(bit)];
+            }
+            if(![before isEqual:after])[self doUpdateButton:button from:before to:after];
         }
         [self studioSetCustomModes:rows];
         [self.undoManager endUndoGrouping];self.studioModePreview=0;[self refreshHUDToolbar];
@@ -1273,9 +1298,51 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     rows[[rows indexOfObject:row]]=changed;
     [self studioSetCustomModes:rows];[self refreshHUDToolbar];
 }
-- (void)studioPreviewModeButton:(UIButton *)sender {
-    unsigned bit=(unsigned)sender.tag;self.studioModePreview=self.studioModePreview==bit?0:bit;
+- (void)studioSelectProfilePreview:(unsigned)bit {
+    self.studioModePreview=bit;
+    unsigned scope=DragonSmartModeScope(self.ctrlView.layoutDictionary,bit);
+    self.studioVisibility=bit?(scope==2?2:scope==1?1:0):0;
+    self.studioFilter.selectedSegmentIndex=self.studioVisibility;
     [self refreshHUDToolbar];
+}
+- (void)studioPreviewModeButton:(UIButton *)sender {
+    unsigned bit=(unsigned)sender.tag;[self studioSelectProfilePreview:self.studioModePreview==bit?0:bit];
+}
+- (void)studioProfileContextActions:(UIButton *)source {
+    ControlButton *button=[self hudSelectedButton];unsigned bit=self.studioModePreview;
+    if(!button||!bit||[button.properties[@"dragonModeSelector"] boolValue])return;
+    unsigned scope=DragonSmartModeScope(self.ctrlView.layoutDictionary,bit);
+    UIAlertController *sheet=[self hudSheet:@"dragon.smart.control_context" source:source];
+    NSArray *labels=@[@"dragon.smart.inherit_context",@"dragon.smart.in_game",@"dragon.smart.in_menu",@"dragon.smart.both_contexts"];
+    for(unsigned i=0;i<=3;i++){
+        if(i&&((i&scope)!=i))continue;
+        [sheet addAction:[UIAlertAction actionWithTitle:localize(labels[i],nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+            NSMutableDictionary *before=DragonHUDCopy(button.properties),*after=DragonHUDCopy(button.properties);
+            NSMutableDictionary *flags=[after[@"dragonModeContexts"] isKindOfClass:NSDictionary.class]?[after[@"dragonModeContexts"] mutableCopy]:[NSMutableDictionary new];
+            if(i)flags[DragonSmartModeKey(bit)]=@(i);else [flags removeObjectForKey:DragonSmartModeKey(bit)];
+            after[@"dragonModeContexts"]=flags;[self doUpdateButton:button from:before to:after];[self refreshHUDToolbar];
+        }]];
+    }
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)studioResetProfilePosition:(UIButton *)source {
+    ControlButton *button=[self hudSelectedButton];unsigned bit=self.studioModePreview;
+    if(!button||!bit)return;
+    NSMutableDictionary *before=DragonHUDCopy(button.properties),*after=DragonHUDCopy(button.properties);
+    if(![after[@"dragonModePositions"] isKindOfClass:NSMutableDictionary.class])return;
+    [after[@"dragonModePositions"] removeObjectForKey:DragonSmartModeKey(bit)];
+    if(![before isEqual:after])[self doUpdateButton:button from:before to:after];
+    [self refreshHUDToolbar];
+}
+- (void)studioSaveProfilePosition:(ControlButton *)button {
+    unsigned bit=self.studioModePreview;
+    if(!bit||![button dragonCanUseModePosition])return;
+    NSMutableDictionary *before=DragonHUDCopy(button.properties),*after=DragonHUDCopy(button.properties);
+    NSMutableDictionary *positions=[after[@"dragonModePositions"] isKindOfClass:NSDictionary.class]?[after[@"dragonModePositions"] mutableCopy]:[NSMutableDictionary new];
+    CGRect frame=button.frame;CGSize bounds=self.ctrlView.bounds.size;
+    positions[DragonSmartModeKey(bit)]=@{@"x":@(MAX(0,MIN(1,frame.origin.x/MAX(1,bounds.width-frame.size.width)))),@"y":@(MAX(0,MIN(1,frame.origin.y/MAX(1,bounds.height-frame.size.height))))};
+    after[@"dragonModePositions"]=positions;
+    if(![before isEqual:after])[self doUpdateButton:button from:before to:after];
 }
 - (void)studioEditModeButton:(UIButton *)sender {
     NSDictionary *row=[self studioModeRow:(unsigned)sender.tag];if(row)[self studioEditModeControls:row];
@@ -1375,6 +1442,10 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         [self studioSetToggle:name active:self.studioModePreview==bit];
         UIStackView *line=[[UIStackView alloc] initWithArrangedSubviews:@[toggle,name,edit,more]];line.axis=UILayoutConstraintAxisHorizontal;line.spacing=2;line.distribution=UIStackViewDistributionFill;
         [name setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+        unsigned scope=DragonSmartModeScope(self.ctrlView.layoutDictionary,bit);
+        name.accessibilityHint=localize(scope==2?@"dragon.smart.in_menu":scope==3?@"dragon.smart.both_contexts":@"dragon.smart.in_game",nil);
+        if(scope==2)[self hudSetTitle:[row[@"name"] stringByAppendingString:@" · M"] forButton:name];
+        else if(scope==3)[self hudSetTitle:[row[@"name"] stringByAppendingString:@" · J/M"] forButton:name];
         [self.studioUniversalPanel addArrangedSubview:line];
     }
     [self.studioUniversalPanel addArrangedSubview:[self hudTool:@"dragon.smart.new_mode" icon:@"plus" action:@selector(studioNewModeButton:)]];
@@ -1730,6 +1801,15 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     [self studioRefreshUniversalPanel:button];
     self.studioModeEdit.hidden=!DragonSmartEnabled(self.ctrlView.layoutDictionary)||[button isKindOfClass:ControlJoystick.class]||[button.properties[@"dragonModeSelector"] boolValue];
     if(!self.studioModeEdit.hidden)[self hudSetTitle:localize(@"dragon.smart.edit_membership",nil) forButton:self.studioModeEdit];
+    BOOL profile=self.studioModePreview&&DragonSmartEnabled(self.ctrlView.layoutDictionary)&&![button.properties[@"dragonModeSelector"] boolValue];
+    self.studioProfileContext.hidden=!profile;
+    self.studioProfileReset.hidden=!profile||![button dragonCanUseModePosition];
+    if(profile){
+        NSDictionary *parent=child?((ControlSubButton *)button).parentDrawer.properties:nil;
+        unsigned context=DragonSmartControlContext(button.properties,parent,self.ctrlView.layoutDictionary,self.studioModePreview);
+        NSString *label=context==1?@"dragon.smart.in_game":context==2?@"dragon.smart.in_menu":context==3?@"dragon.smart.both_contexts":@"dragon.smart.context_hidden";
+        [self hudSetTitle:[NSString stringWithFormat:@"%@ · %@",localize(@"dragon.smart.control_context",nil),localize(label,nil)] forButton:self.studioProfileContext];
+    }
     if(drawer)[self hudSetTitle:localize(self.studioActiveDrawer==button?@"dragon.studio.drawer_close":@"dragon.studio.drawer_open",nil) forButton:self.studioDrawerToggle];
     CGFloat w=[button.properties[@"width"] floatValue],h=[button.properties[@"height"] floatValue];
     BOOL sizeEditable=![button isKindOfClass:ControlDrawer.class] && ![button isKindOfClass:ControlSubButton.class];
@@ -1797,6 +1877,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 }
 - (void)refreshHUDToolbar {
     if(self.studioModePreview&&![self studioModeRow:self.studioModePreview])self.studioModePreview=0;
+    [self.ctrlView dragonApplyGeometryMode:self.studioModePreview];
     ControlButton *button = [self hudSelectedButton];
     BOOL editing = self.previewMode == 0 && self.navigationBar.hidden;
     for (ControlButton *candidate in self.ctrlView.dragonControlButtons) {
@@ -1813,7 +1894,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.studioLayoutName.text=self.currentFileName ?: @"Dragon HUD";
     self.studioEdit.enabled=self.studioDuplicate.enabled=self.studioRemove.enabled=self.studioAppearance.enabled=editing && button!=nil;
     self.studioFilter.enabled=editing;
-    self.studioScopeButton.enabled=editing;self.studioSnapButton.enabled=editing;
+    self.studioScopeButton.enabled=editing&&!self.studioModePreview;self.studioSnapButton.enabled=editing;
     self.studioGridButton.enabled=editing;
     self.hudUndo.enabled = editing && self.undoManager.canUndo;
     self.hudUndo.hidden=!editing;
@@ -1822,7 +1903,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.hudSelection.hidden=!editing || !button;
     self.hudSelection.enabled=editing && button!=nil;
     // Icon-only toolbar; keep the localized accessibility label.
-    self.hudTitle.text=self.previewMode?localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil):@"Dragon HUD Studio";
+    self.hudTitle.text=self.previewMode?localize(@[@"dragon.hud.preview_edit",@"dragon.hud.preview_game",@"dragon.hud.preview_menu"][self.previewMode],nil):(self.studioModePreview?[NSString stringWithFormat:@"HUD · %@",DragonSmartLayoutModeTitle(self.ctrlView.layoutDictionary,self.studioModePreview)]:@"Dragon HUD Studio");
     [self hudUpdateSelectionGeometry:button editing:editing];
     self.hudGrid.hidden = !editing || !self.studioGridVisible;
     self.studioScreenOutline.hidden=!editing;
@@ -1847,7 +1928,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         self.resizeView.layer.cornerRadius=handleSize/2;
         BOOL visible=CGRectIntersectsRect(frame,self.studioViewportFrame);
         self.hudOutline.hidden=!visible;
-        self.resizeView.hidden=!visible||!CGRectContainsPoint(self.studioViewportFrame,self.resizeView.center);
+        self.resizeView.hidden=self.studioModePreview||!visible||!CGRectContainsPoint(self.studioViewportFrame,self.resizeView.center);
     }
 }
 - (void)studioSetToggle:(UIButton *)button active:(BOOL)active {
@@ -2338,6 +2419,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     dict[@"opacity"] = @(1);
     dict[@"cornerRadius"] = @(0);
     dict[@"bgColor"] = @(0x4d000000);
+    if(self.studioModePreview)dict[@"dragonModes"]=@(self.studioModePreview);
     ControlButton *button;
     if (drawer == nil) {
         dict[@"displayInGame"] = dict[@"displayInMenu"] = @YES;
@@ -2375,6 +2457,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     properties[@"cornerRadius"] = @(0);
     properties[@"bgColor"] = @(0x4d000000);
     properties[@"displayInGame"] = properties[@"displayInMenu"] = @YES;
+    if(self.studioModePreview)properties[@"dragonModes"]=@(self.studioModePreview);
     NSMutableDictionary *data = [[NSMutableDictionary alloc] init];
     data[@"orientation"] = @"FREE";
     data[@"properties"] = properties;
@@ -2410,6 +2493,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     dict[@"strokeColor"] = @(0xffffffff);
     dict[@"displayInGame"] = dict[@"displayInMenu"] = @YES;
     dict[@"forwardLock"] = @NO;
+    if(self.studioModePreview)dict[@"dragonModes"]=@(self.studioModePreview);
     ControlJoystick *button = [ControlJoystick buttonWithProperties:dict];
     [self doAddButton:button atIndex:@([self.ctrlView.layoutDictionary[@"mJoystickDataList"] count])];
     [button snapAndAlignX:self.selectedPoint.origin.x-25.0 Y:self.selectedPoint.origin.y-25.0];
@@ -2574,6 +2658,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     CGPoint translation = [sender translationInView:self.ctrlView];
 
     ControlButton *button = (ControlButton *)sender.view;
+    if(self.studioModePreview&&![button dragonCanUseModePosition])return;
     if ([button isKindOfClass:ControlSubButton.class] &&
         ![((ControlSubButton *)button).parentDrawer.drawerData[@"orientation"] isEqualToString:@"FREE"]) return;
 
@@ -2591,12 +2676,18 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         case UIGestureRecognizerStateChanged: {
             //button.center = CGPointMake(button.center.x + translation.x, button.center.y + translation.y);
             if(!self.studioDragging||self.studioDragGesture!=sender)return;
-            [button snapAndAlignX:clamp(self.studioMoveStart.origin.x+translation.x, 0, MAX(0,self.ctrlView.bounds.size.width-button.frame.size.width)) Y:clamp(self.studioMoveStart.origin.y+translation.y, 0, MAX(0,self.ctrlView.bounds.size.height-button.frame.size.height))];
+            if(self.studioModePreview){
+                CGRect frame=button.frame;BOOL snap=self.ctrlView.dragonSnapMode==1;
+                frame.origin=CGPointMake(DragonStudioDragAxis(self.studioMoveStart.origin.x+translation.x,self.ctrlView.bounds.size.width,frame.size.width,snap),DragonStudioDragAxis(self.studioMoveStart.origin.y+translation.y,self.ctrlView.bounds.size.height,frame.size.height,snap));button.frame=frame;
+            }else [button snapAndAlignX:clamp(self.studioMoveStart.origin.x+translation.x, 0, MAX(0,self.ctrlView.bounds.size.width-button.frame.size.width)) Y:clamp(self.studioMoveStart.origin.y+translation.y, 0, MAX(0,self.ctrlView.bounds.size.height-button.frame.size.height))];
         } break;
         case UIGestureRecognizerStateCancelled:
         case UIGestureRecognizerStateEnded: {
             if(self.studioDragGesture!=sender)return;
-            if (self.studioDragging&&!CGRectEqualToRect(origButtonRect,button.frame)) [self doMoveOrResizeButton:button from:origButtonRect to:button.frame];
+            if(self.studioDragging&&!CGRectEqualToRect(origButtonRect,button.frame)){
+                if(self.studioModePreview)[self studioSaveProfilePosition:button];
+                else [self doMoveOrResizeButton:button from:origButtonRect to:button.frame];
+            }
             self.studioDragging=NO;
             self.studioDragGesture=nil;
         } break;

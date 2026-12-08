@@ -488,3 +488,9 @@
 "dragon.smart.icon_9" = "Natureza";
 "dragon.smart.icon_10" = "Estrela";
 "dragon.smart.icon_11" = "Livro";
+
+"dragon.smart.both_contexts" = "Jogo e menu";
+"dragon.smart.control_context" = "Neste perfil";
+"dragon.smart.inherit_context" = "Padrão do perfil";
+"dragon.smart.reset_position" = "Restaurar posição base";
+"dragon.smart.context_hidden" = "Oculto";

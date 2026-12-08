@@ -2,6 +2,8 @@
 #import "DragonSmartHUD.h"
 #import "DragonStudioGeometry.h"
 #import "ControlJoystick.h"
+#import "ControlDrawer.h"
+#import "ControlSubButton.h"
 #import "ControlLayout.h"
 #import "CustomControlsUtils.h"
 #import "NSPredicateUtilitiesExternal.h"
@@ -172,6 +174,12 @@
     }
 }
 
+- (BOOL)dragonCanUseModePosition {
+    if([self.properties[@"dragonModeSelector"] boolValue]||[self isKindOfClass:ControlJoystick.class])return NO;
+    if([self isKindOfClass:ControlDrawer.class])return [((ControlDrawer *)self).drawerData[@"orientation"] isEqual:@"FREE"];
+    if([self isKindOfClass:ControlSubButton.class])return [((ControlSubButton *)self).parentDrawer.drawerData[@"orientation"] isEqual:@"FREE"];
+    return YES;
+}
 - (void)update {
     NSAssert(self.superview != nil, @"should not be nil");
 
@@ -196,7 +204,9 @@
     CGFloat propY = [self calculateDynamicPos:propDynamicY];
 
     // Update other properties
-    self.frame = CGRectMake(propX, propY, propW, propH);
+    CGRect baseFrame=CGRectMake(propX,propY,propW,propH);
+    unsigned mode=[self.superview isKindOfClass:ControlLayout.class]?[(ControlLayout *)self.superview dragonSmartGeometryMode]:0;
+    self.frame=[self dragonCanUseModePosition]?DragonSmartProfileFrame(self.properties,mode,baseFrame,self.superview.bounds.size):baseFrame;
     self.alpha = [self.properties[@"opacity"] floatValue];
     self.alpha = MAX(self.alpha, isControlModifiable ? 0.1 : 0.01);
     self.backgroundColor = convertARGB2UIColor(propBackgroundColor);

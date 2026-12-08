@@ -42,3 +42,14 @@ static inline unsigned DragonSmartNextMode(unsigned used){for(unsigned bit=8;bit
 
 static inline int DragonSmartModeIDValid(unsigned mode){return mode && mode<=32768u && !(mode&(mode-1u));}
 static inline unsigned DragonSmartNextUniversalMode(unsigned used){for(unsigned bit=1;bit<=32768u;bit<<=1)if(!(used&bit))return bit;return 0;}
+
+static inline unsigned DragonSmartScope(unsigned flags){return flags>=1&&flags<=3?flags:1;}
+static inline unsigned DragonSmartContext(unsigned base,unsigned scope,unsigned explicitFlags,int pinned){
+    if(explicitFlags>=1&&explicitFlags<=3)return explicitFlags&scope;
+    if(!pinned&&scope==2)return 2;
+    return base&scope;
+}
+static inline double DragonSmartPosition(double fraction,double available){
+    if(!isfinite(fraction)||!isfinite(available))return 0;
+    return fmax(0,fmin(1,fraction))*fmax(0,available);
+}

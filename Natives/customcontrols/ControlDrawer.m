@@ -33,10 +33,10 @@
     BOOL smart=DragonSmartEnabled(layout.layoutDictionary);
     for (ControlButton *button in self.buttons) {
         if (!smart || isControlModifiable) { button.hidden=!self.areButtonsVisible; continue; }
-        BOOL visible=isGrabbing?[button.properties[@"displayInGame"] ?: self.properties[@"displayInGame"] boolValue]:
-            [button.properties[@"displayInMenu"] ?: self.properties[@"displayInMenu"] boolValue];
-        button.hidden=self.hidden || !self.areButtonsVisible || !visible ||
-            (isGrabbing&&!DragonSmartPropertyVisible(button.properties,layout.dragonSmartMode?:1));
+        unsigned context=isGrabbing?1:2;
+        unsigned mode=isGrabbing?(layout.dragonSmartMode?:1):(layout.dragonSmartMenuMode?:65536);
+        BOOL visible=DragonSmartContextVisible(button.properties,self.properties,layout.layoutDictionary,mode,context);
+        button.hidden=self.hidden || !self.areButtonsVisible || !visible;
     }
 }
 

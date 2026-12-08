@@ -22,5 +22,9 @@ int main(void){
     assert(DragonSmartModeVisible(0,0,65536)&&DragonSmartModeVisible(7,0,65536));
     assert(DragonSmartModeIDValid(1)&&DragonSmartModeIDValid(32768)&&!DragonSmartModeIDValid(0)&&!DragonSmartModeIDValid(3)&&!DragonSmartModeIDValid(65536));
     assert(DragonSmartNextUniversalMode(0)==1&&DragonSmartNextUniversalMode(1)==2&&DragonSmartNextUniversalMode(65535)==0);
-    puts("Smart HUD geometry, legacy/custom mode masks and universal fallback passed");
+    assert(DragonSmartScope(0)==1&&DragonSmartScope(2)==2&&DragonSmartScope(3)==3);
+    assert(DragonSmartContext(1,2,0,0)==2&&DragonSmartContext(1,2,0,1)==0);
+    assert(DragonSmartContext(3,3,1,0)==1&&DragonSmartContext(3,3,2,0)==2);
+    assert(DragonSmartPosition(.5,100)==50&&DragonSmartPosition(2,100)==100&&DragonSmartPosition(.5,-10)==0);
+    puts("Smart HUD geometry, masks, context and profile positions passed");
 }

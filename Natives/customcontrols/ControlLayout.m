@@ -40,7 +40,14 @@
     return buttons.copy;
 }
 
+- (void)dragonApplyGeometryMode:(unsigned)mode {
+    if(_dragonSmartGeometryMode==mode)return;
+    _dragonSmartGeometryMode=mode;
+    for(ControlButton *button in self.dragonControlButtons)
+        if([button dragonCanUseModePosition]&&[button.properties[@"dragonModePositions"] isKindOfClass:NSDictionary.class]&&[button.properties[@"dragonModePositions"] count])[button update];
+}
 - (void)removeAllButtons {
+    _dragonSmartGeometryMode=0;
     [self.dragonControlButtons makeObjectsPerformSelector:@selector(removeFromSuperview)];
     [self.layoutDictionary removeAllObjects];
 }

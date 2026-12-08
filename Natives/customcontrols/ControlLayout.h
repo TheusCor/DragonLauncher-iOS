@@ -8,7 +8,8 @@
 
 @property(nonatomic) NSMutableDictionary *layoutDictionary;
 @property(nonatomic) NSInteger dragonSnapMode;
-@property(nonatomic) unsigned dragonSmartMode;
+@property(nonatomic) unsigned dragonSmartMode,dragonSmartMenuMode,dragonSmartGeometryMode;
+- (void)dragonApplyGeometryMode:(unsigned)mode;
 
 - (void)loadControlLayout:(NSMutableDictionary *)layoutDictionary;
 - (void)loadControlFile:(NSString *)path;

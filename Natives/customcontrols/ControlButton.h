@@ -24,5 +24,6 @@
 - (void)snapAndAlignX:(CGFloat)x Y:(CGFloat)y;
 - (void)preProcessProperties;
 - (void)update;
+- (BOOL)dragonCanUseModePosition;
 
 @end
