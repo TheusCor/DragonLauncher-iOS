@@ -1,0 +1,27 @@
+# Dragon Launcher iOS — contexto permanente
+Atualizado: 08/12/2026. Idioma de trabalho: português brasileiro.
+
+## Identidade e arquitetura
+- Repositório: https://github.com/TheusCor/DragonLauncher-iOS
+- Base: Amethyst-iOS. Preservar LICENSE e atribuição upstream.
+- Bundle ID independente: org.theuscor.dragonlauncher. Preservar assinatura, caminhos de armazenamento, mundos, perfis, contas e controles.
+- Dispositivo de referência: iPhone 15, iOS 27.2. Objetivo de 60 FPS estáveis, sem sacrificar temperatura, bateria e estabilidade. Não é uma medição comprovada.
+- Branches: main (base Alpha inicial e46c14d); alpha-v0.2-ui (baseline visual aprovado f8e0278); alpha-v0.3-controls (desenvolvimento ativo).
+- Natives/ e Amethyst.xcodeproj: interface UIKit, integração nativa e controles. JavaApp/: componente Java. tests/: testes C. branding/: recursos de identidade. scripts/ e .github/workflows/: compilação e verificação.
+- Natives/CustomControlsViewController.m: editor HUD Studio, seleção, inspetor, gavetas, filtros e ferramentas. SurfaceViewController.m: contexto de jogo e entrada; conferir fonte antes de mudanças. Não inferir APIs nem caminhos não verificados.
+- Workflow Dragon Launcher - v0.3.0 Alpha em .github/workflows/dragon-identity.yml; Xcode 26.3, Java 8, artefatos Full e Slim. Usar workflow independente, não confundir com Development build upstream.
+
+## Compatibilidade
+Teste registrado em 07/12: Java 8u472, Forge 1.7.10-10.13.4.1614, DBC 1.4.85, JRMCore 1.3.51, JBRA 1.6.52, 19 entradas Forge, dois mundos locais. Multiplayer testado na Build 22. Meta também Minecraft 1.20.1, Forge/Fabric, Java 17/21, mods de desempenho; não presumir suporte testado. Não alterar JVM, ABI, renderer, JIT, assinatura ou RAM em tarefas visuais.
+GetMoreRam entitlement YES, heap 2692 MB e JIT mapping 128 MB foram observações de teste, não defaults recomendados. CodeCache, GL 1280 e aviso de layout antigo são problemas históricos, não assumir resolvidos.
+
+## Design aprovado
+Paleta #141414, #222222, #D91620, #E4C29F, #F5F5F5. Ícone original vermelho/dourado aprovado: reutilizar recurso original, nunca substituir silenciosamente. Liquid Glass inspirado no Apple Games, seleção elástica com Reduce Motion, paisagens voxel originais, carrossel e perfil expansível. UIKit primeiro; evitar efeitos pesados em gameplay.
+HUD Studio atual: referência Build 25, duas colunas sem sidebar esquerda permanente, prévia grande, propriedades à direita/recolhíveis, barra compacta e rodapé com grade, snap, limites, zoom e área segura/tela total; dentro do jogo preservar mundo real e escala. Build 26 acrescenta glass estático reflexivo, seleção vermelha e gavetas exclusivas no editor. Não retornar ao conceito de três colunas da Build 23 sem autorização.
+Analógico aprovado Build 19: flutuante minimalista, rastro de seis pontos, WASD digital, corrida por dois toques ou dois arrastes. Toque único sem movimento perceptível foi aceito. Preservar.
+Menu lateral: gesto de borda direita, indicador oculto até gesto, acesso Runtime preservado, sem redimensionar ou pausar automaticamente o jogo.
+Smart HUD: referência DBC1.json, perfis Voo/Exploração/Combate, atalhos vanilla fixados, comandos existentes preservados, metadados v8, zonas percentuais, agrupamento e exclusividade opcional; não sobrescrever original na primeira cópia.
+
+## Referências de protótipos e vídeos
+Representações interativas devem preceder mudanças visuais grandes, quando solicitadas ou necessárias. Registrar conceito, build/commit, comportamento demonstrado, aprovação e link/caminho disponível. Não confundir mockup com UI nativa nem substituir layout aprovado por cenário genérico. Referência de vídeo: ScreenRecording_12-08-2026 03-10-27_1(1).mp4 (~181 s), Build 25, commit f69cf81, fornecido pelo proprietário no chat. O vídeo e o código das demos antigas não foram importados para o GitHub; não alegar acesso integral. Se necessário, pedir somente a referência específica que faltar, após buscar histórico e arquivos.
+Registro visual e feedback detalhados: AGENTS.md (histórico original preservado). Próximo protótipo deve seguir Build 25/26, não reconstruir do zero.

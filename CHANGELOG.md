@@ -1,0 +1,32 @@
+# Histórico de desenvolvimento
+Registro consolidado em 08/12/2026 a partir de AGENTS.md. Para detalhes completos e correções intermediárias, consultar o histórico original em AGENTS.md e commits. Não inventar lacunas nas builds iniciais.
+
+| Build | Alterações / decisões | Evidência |
+|---|---|---|
+| v0.1 Alpha | Identidade independente, instalação e execução DBC Java 8/Forge | e46c14d; dois mundos locais |
+| 5 | Dashboard, perfil e navegação | CI e capturas iPhone |
+| 6 | Corrige aba Settings, item duplicado, seleção e cards; central de controles | capturas; seletor de controles colapsado |
+| 7 | Seletor touch/gamepad 44pt, títulos compactos | capturas confirmam abas |
+| 8 | Traduções, linhas de valores, editores JVM/ambiente | capturas aprovadas; círculo JIT vazio |
+| 9 | Remove spinner JIT inativo | 779b8a7, rollback |
+| 10 | Liquid Glass, artwork voxel, gradiente vinho, fallback iOS antigo | implementação registrada |
+| 11 | Seleção fluida/elástica das abas, Reduce Motion, atalhos glass | conceito Apple Games |
+| 12 | Remove atalhos duplicados, carrossel maior, Modpacks no perfil, notícias | conceito aprovado |
+| 13 | Três paisagens voxel 1000x540; carrossel 164pt | somente paisagens |
+| 14 | Chevron expande Modpacks e configuração, recolhido por padrão | aprovado no iPhone; f8e0278 |
+| 15 | Analógico flutuante opcional, oito direções, ajustes e cancelamentos | CI 47860315746 falhou CGPoint; corrigido CI 47862049325 |
+| 16 | Editor HUD em lote: CRUD, undo/redo, snap, previews, exportação JSON, save atômico, override por perfil, chaves legadas | CI 47866864579; DBC/analógico funcionam, sprint falha |
+| 17 | Thumb minimalista, rastro seis pontos, sprint por arrastes, janela 320ms | CI 47885771936; arrastes OK, toques ainda não |
+| 18 | Segundo toque estacionário próximo, direção W virtual | CI 47892159938; dois toques andam sem sprint |
+| 19 | Pulso W 90ms, intervalo neutro 90ms, W+Ctrl, cancelamentos | CI 47927961420; dois toques e dois arrastes correm, aprovado |
+| 20 | HUD Studio minimalista e menu por borda, Runtime preservado | rejeição do conceito poluído incorporada |
+| 21 | Canvas lógico, inspetor rápido, presets vanilla, DBC sem teclas inventadas | CI 47934587280 |
+| 22 | Indicador oculto até gesto; editor sobre gameplay real | CI 47940240636; multiplayer testado; 38d1ac1 |
+| 23 | Editor landscape 3 colunas, filtros editáveis, 4 slots de teclas | CI 47971952737; conceito aprovado com pedidos de refinamento |
+| 24 | Smart HUD, modos rápidos, pin, zonas, agrupamento, glass estático | 08d5533; CI 47985308552; crash UIKit e arraste relatados |
+| 25 | Duas colunas, prévia ampliada, zoom/pan, snap independente, fix crash _UIReparentingView isTracking | f69cf81; CI 47995026669; proprietário aprovou em vídeo |
+| 26 | Gavetas fechadas inicialmente, uma aberta, seleção de filho abre pai, sliders ao vivo, glass estático e redução de atualizações de layout; revisão undo/redo, ações e destaque vermelho | 782b4b6; CI Alpha 48002038153 sucesso; dispositivo pendente |
+
+## Atualizações documentais
+Sistema de continuidade: cinco arquivos Markdown e instrução de retomada em AGENTS.md. Não corresponde a Build 27 nem altera binário.
+Para cada mudança futura acrescentar data, build, SHA, arquivos, motivo, CI/artefatos, teste real, falhas, decisão do proprietário e rollback. Não reescrever histórico; corrigir por entrada adicional.
