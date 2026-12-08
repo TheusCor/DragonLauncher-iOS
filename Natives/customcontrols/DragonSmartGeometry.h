@@ -53,3 +53,7 @@ static inline double DragonSmartPosition(double fraction,double available){
     if(!isfinite(fraction)||!isfinite(available))return 0;
     return fmax(0,fmin(1,fraction))*fmax(0,available);
 }
+
+// Category IDs also match the picker filter; classification has no effect on gameplay.
+static inline unsigned DragonSmartPickerCategory(int pinned,int essential){return pinned?3u:essential?1u:2u;}
+static inline int DragonSmartBulkSelected(int selectAll,int locked,int selected){return locked?!!selected:!!selectAll;}

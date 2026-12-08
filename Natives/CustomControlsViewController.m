@@ -147,6 +147,9 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 @property(nonatomic,strong) NSArray<NSString *> *names;
 @property(nonatomic,strong) NSMutableIndexSet *picked;
 @property(nonatomic,strong) NSIndexSet *locked;
+@property(nonatomic,copy) NSArray<NSNumber *> *controlCategories;
+@property(nonatomic,strong) UISegmentedControl *controlFilter;
+@property(nonatomic,strong) UILabel *selectionCount;
 @property(nonatomic,copy) void (^onApply)(NSIndexSet *);
 @property(nonatomic,copy) NSString *modeName,*modeIcon;
 @property(nonatomic,strong) UITextField *modeNameField;
@@ -163,7 +166,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(apply)];
     if(self.onModeApply){
-        UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.view.bounds.size.width,130)];
+        UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.view.bounds.size.width,self.controlCategories?208:130)];
         self.modeNameField=[[UITextField alloc] initWithFrame:CGRectMake(16,8,MAX(100,header.bounds.size.width-88),40)];
         self.modeNameField.autoresizingMask=UIViewAutoresizingFlexibleWidth;
         self.modeNameField.borderStyle=UITextBorderStyleRoundedRect;
@@ -184,6 +187,28 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         UILabel *hint=[[UILabel alloc] initWithFrame:CGRectMake(16,89,MAX(100,header.bounds.size.width-32),36)];
         hint.autoresizingMask=UIViewAutoresizingFlexibleWidth;hint.font=[UIFont systemFontOfSize:12];hint.textColor=UIColor.secondaryLabelColor;hint.numberOfLines=2;
         hint.text=localize(@"dragon.smart.pick_controls_hint",nil);[header addSubview:hint];
+        if(self.controlCategories){
+            self.controlFilter=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.smart.filter_all",nil),localize(@"dragon.smart.filter_essential",nil),localize(@"dragon.smart.filter_extra",nil),localize(@"dragon.smart.filter_pinned",nil)]];
+            self.controlFilter.frame=CGRectMake(16,127,MAX(100,header.bounds.size.width-32),32);
+            self.controlFilter.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+            self.controlFilter.selectedSegmentIndex=0;
+            [self.controlFilter addTarget:self action:@selector(changeControlFilter:) forControlEvents:UIControlEventValueChanged];
+            [header addSubview:self.controlFilter];
+            UIStackView *bulk=[[UIStackView alloc] init];
+            bulk.frame=CGRectMake(16,164,MAX(100,header.bounds.size.width-32),28);
+            bulk.autoresizingMask=UIViewAutoresizingFlexibleWidth;bulk.axis=UILayoutConstraintAxisHorizontal;bulk.spacing=6;bulk.distribution=UIStackViewDistributionFillEqually;
+            for(NSUInteger i=0;i<2;i++){
+                UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];
+                [button setTitle:localize(i?@"dragon.smart.clear_all":@"dragon.smart.select_all",nil) forState:UIControlStateNormal];
+                button.titleLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];button.titleLabel.adjustsFontSizeToFitWidth=YES;button.tag=i;
+                [button addTarget:self action:@selector(bulkSelection:) forControlEvents:UIControlEventTouchUpInside];
+                [bulk addArrangedSubview:button];
+            }
+            self.selectionCount=[UILabel new];self.selectionCount.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];self.selectionCount.textColor=UIColor.secondaryLabelColor;
+            self.selectionCount.textAlignment=NSTextAlignmentCenter;self.selectionCount.adjustsFontSizeToFitWidth=YES;
+            [bulk addArrangedSubview:self.selectionCount];[header addSubview:bulk];
+            [self updateSelectionCount];
+        }
         self.tableView.tableHeaderView=header;self.tableView.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
     }
 }
@@ -199,21 +224,67 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     sheet.popoverPresentationController.sourceView=source;sheet.popoverPresentationController.sourceRect=source.bounds;
     [self presentViewController:sheet animated:YES completion:nil];
 }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {return self.names.count;}
+// Indexes always refer to the original control array, never to a filtered row.
+- (NSArray<NSNumber *> *)visibleControlCategories {
+    if(!self.controlCategories)return @[@0];
+    NSInteger filter=self.controlFilter?self.controlFilter.selectedSegmentIndex:0;
+    NSMutableArray *groups=[NSMutableArray new];
+    for(NSNumber *category in @[@1,@2,@3]){
+        if(filter>0&&filter!=category.integerValue)continue;
+        if([self.controlCategories containsObject:category])[groups addObject:category];
+    }
+    return groups;
+}
+- (NSArray<NSNumber *> *)controlIndexesInSection:(NSInteger)section {
+    NSArray *groups=[self visibleControlCategories];
+    if(section<0||section>=groups.count)return @[];
+    NSNumber *category=groups[section];
+    NSMutableArray *indexes=[NSMutableArray new];
+    for(NSUInteger i=0;i<self.names.count;i++)
+        if(!self.controlCategories||[self.controlCategories[i] isEqual:category])[indexes addObject:@(i)];
+    return indexes;
+}
+- (void)updateSelectionCount {
+    self.selectionCount.text=[NSString stringWithFormat:localize(@"dragon.smart.selection_count",nil),(unsigned long)self.picked.count,(unsigned long)self.names.count];
+}
+- (void)changeControlFilter:(UISegmentedControl *)sender {
+    (void)sender;
+    [self.tableView reloadData];
+}
+- (void)bulkSelection:(UIButton *)sender {
+    // Both actions operate on all controls, including rows hidden by a filter.
+    for(NSUInteger i=0;i<self.names.count;i++){
+        BOOL locked=[self.locked containsIndex:i];
+        BOOL selected=DragonSmartBulkSelected(sender.tag==0,locked,[self.picked containsIndex:i]);
+        if(selected)[self.picked addIndex:i];else [self.picked removeIndex:i];
+    }
+    [self updateSelectionCount];[self.tableView reloadData];
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {return [self visibleControlCategories].count;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {return [self controlIndexesInSection:section].count;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if(!self.controlCategories)return nil;
+    NSArray *groups=[self visibleControlCategories];
+    if(section<0||section>=groups.count)return nil;
+    NSArray *keys=@[@"dragon.smart.filter_all",@"dragon.smart.filter_essential",@"dragon.smart.filter_extra",@"dragon.smart.filter_pinned"];
+    return [NSString stringWithFormat:@"%@ · %lu",localize(keys[[groups[section] unsignedIntegerValue]],nil),(unsigned long)[self controlIndexesInSection:section].count];
+}
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"dragon.mode"];
     if(!cell)cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"dragon.mode"];
-    NSUInteger index=indexPath.row;
+    NSUInteger index=[[self controlIndexesInSection:indexPath.section][indexPath.row] unsignedIntegerValue];
     cell.textLabel.text=self.names[index];
+    cell.textLabel.numberOfLines=2;
     cell.textLabel.textColor=[self.locked containsIndex:index]?UIColor.secondaryLabelColor:UIColor.labelColor;
     cell.accessoryType=[self.picked containsIndex:index]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
     cell.selectionStyle=[self.locked containsIndex:index]?UITableViewCellSelectionStyleNone:UITableViewCellSelectionStyleDefault;
     return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSUInteger i=indexPath.row;
+    NSUInteger i=[[self controlIndexesInSection:indexPath.section][indexPath.row] unsignedIntegerValue];
     if(![self.locked containsIndex:i]){
         if([self.picked containsIndex:i])[self.picked removeIndex:i];else [self.picked addIndex:i];
+        [self updateSelectionCount];
         [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
     }
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -1220,24 +1291,33 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     for(NSDictionary *row in DragonSmartModes(self.ctrlView.layoutDictionary))if([row[@"id"] unsignedIntValue]==bit)return row;
     return nil;
 }
+- (unsigned)studioControlPickerCategory:(ControlButton *)button {
+    BOOL pinned=DragonSmartPinned(button.properties);
+    BOOL essential=[button isKindOfClass:ControlJoystick.class];
+    if(![button isKindOfClass:ControlDrawer.class]&&![button isKindOfClass:ControlSubButton.class]){
+        const int keys[]={GLFW_KEY_W,GLFW_KEY_A,GLFW_KEY_S,GLFW_KEY_D,GLFW_KEY_SPACE,GLFW_KEY_E,GLFW_KEY_ESCAPE,GLFW_KEY_LEFT_SHIFT,GLFW_KEY_RIGHT_SHIFT,GLFW_KEY_LEFT_CONTROL,GLFW_KEY_RIGHT_CONTROL,SPECIALBTN_MOUSEPRI,SPECIALBTN_MOUSESEC};
+        for(NSUInteger i=0;i<sizeof(keys)/sizeof(keys[0]);i++)if(DragonSmartSingleKey(button.properties,keys[i])){essential=YES;break;}
+    }
+    return DragonSmartPickerCategory(pinned,essential);
+}
 - (void)studioEditModeControls:(NSDictionary *)row {
     NSArray *rows=DragonSmartModes(self.ctrlView.layoutDictionary);
     unsigned used=0;for(NSDictionary *entry in rows)used|=[entry[@"id"] unsignedIntValue];
     unsigned bit=row?[row[@"id"] unsignedIntValue]:DragonSmartNextUniversalMode(used);
     if(!DragonSmartModeIDValid(bit)){showDialog(localize(@"dragon.smart.title",nil),localize(@"dragon.smart.universal_limit",nil));return;}
     NSMutableArray<ControlButton *> *buttons=[NSMutableArray new];
-    NSMutableArray *names=[NSMutableArray new];NSMutableIndexSet *picked=[NSMutableIndexSet new],*locked=[NSMutableIndexSet new];
+    NSMutableArray *names=[NSMutableArray new],*categories=[NSMutableArray new];NSMutableIndexSet *picked=[NSMutableIndexSet new],*locked=[NSMutableIndexSet new];
     for(ControlButton *button in self.ctrlView.dragonControlButtons){
         NSUInteger index=buttons.count;
         NSString *name=button.properties[@"name"]?:localize(@"dragon.hud.joystick",nil);
         if([button isKindOfClass:ControlSubButton.class])name=[NSString stringWithFormat:@"%@ › %@",((ControlSubButton *)button).parentDrawer.properties[@"name"]?:@"",name];
-        [buttons addObject:button];[names addObject:name];
+        [buttons addObject:button];[names addObject:name];[categories addObject:@([self studioControlPickerCategory:button])];
         if(DragonSmartPinned(button.properties)||(row&&DragonSmartPropertyVisible(button.properties,bit))||(!row&&[button isKindOfClass:ControlJoystick.class]))[picked addIndex:index];
         if(DragonSmartPinned(button.properties))[locked addIndex:index];
     }
     DragonHUDModePicker *picker=[[DragonHUDModePicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
     picker.title=localize(row?@"dragon.smart.edit_mode_controls":@"dragon.smart.new_mode",nil);
-    picker.names=names;picker.picked=picked;picker.locked=locked;
+    picker.names=names;picker.picked=picked;picker.locked=locked;picker.controlCategories=categories;
     picker.modeName=row[@"name"]?:@"";picker.modeIcon=row[@"icon"]?:@"sparkles";picker.modeScope=row?DragonSmartModeScope(self.ctrlView.layoutDictionary,bit):1;
     __weak typeof(self) weakSelf=self;
     __weak DragonHUDModePicker *weakPicker=picker;

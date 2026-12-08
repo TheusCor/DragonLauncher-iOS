@@ -494,3 +494,11 @@
 "dragon.smart.inherit_context" = "Padrão do perfil";
 "dragon.smart.reset_position" = "Restaurar posição base";
 "dragon.smart.context_hidden" = "Oculto";
+
+"dragon.smart.filter_all" = "Todos";
+"dragon.smart.filter_essential" = "Essenciais";
+"dragon.smart.filter_extra" = "Adicionais";
+"dragon.smart.filter_pinned" = "Fixados";
+"dragon.smart.select_all" = "Marcar todos";
+"dragon.smart.clear_all" = "Desmarcar todos";
+"dragon.smart.selection_count" = "%lu/%lu marcados";

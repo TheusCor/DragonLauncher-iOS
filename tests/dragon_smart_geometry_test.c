@@ -26,5 +26,9 @@ int main(void){
     assert(DragonSmartContext(1,2,0,0)==2&&DragonSmartContext(1,2,0,1)==0);
     assert(DragonSmartContext(3,3,1,0)==1&&DragonSmartContext(3,3,2,0)==2);
     assert(DragonSmartPosition(.5,100)==50&&DragonSmartPosition(2,100)==100&&DragonSmartPosition(.5,-10)==0);
-    puts("Smart HUD geometry, masks, context and profile positions passed");
+    assert(DragonSmartPickerCategory(0,1)==1&&DragonSmartPickerCategory(0,0)==2);
+    assert(DragonSmartPickerCategory(1,0)==3&&DragonSmartPickerCategory(1,1)==3);
+    assert(DragonSmartBulkSelected(1,0,0)&&!DragonSmartBulkSelected(0,0,1));
+    assert(DragonSmartBulkSelected(0,1,1)&&!DragonSmartBulkSelected(1,1,0));
+    puts("Smart HUD geometry, masks, context, positions and picker rules passed");
 }
