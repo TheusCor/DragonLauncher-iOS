@@ -37,3 +37,6 @@ static inline double DragonStudioZoom(double current,double multiplier) {
 static inline double DragonStudioZoomCenter(double center,double previous,double current,double ratio) {
     return current+(center-previous)*ratio;
 }
+
+// Responsive inspector; keep at least 55% of the safe width available to the canvas.
+static inline double DragonStudioInspectorWidth(double safeWidth,int profiles){if(!isfinite(safeWidth)||safeWidth<=0)return 0;return fmin(safeWidth*.45,profiles?fmin(300,fmax(245,safeWidth*.39)):fmin(270,fmax(220,safeWidth*.35)));}

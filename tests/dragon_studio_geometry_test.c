@@ -36,5 +36,8 @@ int main(void){
     assert(near(DragonStudioZoomCenter(100,150,150,1.5),75));
     assert(near(DragonStudioZoomCenter(100,150,170,1.5),95));
     assert(near(DragonStudioZoomCenter(95,170,150,1.0/1.5),100));
+    assert(DragonStudioInspectorWidth(740,0)>=220&&DragonStudioInspectorWidth(740,1)>DragonStudioInspectorWidth(740,0));
+    assert(DragonStudioInspectorWidth(560,1)<=560*.45&&DragonStudioInspectorWidth(1200,1)==300);
+    assert(DragonStudioInspectorWidth(0,0)==0);
     puts("Dragon HUD Studio geometry: fit, drag, bounds, drawers, aspect and pinch anchor passed");
 }

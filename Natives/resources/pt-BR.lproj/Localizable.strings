@@ -502,3 +502,26 @@
 "dragon.smart.select_all" = "Marcar todos";
 "dragon.smart.clear_all" = "Desmarcar todos";
 "dragon.smart.selection_count" = "%lu/%lu marcados";
+
+"dragon.studio.tab_layout" = "Layout";
+"dragon.studio.tab_profiles" = "Perfis";
+"dragon.studio.tab_visual" = "Visual";
+"dragon.studio.tab_controls" = "Controles";
+"dragon.studio.test" = "Testar";
+"dragon.studio.canvas_tools" = "Ferramentas do canvas";
+"dragon.studio.position" = "Posição";
+"dragon.studio.move_hint" = "Arraste o controle na prévia. Use a pinça para ampliar.";
+"dragon.studio.files" = "Arquivos do HUD";
+"dragon.studio.profiles_hint" = "Gerencie seus modos ou ative o Smart HUD em uma cópia do layout.";
+"dragon.studio.profile_settings" = "Mais opções do Smart HUD";
+"dragon.studio.dimensions" = "Tamanho";
+"dragon.studio.style_shape" = "Estilo e formato";
+"dragon.studio.advanced_style" = "Aparência avançada";
+"dragon.studio.binding" = "Nome e comandos";
+"dragon.studio.control_settings" = "Editar controle";
+"dragon.studio.visibility" = "Visibilidade e perfis";
+"dragon.studio.base_visibility" = "Exibição no jogo/menu";
+"dragon.studio.quick_actions" = "Ações rápidas";
+"dragon.studio.library" = "Biblioteca de controles";
+
+"dragon.studio.search_controls" = "Buscar controles";
