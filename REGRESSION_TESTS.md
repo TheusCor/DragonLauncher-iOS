@@ -7,7 +7,7 @@ Checklist de trabalho, não declaração de aprovação. Cada execução deve re
 - tests/dragon_studio_geometry_test.c: geometria, arraste, clamp, visibilidade de gaveta e proporção; confirmar casos no código.
 - Workflow Dragon Alpha: compilação, testes C e verificação de IPA conforme workflow real. Não usar CI como substituto de teste UIKit/iPhone.
 
-## Teste manual Build 26 (pendente)
+## Teste manual Build 26 (parcialmente validado; manter checklist para cobertura completa)
 - [ ] Atualizar app mantendo bundle ID e dados; abrir perfil/layout existente, sem perder mundos/contas/configurações.
 - [ ] No editor, todas as gavetas começam fechadas; abrir A, abrir B fecha A, tocar B fecha B; selecionar filho pela lista abre seu pai.
 - [ ] Undo/redo não reabre gavetas indevidas; destaque vermelho ativo legível; ações do inspetor sem sobreposição.
@@ -21,4 +21,8 @@ Checklist de trabalho, não declaração de aprovação. Cada execução deve re
 - [ ] Medir fluidez, FPS, memória, temperatura e sessão prolongada em condições registradas; não prometer 60 FPS sem medição.
 
 ## Evidências anteriores
-Build 19: sprint por dois toques e dois arrastes aprovado. Build 22: multiplayer e menu de borda testados. Build 25: editor, controles e gameplay aprovados em vídeo de ~181 s, sem crash observado na amostra. Build 26: CI Alpha 48002038153 sucesso; checklist físico ainda pendente.
+Build 19: sprint por dois toques e dois arrastes aprovado. Build 22: multiplayer e menu de borda testados. Build 25: editor, controles e gameplay aprovados em vídeo de ~181 s, sem crash observado na amostra. Build 26: CI Alpha 48002038153 sucesso; proprietário confirmou funcionamento; vídeo demonstra editor e gavetas, demais casos do checklist não comprovados.
+
+
+## Validação em dispositivo — 08/12/2026, Build 26
+Proprietário informou “Funcionando” e forneceu ScreenRecording_12-08-2026 04-19-29_1.mp4 (31,2 s, arquivo mantido no chat, não publicado no repositório). Amostras a cada 3 s mostram HUD Studio landscape com visual glass, painel à direita, seleção de Utilidades, Perfis rápidos e FORMAS, abertura/fechamento de gavetas, alternância entre filtros Jogo/Menu e retorno à área de controles. Estado das gavetas e interface validados no escopo observado; não há comprovação de todas as regressões, sliders em movimento, persistência após reinício, gameplay, JIT, FPS, temperatura ou estabilidade prolongada nesta gravação. CI 48002038153 já aprovado, código 782b4b6. Build 26 passa a ser referência aprovada pelo proprietário no escopo do editor demonstrado; Build 25 f69cf81 permanece rollback conhecido. Próxima ação: receber próxima solicitação do proprietário, preservar Build 26 e executar testes pertinentes; não iniciar Build 27 sem escopo definido.

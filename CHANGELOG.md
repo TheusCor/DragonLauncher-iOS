@@ -25,8 +25,12 @@ Registro consolidado em 08/12/2026 a partir de AGENTS.md. Para detalhes completo
 | 23 | Editor landscape 3 colunas, filtros editáveis, 4 slots de teclas | CI 47971952737; conceito aprovado com pedidos de refinamento |
 | 24 | Smart HUD, modos rápidos, pin, zonas, agrupamento, glass estático | 08d5533; CI 47985308552; crash UIKit e arraste relatados |
 | 25 | Duas colunas, prévia ampliada, zoom/pan, snap independente, fix crash _UIReparentingView isTracking | f69cf81; CI 47995026669; proprietário aprovou em vídeo |
-| 26 | Gavetas fechadas inicialmente, uma aberta, seleção de filho abre pai, sliders ao vivo, glass estático e redução de atualizações de layout; revisão undo/redo, ações e destaque vermelho | 782b4b6; CI Alpha 48002038153 sucesso; dispositivo pendente |
+| 26 | Gavetas fechadas inicialmente, uma aberta, seleção de filho abre pai, sliders ao vivo, glass estático e redução de atualizações de layout; revisão undo/redo, ações e destaque vermelho | 782b4b6; CI Alpha 48002038153 sucesso; proprietário informou funcionamento e vídeo valida editor/gavetas |
 
 ## Atualizações documentais
 Sistema de continuidade: cinco arquivos Markdown e instrução de retomada em AGENTS.md. Não corresponde a Build 27 nem altera binário.
 Para cada mudança futura acrescentar data, build, SHA, arquivos, motivo, CI/artefatos, teste real, falhas, decisão do proprietário e rollback. Não reescrever histórico; corrigir por entrada adicional.
+
+
+## Validação em dispositivo — 08/12/2026, Build 26
+Proprietário informou “Funcionando” e forneceu ScreenRecording_12-08-2026 04-19-29_1.mp4 (31,2 s, arquivo mantido no chat, não publicado no repositório). Amostras a cada 3 s mostram HUD Studio landscape com visual glass, painel à direita, seleção de Utilidades, Perfis rápidos e FORMAS, abertura/fechamento de gavetas, alternância entre filtros Jogo/Menu e retorno à área de controles. Estado das gavetas e interface validados no escopo observado; não há comprovação de todas as regressões, sliders em movimento, persistência após reinício, gameplay, JIT, FPS, temperatura ou estabilidade prolongada nesta gravação. CI 48002038153 já aprovado, código 782b4b6. Build 26 passa a ser referência aprovada pelo proprietário no escopo do editor demonstrado; Build 25 f69cf81 permanece rollback conhecido. Próxima ação: receber próxima solicitação do proprietário, preservar Build 26 e executar testes pertinentes; não iniciar Build 27 sem escopo definido.
