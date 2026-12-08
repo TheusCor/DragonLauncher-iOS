@@ -780,7 +780,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     __weak ControlButton *selector=button;
     __weak NSDictionary *sourceLayout=self.ctrlView.layoutDictionary;
     NSMutableArray *actions=[NSMutableArray new];
-    for (NSDictionary *row in DragonSmartModes(self.ctrlView.layoutDictionary)) {
+    NSMutableArray *rows=[DragonSmartActiveModes(self.ctrlView.layoutDictionary) mutableCopy];
+    [rows addObject:@{@"id":@65536,@"name":localize(@"dragon.smart.all_controls",nil),@"icon":@"square.stack"}];
+    for (NSDictionary *row in rows) {
         unsigned mode=[row[@"id"] unsignedIntValue];
         UIAction *a=[UIAction actionWithTitle:row[@"name"] image:[UIImage systemImageNamed:row[@"icon"]] identifier:nil handler:^(__kindof UIAction *action){
             // UIKit can temporarily reparent the button and add private views while presenting its menu.
@@ -836,7 +838,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     NSString *controlFile = [PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];
     [self.ctrlView loadControlFile:controlFile];
     self.ctrlView.frame=[self.ctrlView.layoutDictionary[@"dragonFullScreen"] boolValue]?self.view.bounds:getSafeArea(self.view.frame);
-    self.ctrlView.dragonSmartMode=1;
+    self.ctrlView.dragonSmartMode=DragonSmartInitialMode(self.ctrlView.layoutDictionary);
     self.swipingButton=nil;
 
     ControlButton *menuButton;

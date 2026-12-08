@@ -55,22 +55,44 @@ static inline BOOL DragonSmartPinned(NSDictionary *p) {return [p[@"dragonPinned"
 static inline BOOL DragonSmartPropertyVisible(NSDictionary *p,unsigned mode) {
     return DragonSmartModeVisible(DragonSmartMask(p),DragonSmartPinned(p),mode);
 }
+// Legacy layouts are read unchanged until the owner edits their mode definitions.
+static inline NSArray<NSString *> *DragonSmartModeIcons(void){
+    return @[@"sparkles",@"bolt.shield",@"location",@"bird",@"cube",@"hammer",@"gearshape",@"flame",@"bolt",@"leaf",@"star",@"book"];
+}
 static inline NSArray<NSDictionary *> *DragonSmartModes(NSDictionary *layout) {
-    NSMutableArray *rows=[@[@{@"id":@1,@"name":DragonSmartModeTitle(1),@"icon":@"bolt.shield"},@{@"id":@2,@"name":DragonSmartModeTitle(2),@"icon":@"location"},@{@"id":@4,@"name":DragonSmartModeTitle(4),@"icon":@"bird"}] mutableCopy];
-    id custom=DragonSmartConfig(layout)[@"customModes"];
-    if(![custom isKindOfClass:NSArray.class])return rows;
-    unsigned used=7;
-    for(id entry in custom){
+    NSDictionary *config=DragonSmartConfig(layout);
+    id universal=config[@"universalModes"];
+    BOOL modern=[universal isKindOfClass:NSArray.class];
+    NSMutableArray *rows=[NSMutableArray new];
+    unsigned used=0;
+    if(!modern){
+        [rows addObjectsFromArray:@[@{@"id":@1,@"name":DragonSmartModeTitle(1),@"icon":@"bolt.shield",@"enabled":@YES},@{@"id":@2,@"name":DragonSmartModeTitle(2),@"icon":@"location",@"enabled":@YES},@{@"id":@4,@"name":DragonSmartModeTitle(4),@"icon":@"bird",@"enabled":@YES}]];
+        used=7;
+    }
+    id entries=modern?universal:config[@"customModes"];
+    if(![entries isKindOfClass:NSArray.class])return rows;
+    for(id entry in entries){
         if(![entry isKindOfClass:NSDictionary.class]||![entry[@"id"] isKindOfClass:NSNumber.class]||![entry[@"name"] isKindOfClass:NSString.class])continue;
         unsigned bit=[entry[@"id"] unsignedIntValue];
         NSString *name=[entry[@"name"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if(!DragonSmartCustomModeValid(bit)||(used&bit)||!name.length||name.length>40)continue;
+        if(!DragonSmartModeIDValid(bit)||(!modern&&!DragonSmartCustomModeValid(bit))||(used&bit)||!name.length||name.length>40)continue;
         used|=bit;
-        [rows addObject:@{@"id":@(bit),@"name":name,@"icon":@"sparkles"}];
+        NSString *icon=[DragonSmartModeIcons() containsObject:entry[@"icon"]?:@""]?entry[@"icon"]:@"sparkles";
+        [rows addObject:@{@"id":@(bit),@"name":name,@"icon":icon,@"enabled":@(entry[@"enabled"]==nil||[entry[@"enabled"] boolValue])}];
     }
     return rows;
 }
+static inline NSArray<NSDictionary *> *DragonSmartActiveModes(NSDictionary *layout){
+    NSMutableArray *rows=[NSMutableArray new];
+    for(NSDictionary *row in DragonSmartModes(layout))if([row[@"enabled"] boolValue])[rows addObject:row];
+    return rows;
+}
+static inline unsigned DragonSmartInitialMode(NSDictionary *layout){
+    // Retain old initial behavior when possible; otherwise start with a safe unfiltered HUD.
+    for(NSDictionary *row in DragonSmartActiveModes(layout))if([row[@"id"] unsignedIntValue]==1)return 1;
+    return 65536u;
+}
 static inline NSString *DragonSmartLayoutModeTitle(NSDictionary *layout,unsigned mode){
     for(NSDictionary *row in DragonSmartModes(layout))if([row[@"id"] unsignedIntValue]==mode)return row[@"name"];
-    return DragonSmartModeTitle(1);
+    return localize(@"dragon.smart.all_controls",nil);
 }
