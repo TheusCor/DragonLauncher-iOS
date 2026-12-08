@@ -10,7 +10,7 @@ Atualizado em 08/12/2026.
 6. Consultar HEAD atual de alpha-v0.3-controls, commits e Actions; se houver divergência, reconciliar antes de alterar.
 
 ## Estado atual
-- Build 28 Smart HUD modes, v0.3.0 Alpha (source committed; CI/device pending).
+- Build 28 Smart HUD modes, v0.3.0 Alpha (CI aprovado; dispositivo pendente).
 - Último baseline validado em CI antes da Build 28: f6602cd71636f74e5d76d15de2e265ad79f9832c (Build 27, CI 48011230899). Consulte HEAD da branch para SHA atual.
 - Branch alpha-v0.3-controls. Commits somente documentais posteriores não são nova build.
 - CI Alpha Build 27 sucesso: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48011230899 (links abaixo são artefatos da Build 26).
@@ -49,3 +49,7 @@ Pedido do proprietário: zoom com dois dedos no editor HUD e explicação de com
 
 ## Build 28 — edição de Perfis rápidos (08/12/2026)
 Owner approved native implementation after interactive mockup: select Perfis rápidos in Smart HUD Studio and manage modes in Properties; per-control membership also directly accessible. Build 27 Alpha CI 48011230899 succeeded; pinch still needs device test. Build 28 retains pinch, base three modes (editable memberships, protected names/deletion), adds up to 13 custom modes with stable single-bit IDs 8–32768, create/rename/delete, native checklist of controls, multi-mode assignments and pinned controls; child assignment ensures parent drawer visible. Existing mask defaults remain 7; new mode membership explicit, pinned always visible; old layouts read without migration. Custom definitions in existing dragonSmartHUD config, masks in existing dragonModes, save only via normal Apply; undo grouping for membership/deletion, names use undo; runtime deferred menu uses actual definitions and original tracking/layout guards, resets to Combate on layout reload as before. New modes use generic sparkles icon (no icon picker or dedicated live mode preview in this iteration). English/PT-BR strings. Source changes require CI; C test legacy/custom mask and allocation added. Test create, select, edit, pin, drawer, rename/delete, undo/redo, save/reload, runtime menu, held/toggled inputs and pinch on iPhone. No changes to Java, JIT, Forge, joystick, signing, resolution, memory or approved visual structure. Rollback Build 27 f6602cd (CI passed, physical pending), Build 26 782b4b6 (owner approved editor). CI/device pending.
+
+
+## Build 28 — CI concluído (08/12/2026)
+Commit de código 07ce542cb21758ed3addd8e873e6d856d8a383a6, workflow Alpha 48013263511 concluído com sucesso. Full: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48013263511/artifacts/16146578039 ; Slim: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48013263511/artifacts/16146208866 . Artefatos disponíveis na consulta, expiração 15/12/2026. Proprietário disse 'Foi' após a compilação; não há confirmação inequívoca de instalação/teste físico da Build 28. Próximo: validar pinça, propriedades de Perfis rápidos, criação/edição e troca de modos no jogo, persistência e regressões. Não marcar teste físico aprovado sem confirmação. Build 26 permanece referência aprovada no dispositivo.
