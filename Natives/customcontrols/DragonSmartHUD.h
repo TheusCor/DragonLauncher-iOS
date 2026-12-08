@@ -78,7 +78,8 @@ static inline NSArray<NSDictionary *> *DragonSmartModes(NSDictionary *layout) {
         if(!DragonSmartModeIDValid(bit)||(!modern&&!DragonSmartCustomModeValid(bit))||(used&bit)||!name.length||name.length>40)continue;
         used|=bit;
         NSString *icon=[DragonSmartModeIcons() containsObject:entry[@"icon"]?:@""]?entry[@"icon"]:@"sparkles";
-        [rows addObject:@{@"id":@(bit),@"name":name,@"icon":icon,@"enabled":@(entry[@"enabled"]==nil||[entry[@"enabled"] boolValue])}];
+        id enabled=entry[@"enabled"];
+        [rows addObject:@{@"id":@(bit),@"name":name,@"icon":icon,@"enabled":@(![enabled respondsToSelector:@selector(boolValue)]||[enabled boolValue])}];
     }
     return rows;
 }
