@@ -191,7 +191,9 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 @property(nonatomic,strong) UILabel *studioInspectorHeading;
 @property(nonatomic) BOOL studioExpanded,studioGridVisible,studioSafeVisible;
 @property(nonatomic) CGFloat studioZoom;
-@property(nonatomic) CGPoint studioPan,studioPanStart;
+@property(nonatomic) CGPoint studioPan,studioPinchPrevious;
+@property(nonatomic,weak) UIPinchGestureRecognizer *studioViewportPinch;
+@property(nonatomic,weak) UIPanGestureRecognizer *studioViewportPan;
 @property(nonatomic) CGRect studioViewportFrame,studioMoveStart;
 @property(nonatomic) BOOL studioDragging;
 @property(nonatomic,weak) UIPanGestureRecognizer *studioDragGesture;
@@ -254,7 +256,11 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     [self.studioViewport addSubview:self.hudCanvas];
     UIPanGestureRecognizer *viewportPan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(studioPanPreview:)];
     viewportPan.minimumNumberOfTouches=2;viewportPan.maximumNumberOfTouches=2;
-    [self.studioViewport addGestureRecognizer:viewportPan];
+    viewportPan.delegate=self;
+    [self.studioViewport addGestureRecognizer:viewportPan];self.studioViewportPan=viewportPan;
+    UIPinchGestureRecognizer *viewportPinch=[[UIPinchGestureRecognizer alloc] initWithTarget:self action:@selector(studioPinchPreview:)];
+    viewportPinch.delegate=self;
+    [self.studioViewport addGestureRecognizer:viewportPinch];self.studioViewportPinch=viewportPinch;
     if (!isInGame) {
         self.hudScene=DragonBackdrop(@"DragonHomeSunset");
         if(!CGRectEqualToRect(self.hudScene.frame,self.hudCanvas.bounds))self.hudScene.frame=self.hudCanvas.bounds;
@@ -495,7 +501,9 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.smartZoneTouch.backgroundColor=UIColor.clearColor;
     self.smartZoneTouch.hidden=YES;
     self.smartZoneIndex=-1;
-    [self.smartZoneTouch addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(studioZonePan:)]];
+    UIPanGestureRecognizer *zonePan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(studioZonePan:)];
+    zonePan.maximumNumberOfTouches=1;
+    [self.smartZoneTouch addGestureRecognizer:zonePan];
     [self.hudCanvas addSubview:self.smartZoneTouch];
     [self buildStudioWorkspace];
     [self refreshHUDToolbar];
@@ -750,12 +758,45 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.studioZoom=self.studioZoom>=1.75?1:self.studioZoom+.25;
     self.studioPan=CGPointZero;[self layoutStudioWorkspace];[self refreshHUDToolbar];
 }
+// Viewport gestures only transform the preview; never resize or save logical HUD data.
+- (void)studioRefreshViewportGeometry {
+    [self layoutStudioWorkspace];
+    [self hudUpdateSelectionGeometry:[self hudSelectedButton] editing:self.previewMode==0&&self.navigationBar.hidden];
+    [self hudSetTitle:[NSString stringWithFormat:@"%.0f%%",self.studioZoom*100] forButton:self.studioZoomButton];
+}
+- (BOOL)studioPinchActive {
+    UIGestureRecognizerState state=self.studioViewportPinch.state;
+    return state==UIGestureRecognizerStateBegan||state==UIGestureRecognizerStateChanged;
+}
+- (void)studioPinchPreview:(UIPinchGestureRecognizer *)sender {
+    if(!self.navigationBar.hidden||self.previewMode||self.studioDragging||self.smartZoneIndex>=0)return;
+    if(sender.numberOfTouches!=2)return;
+    CGPoint current=[sender locationInView:self.studioViewport];
+    if(sender.state==UIGestureRecognizerStateBegan){
+        self.studioPinchPrevious=current;sender.scale=1;
+        [self.studioViewportPan setTranslation:CGPointZero inView:self.studioViewport];
+        return;
+    }
+    if(sender.state!=UIGestureRecognizerStateChanged)return;
+    CGFloat oldZoom=self.studioZoom;
+    CGFloat zoom=DragonStudioZoom(oldZoom,sender.scale);
+    CGFloat ratio=zoom/oldZoom;
+    CGPoint center=self.hudCanvas.center;
+    CGPoint anchor=CGPointMake(DragonStudioZoomCenter(center.x,self.studioPinchPrevious.x,current.x,ratio),
+                               DragonStudioZoomCenter(center.y,self.studioPinchPrevious.y,current.y,ratio));
+    self.studioZoom=zoom;
+    self.studioPan=CGPointMake(anchor.x-CGRectGetMidX(self.studioViewport.bounds),anchor.y-CGRectGetMidY(self.studioViewport.bounds));
+    self.studioPinchPrevious=current;sender.scale=1;
+    [self.studioViewportPan setTranslation:CGPointZero inView:self.studioViewport];
+    [self studioRefreshViewportGeometry];
+}
 - (void)studioPanPreview:(UIPanGestureRecognizer *)sender {
-    if(!self.navigationBar.hidden||self.studioZoom<=1||self.studioDragging)return;
-    if(sender.state==UIGestureRecognizerStateBegan)self.studioPanStart=self.studioPan;
     CGPoint delta=[sender translationInView:self.studioViewport];
-    self.studioPan=CGPointMake(self.studioPanStart.x+delta.x,self.studioPanStart.y+delta.y);
-    [self layoutStudioWorkspace];[self refreshHUDToolbar];
+    [sender setTranslation:CGPointZero inView:self.studioViewport];
+    if(!self.navigationBar.hidden||self.previewMode||self.studioZoom<=1||self.studioDragging||self.smartZoneIndex>=0||[self studioPinchActive])return;
+    if(sender.state!=UIGestureRecognizerStateBegan&&sender.state!=UIGestureRecognizerStateChanged)return;
+    self.studioPan=CGPointMake(self.studioPan.x+delta.x,self.studioPan.y+delta.y);
+    [self studioRefreshViewportGeometry];
 }
 - (void)studioToggleScope {
     if(self.previewMode||!self.navigationBar.hidden)return;
@@ -1650,11 +1691,15 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     if(sender.view==self.ctrlView && ([sender isKindOfClass:UIPanGestureRecognizer.class]||[sender isKindOfClass:UIPinchGestureRecognizer.class]))return !self.navigationBar.hidden;
     return sender.view != self.view || !CGRectContainsPoint(self.resizeView.frame, [sender locationInView:self.view]);
 }
-/*
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)sender shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)sender {
+    if(sender==self.studioViewportPinch||sender==self.studioViewportPan)
+        return self.navigationBar.hidden&&!self.previewMode&&!self.studioDragging&&self.smartZoneIndex<0;
     return YES;
 }
-*/
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)sender shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+    return (sender==self.studioViewportPinch&&otherGestureRecognizer==self.studioViewportPan)||
+           (sender==self.studioViewportPan&&otherGestureRecognizer==self.studioViewportPinch);
+}
 - (void)panControlArea:(UIPanGestureRecognizer *)sender {
     if (self.navigationBar.hidden) return;
     static CGPoint previous;

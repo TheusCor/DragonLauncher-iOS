@@ -29,5 +29,12 @@ int main(void){
     assert(near(DragonStudioAspectHeight(73,38,73,393,0),38));
     assert(near(DragonStudioAspectHeight(50,50,86,393,1),86));
     assert(near(DragonStudioAspectHeight(50,100,150,200,0),200));
-    puts("Dragon HUD Studio geometry: fit, free/snap movement, bounds, drawer visibility and live aspect ratio passed");
+    assert(near(DragonStudioZoom(1,1.2),1.2));
+    assert(near(DragonStudioZoom(1.5,2),1.75));
+    assert(near(DragonStudioZoom(1.5,.1),1));
+    assert(near(DragonStudioZoom(1.2,NAN),1.2));
+    assert(near(DragonStudioZoomCenter(100,150,150,1.5),75));
+    assert(near(DragonStudioZoomCenter(100,150,170,1.5),95));
+    assert(near(DragonStudioZoomCenter(95,170,150,1.0/1.5),100));
+    puts("Dragon HUD Studio geometry: fit, drag, bounds, drawers, aspect and pinch anchor passed");
 }

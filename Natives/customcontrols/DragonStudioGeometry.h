@@ -27,3 +27,13 @@ static inline double DragonStudioAspectHeight(double oldW,double oldH,double new
     double h=square?newW:round(fmax(16,oldH)*newW/fmax(16,oldW));
     return fmax(16,fmin(availableH,h));
 }
+
+// Clamp to the existing editor zoom range. The anchor remains under the moving centroid.
+static inline double DragonStudioZoom(double current,double multiplier) {
+    if(!isfinite(current)||current<=0)current=1;
+    if(!isfinite(multiplier)||multiplier<=0)multiplier=1;
+    return fmax(1.0,fmin(1.75,current*multiplier));
+}
+static inline double DragonStudioZoomCenter(double center,double previous,double current,double ratio) {
+    return current+(center-previous)*ratio;
+}
