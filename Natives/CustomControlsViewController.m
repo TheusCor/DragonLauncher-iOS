@@ -196,6 +196,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 @property(nonatomic) BOOL studioDragging;
 @property(nonatomic,weak) UIPanGestureRecognizer *studioDragGesture;
 @property(nonatomic,strong) UIButton *studioDrawerToggle;
+@property(nonatomic,weak) ControlDrawer *studioActiveDrawer;
 @property(nonatomic,strong) UILabel *studioDrawerOwner;
 @property(nonatomic,weak) ControlButton *hudQuickTarget;
 @property(nonatomic,weak) UISlider *hudQuickSlider;
@@ -548,7 +549,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
         [self hudIconTool:@"Remove" icon:@"trash" action:@selector(studioConfirmRemove:)]
     ]];
     propertiesActions.axis=UILayoutConstraintAxisHorizontal;propertiesActions.spacing=4;
-    propertiesActions.distribution=UIStackViewDistributionFillEqually;
+    propertiesActions.distribution=UIStackViewDistributionEqualSpacing;
     self.studioDrawerOwner=[self hudInspectorLabel:@""];
     self.studioDrawerOwner.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
     self.studioDrawerOwner.numberOfLines=1;
@@ -806,12 +807,13 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
 - (BOOL)studioButtonVisible:(ControlButton *)button {
     if([button isKindOfClass:ControlSubButton.class]){
         ControlDrawer *parent=((ControlSubButton *)button).parentDrawer;
-        return DragonStudioDrawerChildVisible(parent!=nil && [self studioContextVisible:parent],parent.areButtonsVisible,[self studioContextVisible:button]);
+        return DragonStudioDrawerChildVisible(parent!=nil && [self studioContextVisible:parent],parent==self.studioActiveDrawer,[self studioContextVisible:button]);
     }
     return [self studioContextVisible:button];
 }
 - (void)studioOpenDrawer:(ControlDrawer *)drawer {
-    // Session-only editor state, not serialized.
+    // Session-only editor state, not serialized. Keep a single authoritative active drawer even after undo.
+    self.studioActiveDrawer=drawer;
     for(ControlButton *button in self.ctrlView.dragonControlButtons)if([button isKindOfClass:ControlDrawer.class])
         ((ControlDrawer *)button).areButtonsVisible=(button==drawer);
 }
@@ -819,7 +821,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     ControlButton *button=[self hudSelectedButton];
     if(![button isKindOfClass:ControlDrawer.class]||self.previewMode)return;
     ControlDrawer *drawer=(ControlDrawer *)button;
-    [self studioOpenDrawer:drawer.areButtonsVisible?nil:drawer];
+    [self studioOpenDrawer:self.studioActiveDrawer==drawer?nil:drawer];
     [self refreshHUDToolbar];
 }
 - (void)studioFilterChanged:(UISegmentedControl *)sender {
@@ -1326,7 +1328,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     self.studioDrawerOwner.hidden=!child;
     if(child)self.studioDrawerOwner.text=[NSString stringWithFormat:@"%@: %@",localize(@"dragon.studio.drawer",nil),((ControlSubButton *)button).parentDrawer.properties[@"name"]?:@""];
     self.studioDrawerToggle.hidden=!drawer;
-    if(drawer)[self hudSetTitle:localize(((ControlDrawer *)button).areButtonsVisible?@"dragon.studio.drawer_close":@"dragon.studio.drawer_open",nil) forButton:self.studioDrawerToggle];
+    if(drawer)[self hudSetTitle:localize(self.studioActiveDrawer==button?@"dragon.studio.drawer_close":@"dragon.studio.drawer_open",nil) forButton:self.studioDrawerToggle];
     CGFloat w=[button.properties[@"width"] floatValue],h=[button.properties[@"height"] floatValue];
     BOOL sizeEditable=![button isKindOfClass:ControlDrawer.class] && ![button isKindOfClass:ControlSubButton.class];
     self.hudSizeSlider.enabled=sizeEditable;
@@ -1445,8 +1447,11 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     if(button.selected!=active)button.selected=active;
     if(@available(iOS 15.0,*)){
         UIColor *target=active?[DragonGlassRed() colorWithAlphaComponent:.82]:UIColor.clearColor;
+        UIColor *fill=active?target:[UIColor colorWithWhite:1 alpha:.085];
         UIButtonConfiguration *c=button.configuration;
-        if(![c.baseBackgroundColor isEqual:target]){c.baseBackgroundColor=target;button.configuration=c;}
+        if(![c.baseBackgroundColor isEqual:target]||![c.background.backgroundColor isEqual:fill]){
+            c.baseBackgroundColor=target;c.background.backgroundColor=fill;button.configuration=c;
+        }
     }
 }
 - (void)updateHUDGrid {
@@ -1579,7 +1584,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"Edit",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuBtnEdit];}]];
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"dragon.hud.duplicate",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuBtnCopy];}]];
     if ([button isKindOfClass:ControlDrawer.class]) {
-        [sheet addAction:[UIAlertAction actionWithTitle:localize(((ControlDrawer *)button).areButtonsVisible?@"dragon.studio.drawer_close":@"dragon.studio.drawer_open",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self studioToggleSelectedDrawer];}]];
+        [sheet addAction:[UIAlertAction actionWithTitle:localize(self.studioActiveDrawer==button?@"dragon.studio.drawer_close":@"dragon.studio.drawer_open",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self studioToggleSelectedDrawer];}]];
         [sheet addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.button_menu.add_subbutton",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[self actionMenuAddSubButton];}]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:localize(@"Remove",nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a){[self actionMenuBtnDelete];}]];
@@ -1789,7 +1794,7 @@ static UIVisualEffectView *DragonStudioGlass(CGFloat radius) {
     if ([target isKindOfClass:ControlButton.class]) {
         if([target isKindOfClass:ControlDrawer.class]&&[sender isKindOfClass:UITapGestureRecognizer.class]&&sender.view==target){
             ControlDrawer *drawer=(ControlDrawer *)target;
-            [self studioOpenDrawer:drawer.areButtonsVisible?nil:drawer];
+            [self studioOpenDrawer:self.studioActiveDrawer==drawer?nil:drawer];
         }
         self.resizeView.target=(ControlButton *)target;
         self.resizeView.hidden=NO;
