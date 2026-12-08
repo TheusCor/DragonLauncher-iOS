@@ -520,3 +520,9 @@
 "dragon.keys.escape" = "Esc / Pause";
 "dragon.keys.ctrl" = "Left Ctrl";
 "dragon.keys.shift" = "Left Shift";
+
+"dragon.smart.zone_drag" = "Drag areas (bottom right resizes)";
+"dragon.smart.group" = "Organize control into group";
+"dragon.smart.ungroup" = "Remove from group";
+"dragon.smart.new_group" = "Create group";
+"dragon.smart.group_unavailable" = "Pinned, toggle, swipe and joystick controls cannot be grouped automatically.";

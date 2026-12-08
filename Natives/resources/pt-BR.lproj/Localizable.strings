@@ -410,3 +410,9 @@
 "dragon.keys.escape" = "Esc / Pausa";
 "dragon.keys.ctrl" = "Ctrl esquerdo";
 "dragon.keys.shift" = "Shift esquerdo";
+
+"dragon.smart.zone_drag" = "Arrastar áreas (canto inferior direito redimensiona)";
+"dragon.smart.group" = "Organizar controle em grupo";
+"dragon.smart.ungroup" = "Retirar do grupo";
+"dragon.smart.new_group" = "Criar grupo";
+"dragon.smart.group_unavailable" = "Controles fixos, de alternância, de deslize e analógicos não são agrupados automaticamente.";

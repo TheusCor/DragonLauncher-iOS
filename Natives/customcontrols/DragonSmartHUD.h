@@ -25,7 +25,7 @@ static inline NSString *DragonSmartSymbol(NSDictionary *p) {
     if(DragonSmartSingleKey(p,GLFW_KEY_F5))return @"camera.rotate";
     if(DragonSmartSingleKey(p,GLFW_KEY_ESCAPE))return @"pause.fill";
     if(DragonSmartSingleKey(p,GLFW_KEY_E))return @"backpack.fill";
-    if([n containsString:@"KI ATAQUE"])return @"sparkburst.fill";
+    if([n containsString:@"KI ATAQUE"])return @"burst.fill";
     if([n containsString:@"KI +"]||[n containsString:@"CARREGAR"])return @"bolt.fill";
     if([n containsString:@"ALVO"])return @"scope";
     if([n containsString:@"VOO"]||[n isEqual:@"VOAR"])return @"bird.fill";

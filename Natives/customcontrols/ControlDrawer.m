@@ -43,6 +43,9 @@
 - (void)switchButtonVisibility {
     ControlLayout *layout=(ControlLayout *)self.superview;
     BOOL smart=DragonSmartEnabled(layout.layoutDictionary);
+    if (smart && self.areButtonsVisible) {
+        for (ControlButton *child in self.buttons) if (child.isTracking||child.isToggleOn) return;
+    }
     if (smart && !self.areButtonsVisible) {
         // Smart drawers can reuse the same area, but never hide a held/toggled command.
         for (ControlButton *other in layout.subviews) if ([other isKindOfClass:ControlDrawer.class] && other!=self) {

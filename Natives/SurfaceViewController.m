@@ -787,7 +787,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
             // Avoid changing visibility of a currently held or toggled command.
             if (host.swipingButton) return;
             for (ControlButton *c in host.ctrlView.subviews)
-                if (c!=selector && (c.isTracking || (c.isToggleOn&&!DragonSmartPropertyVisible(c.properties,mode)))) return;
+                if (c!=selector && (c.isTracking || (c.isToggleOn&&([c isKindOfClass:ControlSubButton.class]||!DragonSmartPropertyVisible(c.properties,mode))))) return;
             host.ctrlView.dragonSmartMode=mode;
             for (ControlButton *c in host.ctrlView.subviews) if ([c isKindOfClass:ControlDrawer.class]) {
                 ControlDrawer *d=(ControlDrawer *)c; d.areButtonsVisible=NO;
