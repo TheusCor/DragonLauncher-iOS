@@ -472,7 +472,7 @@
 "dragon.smart.selector_context" = "Mostrar botão Perfis rápidos";
 "dragon.smart.in_game" = "No jogo";
 "dragon.smart.in_menu" = "No menu";
-"dragon.smart.manual_hint" = "Troca manual. Toque no nome para prévia, no lápis para editar e na caixa para ativar.";
+"dragon.smart.manual_hint" = "Toque no nome para prévia, no lápis para editar e em ⋯ para ativar ou organizar.";
 "dragon.smart.selector_missing" = "Botão Perfis rápidos não encontrado neste layout.";
 "dragon.smart.enable_universal" = "Ativar Smart HUD Universal (cópia)";
 "dragon.smart.selector_no_space" = "Sem espaço para o botão Perfis rápidos. Libere uma área e tente novamente.";
@@ -512,16 +512,21 @@
 "dragon.studio.position" = "Posição";
 "dragon.studio.move_hint" = "Arraste o controle na prévia. Use a pinça para ampliar.";
 "dragon.studio.files" = "Arquivos do HUD";
-"dragon.studio.profiles_hint" = "Gerencie seus modos ou ative o Smart HUD em uma cópia do layout.";
+"dragon.studio.profiles_hint" = "Ative o Smart HUD nas opções abaixo ou selecione Perfis rápidos no HUD.";
 "dragon.studio.profile_settings" = "Mais opções do Smart HUD";
 "dragon.studio.dimensions" = "Tamanho";
 "dragon.studio.style_shape" = "Estilo e formato";
 "dragon.studio.advanced_style" = "Aparência avançada";
 "dragon.studio.binding" = "Nome e comandos";
-"dragon.studio.control_settings" = "Editar controle";
+"dragon.studio.control_settings" = "Edição completa do controle";
 "dragon.studio.visibility" = "Visibilidade e perfis";
 "dragon.studio.base_visibility" = "Exibição no jogo/menu";
 "dragon.studio.quick_actions" = "Ações rápidas";
 "dragon.studio.library" = "Biblioteca de controles";
 
 "dragon.studio.search_controls" = "Buscar controles";
+
+"dragon.studio.global_style" = "Estilo de todo o HUD";
+"dragon.studio.global_style_hint" = "Altera o estilo de todos os botões compatíveis. Não altera comandos nem posições.";
+"dragon.studio.disabled" = "Desativado";
+"dragon.studio.disable_mode" = "Desativar perfil";

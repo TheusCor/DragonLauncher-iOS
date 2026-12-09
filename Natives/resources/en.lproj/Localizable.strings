@@ -582,7 +582,7 @@
 "dragon.smart.selector_context" = "Show quick profiles button";
 "dragon.smart.in_game" = "In game";
 "dragon.smart.in_menu" = "In menu";
-"dragon.smart.manual_hint" = "Manual switching. Tap the name to preview, pencil to edit and checkbox to enable.";
+"dragon.smart.manual_hint" = "Tap the name to preview, pencil to edit, and ⋯ to enable or organize.";
 "dragon.smart.selector_missing" = "Quick profiles button not found in this layout.";
 "dragon.smart.enable_universal" = "Enable Smart HUD Universal (copy)";
 "dragon.smart.selector_no_space" = "No space for the quick profiles button. Free some space and retry.";
@@ -622,16 +622,21 @@
 "dragon.studio.position" = "Position";
 "dragon.studio.move_hint" = "Drag the control in the preview. Pinch to zoom.";
 "dragon.studio.files" = "HUD files";
-"dragon.studio.profiles_hint" = "Manage your modes or enable Smart HUD in a copy of the layout.";
+"dragon.studio.profiles_hint" = "Enable Smart HUD using the options below, or select Quick Profiles in the HUD.";
 "dragon.studio.profile_settings" = "More Smart HUD options";
 "dragon.studio.dimensions" = "Size";
 "dragon.studio.style_shape" = "Style and shape";
 "dragon.studio.advanced_style" = "Advanced appearance";
 "dragon.studio.binding" = "Name and bindings";
-"dragon.studio.control_settings" = "Edit control";
+"dragon.studio.control_settings" = "Full control editor";
 "dragon.studio.visibility" = "Visibility and profiles";
 "dragon.studio.base_visibility" = "Game/menu visibility";
 "dragon.studio.quick_actions" = "Quick actions";
 "dragon.studio.library" = "Control library";
 
 "dragon.studio.search_controls" = "Search controls";
+
+"dragon.studio.global_style" = "Whole HUD style";
+"dragon.studio.global_style_hint" = "Changes all compatible buttons' style. Does not change bindings or positions.";
+"dragon.studio.disabled" = "Disabled";
+"dragon.studio.disable_mode" = "Disable profile";
