@@ -525,6 +525,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         [self dragonCancelFloatingMovement];
         NSLog(@"Input: Controller connected!");
         GCController* controller = note.object;
+        if(!controller.extendedGamepad)return;
         [ControllerInput initKeycodeTable];
         [ControllerInput registerControllerCallbacks:controller];
         self.mousePointerView.hidden = isGrabbing;
@@ -543,9 +544,11 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         }
         if (self.floatingStick) [self updateControlHiddenState:self.toggleHidden];
     }];
-    if (GCController.controllers.count == 1) {
-        [ControllerInput initKeycodeTable];
-        [ControllerInput registerControllerCallbacks:GCController.controllers.firstObject];
+    for(GCController *controller in GCController.controllers)if(controller.extendedGamepad){
+        [ControllerInput registerControllerCallbacks:controller];
+        self.mousePointerView.hidden=isGrabbing;virtualMouseEnabled=YES;
+        if(getPrefBool(@"control.hardware_hide"))self.ctrlView.hidden=YES;
+        break;
     }
 
     [self.rootView addSubview:self.inputTextField];
@@ -570,6 +573,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self setNeedsUpdateOfPrefersPointerLocked];
 }
 - (void)viewWillDisappear:(BOOL)animated {
+    [ControllerInput reset];
     [self dragonCancelFloatingMovement];
     [super viewWillDisappear:animated];
 }
@@ -581,6 +585,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self.floatingStick cancelMovement];
 }
 - (void)dragonApplicationWillResign:(NSNotification *)note {
+    [ControllerInput reset];
     [self dragonCancelFloatingMovement];
 }
 - (void)dragonKeyboardChanged:(NSNotification *)note {
