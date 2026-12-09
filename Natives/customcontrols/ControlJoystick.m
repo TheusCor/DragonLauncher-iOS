@@ -1,6 +1,8 @@
 #import "ControlJoystick.h"
 #import "CustomControlsUtils.h"
 #import "../input/ControllerInput.h"
+#import "../SurfaceViewController.h"
+#include "../input/DragonTouchCursor.h"
 #import "../UIKit+hook.h"
 #import "../utils.h"
 #include "../glfw_keycodes.h"
@@ -15,10 +17,10 @@
 //#define DIRECTION_SOUTH 6
 #define DIRECTION_SOUTH_EAST 7
 
-extern BOOL leftShiftHeld;
-
-extern CGFloat lastXValue; // lastHorizontalValue
-extern CGFloat lastYValue; // lastVerticalValue
+// Menu cursor belongs to the touch joystick, not the physical gamepad.
+static __weak ControlJoystick *menuCursorOwner;
+static CGPoint menuCursorAxes;
+static CFTimeInterval menuCursorFrameTime;
 
 // From CustomControlsUtils
 NSMutableDictionary* createButton(NSString* name, int* keycodes, NSString* dynamicX, NSString* dynamicY, CGFloat width, CGFloat height);
@@ -30,6 +32,35 @@ NSMutableDictionary* createButton(NSString* name, int* keycodes, NSString* dynam
 @end
 
 @implementation ControlJoystick
+
++ (void)resetMenuCursor {
+    menuCursorOwner = nil;
+    menuCursorAxes = CGPointZero;
+    menuCursorFrameTime = 0;
+}
+
++ (void)tickMenuCursor {
+    ControlJoystick *owner = menuCursorOwner;
+    if (!owner) return;
+    UIViewController *root = UIWindow.mainWindow.rootViewController;
+    if (isGrabbing || isControlModifiable || !owner.window ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+        ![root isKindOfClass:SurfaceViewController.class] || root.presentedViewController) {
+        [self resetMenuCursor];
+        return;
+    }
+    for (UIView *view = owner; view; view = view.superview) {
+        if (view.hidden) { [self resetMenuCursor]; return; }
+    }
+    CFTimeInterval now = CACurrentMediaTime();
+    double scale = DragonTouchCursorFrameScale(now, menuCursorFrameTime);
+    menuCursorFrameTime = now;
+    double gain = DragonTouchCursorGain(menuCursorAxes.x, menuCursorAxes.y);
+    if (gain > 0 && scale > 0) {
+        [(SurfaceViewController *)root sendTouchPoint:CGPointMake(menuCursorAxes.x * gain * 18 * scale,
+            -menuCursorAxes.y * gain * 18 * scale) withEvent:ACTION_MOVE_MOTION];
+    }
+}
 
 + (id)buttonWithProperties:(NSMutableDictionary *)propArray {
     ControlJoystick *instance = [super buttonWithProperties:propArray];
@@ -102,13 +133,20 @@ NSMutableDictionary* createButton(NSString* name, int* keycodes, NSString* dynam
 - (void)touchesEnded:(NSSet *)touches withEvent:(UIEvent *)event {
     if (isControlModifiable) return;
 
-    lastXValue = lastYValue = 0;
+    if (menuCursorOwner == self) [ControlJoystick resetMenuCursor];
     if (isGrabbing && self.fwdLockView && CGRectContainsPoint(self.fwdLockView.frame, [touches.anyObject locationInView:self])) {
         self.fwdLockView.center = self.thumb.center;
     } else {
         self.thumb.center = self.mCenter;
         [self callbackMoveX:0 Y:0];
     }
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (menuCursorOwner == self) [ControlJoystick resetMenuCursor];
+    if (isControlModifiable) return;
+    self.thumb.center = self.mCenter;
+    if (isGrabbing) [self callbackMoveX:0 Y:0];
 }
 
 - (void)callbackMoveX:(CGFloat)xValue Y:(CGFloat)yValue {
@@ -124,9 +162,14 @@ NSMutableDictionary* createButton(NSString* name, int* keycodes, NSString* dynam
 #endif
 
     if (!isGrabbing) {
-        // Update virtual mouse position
-        lastXValue = xValue;
-        lastYValue = yValue;
+        // Menu cursor must work even when no GCController is connected.
+        if (xValue == 0 && yValue == 0) {
+            if (menuCursorOwner == self) [ControlJoystick resetMenuCursor];
+        } else {
+            if (menuCursorOwner != self) menuCursorFrameTime = 0;
+            menuCursorOwner = self;
+            menuCursorAxes = CGPointMake(xValue, yValue);
+        }
         return;
     }
 
@@ -156,7 +199,7 @@ NSMutableDictionary* createButton(NSString* name, int* keycodes, NSString* dynam
     }
 
     // Update WASD states
-    int mod = leftShiftHeld ? GLFW_MOD_SHIFT : 0;
+    int mod = [ControllerInput isShiftHeld] ? GLFW_MOD_SHIFT : 0;
     CallbackBridge_nativeSendKey(GLFW_KEY_W, 0,
         direction >= DIRECTION_NORTH_EAST &&
         direction <= DIRECTION_NORTH_WEST,

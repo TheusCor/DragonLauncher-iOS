@@ -116,6 +116,9 @@ jobs:
           python3 tests/dragon_studio_navigation_test.py
           clang -std=c11 -Wall -Wextra -Werror tests/dragon_gamepad_test.c -lm -o "$RUNNER_TEMP/dragon-gamepad-test"
           "$RUNNER_TEMP/dragon-gamepad-test"
+          clang -std=c11 -Wall -Wextra -Werror tests/dragon_touch_cursor_test.c -lm -o "$RUNNER_TEMP/dragon-touch-cursor-test"
+          "$RUNNER_TEMP/dragon-touch-cursor-test"
+          python3 tests/dragon_input_isolation_test.py
 
       - name: Build iOS IPA
         env:

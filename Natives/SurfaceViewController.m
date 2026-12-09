@@ -363,6 +363,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     // Perform Gamepad joystick ticking, while also controlling frame rate?
     id tickInput = ^{
         [GyroInput tick];
+        [ControlJoystick tickMenuCursor];
         [ControllerInput tick];
     };
     CADisplayLink *displayLink = [CADisplayLink displayLinkWithTarget:tickInput selector:@selector(invoke)];
@@ -573,6 +574,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self setNeedsUpdateOfPrefersPointerLocked];
 }
 - (void)viewWillDisappear:(BOOL)animated {
+    [ControlJoystick resetMenuCursor];
     [ControllerInput reset];
     [self dragonCancelFloatingMovement];
     [super viewWillDisappear:animated];
@@ -585,6 +587,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self.floatingStick cancelMovement];
 }
 - (void)dragonApplicationWillResign:(NSNotification *)note {
+    [ControlJoystick resetMenuCursor];
     [ControllerInput reset];
     [self dragonCancelFloatingMovement];
 }
@@ -755,6 +758,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 
 - (void)updateGrabState {
+    [ControlJoystick resetMenuCursor];
     [self dragonCancelFloatingMovement];
     // Update cursor position
     if (isGrabbing == JNI_TRUE) {

@@ -8,5 +8,6 @@
 + (void)unregisterControllerCallbacks:(GCController *)controller;
 + (void)tick;
 + (void)reset;
++ (BOOL)isShiftHeld;
 
 @end

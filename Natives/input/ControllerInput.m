@@ -63,6 +63,9 @@ static CFTimeInterval lastFrameTime;
     for(int i=0;i<4;i++)if(!(movementMask&bits[i])&&(mask&bits[i]))[self holdKey:keys[i] pressed:YES];
     movementMask=mask;
 }
++ (BOOL)isShiftHeld {
+    return [keyCounts[@(GLFW_KEY_LEFT_SHIFT)] unsignedIntValue] > 0;
+}
 + (void)reset {
     for(NSNumber *key in keyCounts.allKeys)[self emitKey:key.intValue pressed:NO];
     [keyCounts removeAllObjects];[buttonBindings removeAllObjects];
