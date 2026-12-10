@@ -5,6 +5,8 @@
 #import "PLProfiles.h"
 #import "SurfaceViewController.h"
 #import "utils.h"
+#import "input/ControllerInput.h"
+#import "customcontrols/ControlJoystick.h"
 
 @implementation SurfaceViewController(Navigation)
 
@@ -97,7 +99,10 @@
         return;
     }
     [self dragonCancelFloatingMovement];
+    [ControlJoystick resetMenuCursor];
+    [ControllerInput reset];
     self.dragonMenuOpen=open;
+    if(!open&&self.menuView.indexPathForSelectedRow)[self.menuView deselectRowAtIndexPath:self.menuView.indexPathForSelectedRow animated:NO];
     if (open) {
         self.dragonMenuHandle.hidden=NO;
         self.dragonMenuShield.alpha=0;
@@ -202,6 +207,28 @@
 - (void)actionOpenNavigationMenu {
     [self dragonSetMenuOpen:!self.dragonMenuOpen animated:YES];
 }
+- (void)dragonToggleGamepadMenu {
+    if(self.presentedViewController||!self.menuView)return;
+    [self actionOpenNavigationMenu];
+    if(self.dragonMenuOpen&&self.menuArray.count)
+        [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]
+            animated:NO scrollPosition:UITableViewScrollPositionNone];
+}
+- (void)dragonMoveGamepadMenuSelection:(NSInteger)direction {
+    if(!self.dragonMenuOpen||self.presentedViewController||!self.menuArray.count)return;
+    NSIndexPath *selection=self.menuView.indexPathForSelectedRow;
+    NSInteger row=selection?selection.row+direction:0;
+    NSInteger count=(NSInteger)self.menuArray.count;
+    row=MAX(0,MIN(count-1,row));
+    [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]
+        animated:NO scrollPosition:UITableViewScrollPositionNone];
+}
+- (void)dragonActivateGamepadMenuSelection {
+    if(!self.dragonMenuOpen||self.presentedViewController)return;
+    NSIndexPath *selection=self.menuView.indexPathForSelectedRow;
+    if(!selection){[self dragonMoveGamepadMenuSelection:0];return;}
+    [self tableView:self.menuView didSelectRowAtIndexPath:selection];
+}
 
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     if (!self.menuView.hidden) {
@@ -230,6 +257,9 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"cell"];
     }
     cell.backgroundColor=UIColor.clearColor;
+    UIView *selected=[UIView new];
+    selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
+    cell.selectedBackgroundView=selected;
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
     NSInteger command=[@[@2,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=localize(self.menuArray[command],nil);

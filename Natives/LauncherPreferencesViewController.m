@@ -266,6 +266,12 @@
                 @"canDismissWithSwipe": @NO,
                 @"class": LauncherPrefContCfgViewController.class
             },
+            @{@"key": @"dragon_gamepad_home_menu",
+                @"icon": @"house", @"hasDetail": @YES, @"type": self.typeSwitch
+            },
+            @{@"key": @"dragon_gamepad_menu_chord",
+                @"icon": @"gamecontroller", @"hasDetail": @YES, @"type": self.typeSwitch
+            },
             @{@"key": @"dragon_gamepad_monitor",
                 @"icon": @"gamecontroller.fill", @"hasDetail": @YES,
                 @"type": self.typeSwitch, @"requestReload": @YES

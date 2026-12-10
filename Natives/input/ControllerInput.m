@@ -5,6 +5,7 @@
 #import "../utils.h"
 #include "../glfw_keycodes.h"
 #include "DragonGamepad.h"
+#include "DragonMenuChord.h"
 
 // Main-queue gamepad state, separate from touch HUD and keyboard state.
 static GCController *activeController;
@@ -15,8 +16,60 @@ static uint8_t movementMask;
 static BOOL shiftToggle,needsNeutral;
 static int inputContext;
 static CFTimeInterval lastFrameTime;
+static BOOL homeShortcutEnabled, centerChordEnabled, gameSurfaceVisible;
+static DragonMenuChord centerChord;
+static GCControllerButtonInput *claimedHome;
+static NSInteger previousHomeGestureState;
 
 @implementation ControllerInput
+
++ (GCControllerButtonInput *)homeButtonForController:(GCController *)controller {
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        return controller.physicalInputProfile.buttons[GCInputButtonHome] ?: controller.extendedGamepad.buttonHome;
+    }
+    return nil;
+}
++ (void)suspendHomeCapture {
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        if (claimedHome) claimedHome.preferredSystemGestureState=(GCSystemGestureState)previousHomeGestureState;
+    }
+    claimedHome=nil;
+}
++ (void)refreshHomeCapture:(BOOL)allowed {
+    GCControllerButtonInput *home=allowed&&homeShortcutEnabled?[self homeButtonForController:activeController]:nil;
+    if(home==claimedHome)return;
+    [self suspendHomeCapture];
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        if(home){
+            previousHomeGestureState=home.preferredSystemGestureState;
+            home.preferredSystemGestureState=GCSystemGestureStateDisabled;
+            claimedHome=home;
+            NSLog(@"[DragonGamepad] Home requested: preferred=%ld systemBound=%d",(long)home.preferredSystemGestureState,home.boundToSystemGesture);
+        }
+    }
+}
++ (void)setGameSurfaceVisible:(BOOL)visible {
+    gameSurfaceVisible=visible;
+    if(!visible)[self suspendHomeCapture];
+}
++ (void)reloadMenuPreferences {
+    BOOL home=getPrefBool(@"control.dragon_gamepad_home_menu");
+    BOOL chord=getPrefBool(@"control.dragon_gamepad_menu_chord");
+    if(home!=homeShortcutEnabled||chord!=centerChordEnabled){
+        [self reset];
+        homeShortcutEnabled=home;centerChordEnabled=chord;
+        GCExtendedGamepad *pad=activeController.extendedGamepad;
+        centerChord.held=(pad.buttonOptions.pressed?DragonCenterView:0)|(pad.buttonMenu.pressed?DragonCenterMenu:0);
+        DragonMenuChordCancel(&centerChord);
+    }
+    if(!homeShortcutEnabled)[self suspendHomeCapture];
+}
++ (void)toggleNativeMenu {
+    UIViewController *root=UIWindow.mainWindow.rootViewController;
+    if(!gameSurfaceVisible||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive||
+       ![root isKindOfClass:SurfaceViewController.class]||root.presentedViewController)return;
+    [(SurfaceViewController *)root dragonToggleGamepadMenu];
+}
 
 + (GCController *)activeControllerForMonitoring {
     return activeController;
@@ -74,12 +127,17 @@ static CFTimeInterval lastFrameTime;
     for(NSNumber *key in keyCounts.allKeys)[self emitKey:key.intValue pressed:NO];
     [keyCounts removeAllObjects];[buttonBindings removeAllObjects];
     movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;inputContext=0;
+    DragonMenuChordCancel(&centerChord);
     // Keep physicalDown until release: a key held across contexts must not trigger a different binding.
 }
 + (BOOL)syncContext {
     UIViewController *root=UIWindow.mainWindow.rootViewController;
-    int context=activeController&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive&&
-        [root isKindOfClass:SurfaceViewController.class]&&!root.presentedViewController?(isGrabbing?1:2):0;
+    BOOL ready=activeController&&gameSurfaceVisible&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive&&
+        [root isKindOfClass:SurfaceViewController.class]&&!root.presentedViewController;
+    SurfaceViewController *surface=ready?(SurfaceViewController *)root:nil;
+    BOOL nativeMenu=surface&&(surface.dragonMenuOpen||(surface.menuView&&!surface.menuView.hidden));
+    int context=ready?(nativeMenu?3:(isGrabbing?1:2)):0;
+    [self refreshHomeCapture:ready];
     if(context!=inputContext){[self reset];inputContext=context;}
     return context!=0;
 }
@@ -88,6 +146,18 @@ static CFTimeInterval lastFrameTime;
     if(pressed){
         if([physicalDown containsObject:code])return;
         [physicalDown addObject:code];if(!ready)return;
+        if(controllerKeycode==GLFW_GAMEPAD_BUTTON_GUIDE&&homeShortcutEnabled){
+            NSLog(@"[DragonGamepad] Home press received by app");
+            [self toggleNativeMenu];return;
+        }
+        if(inputContext==3){
+            SurfaceViewController *vc=(id)UIWindow.mainWindow.rootViewController;
+            if(controllerKeycode==GLFW_GAMEPAD_BUTTON_DPAD_UP)[vc dragonMoveGamepadMenuSelection:-1];
+            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_DPAD_DOWN)[vc dragonMoveGamepadMenuSelection:1];
+            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_A)[vc dragonActivateGamepadMenuSelection];
+            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_B&&vc.dragonMenuOpen)[self toggleNativeMenu];
+            return;
+        }
         int key=[self keyForButton:controllerKeycode];
         if(key==GLFW_KEY_UNKNOWN)return;
         buttonBindings[code]=@(key);
@@ -100,12 +170,38 @@ static CFTimeInterval lastFrameTime;
         else [self holdKey:key pressed:NO];
     }
 }
++ (void)applyCenterActions:(DragonCenterActions)actions {
+    if(actions.toggle){
+        NSLog(@"[DragonGamepad] View+Menu shortcut received");
+        [self toggleNativeMenu];return;
+    }
+    const unsigned bits[]={DragonCenterView,DragonCenterMenu};
+    const int codes[]={GLFW_GAMEPAD_BUTTON_BACK,GLFW_GAMEPAD_BUTTON_START};
+    for(int i=0;i<2;i++)if(actions.press&bits[i])[self sendKeyEvent:codes[i] pressed:YES];
+    for(int i=0;i<2;i++)if(actions.release&bits[i])[self sendKeyEvent:codes[i] pressed:NO];
+}
++ (void)sendCenterEvent:(unsigned)bit pressed:(BOOL)pressed {
+    if(!centerChordEnabled){
+        [self sendKeyEvent:bit==DragonCenterView?GLFW_GAMEPAD_BUTTON_BACK:GLFW_GAMEPAD_BUTTON_START pressed:pressed];return;
+    }
+    BOOL ready=[self syncContext];
+    if(!ready){
+        DragonMenuChordObserveInactive(&centerChord,bit,pressed);return;
+    }
+    [self applyCenterActions:DragonMenuChordEvent(&centerChord,bit,pressed,CACurrentMediaTime())];
+}
 + (void)registerControllerCallbacks:(GCController *)controller {
     GCExtendedGamepad *gamepad=controller.extendedGamepad;
     if(!gamepad||activeController==controller||activeController)return;
     activeController=controller;controller.handlerQueue=dispatch_get_main_queue();
     buttonBindings=[NSMutableDictionary new];keyCounts=[NSMutableDictionary new];physicalDown=[NSMutableSet new];
     [self initKeycodeTable];[self reset];
+    centerChord=(DragonMenuChord){0};
+    [self reloadMenuPreferences];
+    centerChord.held=(gamepad.buttonOptions.pressed?DragonCenterView:0)|(gamepad.buttonMenu.pressed?DragonCenterMenu:0);
+    DragonMenuChordCancel(&centerChord);
+    GCControllerButtonInput *home=[self homeButtonForController:controller];
+    if(home.pressed)[physicalDown addObject:@(GLFW_GAMEPAD_BUTTON_GUIDE)];
     __weak GCController *weakController=controller;
     NSLog(@"[DragonGamepad] Connected: %@",controller.vendorName?:@"Extended gamepad");
     gamepad.leftShoulder.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
@@ -122,12 +218,12 @@ static CFTimeInterval lastFrameTime;
         if(weakController&&weakController==activeController)[self sendKeyEvent:GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER pressed:pressed];
     };
     gamepad.buttonOptions.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
-        if(weakController&&weakController==activeController)[self sendKeyEvent:GLFW_GAMEPAD_BUTTON_BACK pressed:pressed];
+        if(weakController&&weakController==activeController)[self sendCenterEvent:DragonCenterView pressed:pressed];
     };
     gamepad.buttonMenu.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
-        if(weakController&&weakController==activeController)[self sendKeyEvent:GLFW_GAMEPAD_BUTTON_START pressed:pressed];
+        if(weakController&&weakController==activeController)[self sendCenterEvent:DragonCenterMenu pressed:pressed];
     };
-    gamepad.buttonHome.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
+    home.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
         if(weakController&&weakController==activeController)[self sendKeyEvent:GLFW_GAMEPAD_BUTTON_GUIDE pressed:pressed];
     };
 
@@ -167,6 +263,8 @@ static CFTimeInterval lastFrameTime;
 }
 + (void)tick {
     if(![self syncContext])return;
+    if(centerChordEnabled)[self applyCenterActions:DragonMenuChordTick(&centerChord,CACurrentMediaTime())];
+    if(inputContext!=1&&inputContext!=2)return;
     GCExtendedGamepad *pad=activeController.extendedGamepad;if(!pad)return;
     float lx=pad.leftThumbstick.xAxis.value,ly=pad.leftThumbstick.yAxis.value;
     float rx=pad.rightThumbstick.xAxis.value,ry=pad.rightThumbstick.yAxis.value;
@@ -186,7 +284,8 @@ static CFTimeInterval lastFrameTime;
 }
 + (void)unregisterControllerCallbacks:(GCController *)controller {
     if(controller!=activeController)return;
-    [self reset];[physicalDown removeAllObjects];
+    [self suspendHomeCapture];
+    [self reset];[physicalDown removeAllObjects];centerChord=(DragonMenuChord){0};
     GCExtendedGamepad *gamepad=controller.extendedGamepad;
     gamepad.leftShoulder.pressedChangedHandler = nil;
     gamepad.rightShoulder.pressedChangedHandler = nil;
@@ -194,7 +293,8 @@ static CFTimeInterval lastFrameTime;
     gamepad.rightTrigger.pressedChangedHandler = nil;
     gamepad.buttonOptions.pressedChangedHandler = nil;
     gamepad.buttonMenu.pressedChangedHandler = nil;
-    gamepad.buttonHome.pressedChangedHandler = nil;
+    GCControllerButtonInput *home=[self homeButtonForController:controller];
+    home.pressedChangedHandler = nil;
     gamepad.buttonA.pressedChangedHandler = nil;
     gamepad.buttonB.pressedChangedHandler = nil;
     gamepad.buttonX.pressedChangedHandler = nil;

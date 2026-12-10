@@ -56,6 +56,9 @@ CGPoint lastVirtualMousePoint;
 @interface SurfaceViewController(Navigation)<UIGestureRecognizerDelegate, UITableViewDataSource, UITableViewDelegate>
 
 - (void)actionOpenNavigationMenu;
+- (void)dragonToggleGamepadMenu;
+- (void)dragonMoveGamepadMenuSelection:(NSInteger)direction;
+- (void)dragonActivateGamepadMenuSelection;
 - (void)layoutDragonMenu;
 - (void)didSelectMenuItem:(int)item;
 - (void)viewWillTransitionToSize_Navigation:(CGRect)frame;

@@ -417,14 +417,14 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
                 UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
         };
         [self.rootView insertSubview:self.floatingStick belowSubview:self.ctrlView];
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonApplicationWillResign:)
-            name:UIApplicationWillResignActiveNotification object:nil];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonKeyboardChanged:)
             name:GCKeyboardDidConnectNotification object:nil];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonKeyboardChanged:)
             name:GCKeyboardDidDisconnectNotification object:nil];
     }
 
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonApplicationWillResign:)
+        name:UIApplicationWillResignActiveNotification object:nil];
     [self performSelector:@selector(setupCategory_Navigation)];
     self.dragonGamepadMonitor = [[DragonGamepadMonitor alloc] initWithFrame:CGRectZero];
     [self.view insertSubview:self.dragonGamepadMonitor aboveSubview:self.rootView];
@@ -578,11 +578,13 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+    [ControllerInput setGameSurfaceVisible:YES];
     [self setNeedsUpdateOfPrefersPointerLocked];
 }
 - (void)viewWillDisappear:(BOOL)animated {
     [self.dragonGamepadMonitor updateController:nil];
     [ControlJoystick resetMenuCursor];
+    [ControllerInput setGameSurfaceVisible:NO];
     [ControllerInput reset];
     [self dragonCancelFloatingMovement];
     [super viewWillDisappear:animated];
@@ -596,6 +598,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 - (void)dragonApplicationWillResign:(NSNotification *)note {
     [ControlJoystick resetMenuCursor];
+    [ControllerInput suspendHomeCapture];
     [ControllerInput reset];
     [self dragonCancelFloatingMovement];
 }
@@ -640,6 +643,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 
 - (void)updatePreferenceChanges {
+    [ControllerInput reloadMenuPreferences];
     self.dragonMonitorEnabled = getPrefBool(@"control.dragon_gamepad_monitor");
     [self dragonLayoutGamepadMonitor];
     [self dragonTickGamepadMonitor];

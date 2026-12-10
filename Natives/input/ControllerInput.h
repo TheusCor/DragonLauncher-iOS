@@ -9,6 +9,9 @@
 + (void)tick;
 + (void)reset;
 + (BOOL)isShiftHeld;
++ (void)reloadMenuPreferences;
++ (void)setGameSurfaceVisible:(BOOL)visible;
++ (void)suspendHomeCapture;
 + (GCController *)activeControllerForMonitoring;
 
 @end

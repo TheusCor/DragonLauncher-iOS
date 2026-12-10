@@ -540,3 +540,8 @@
 "dragon.monitor.tl" = "Superior esquerdo";
 "dragon.monitor.br" = "Inferior direito";
 "dragon.monitor.bl" = "Inferior esquerdo";
+
+"preference.title.dragon_gamepad_home_menu" = "Botão Xbox abre Dragon Menu";
+"preference.detail.dragon_gamepad_home_menu" = "Experimental. Solicita ao iOS o botão central enquanto joga. Se o menu do sistema abrir, permita o Dragon Launcher nas substituições do botão Início em Ajustes do iOS > Geral > Controle de Jogo.";
+"preference.title.dragon_gamepad_menu_chord" = "Atalho View + Menu";
+"preference.detail.dragon_gamepad_menu_chord" = "Pressione os dois botões centrais pequenos juntos para abrir ou fechar o Dragon Menu. As ações individuais podem aguardar até 180 ms para distinguir o atalho.";
