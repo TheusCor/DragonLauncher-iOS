@@ -654,7 +654,7 @@
 "preference.title.dragon_gamepad_home_menu" = "Home button opens Dragon Menu";
 "preference.detail.dragon_gamepad_home_menu" = "Experimental. Requests the controller Home button while playing. If the system menu opens, allow Dragon Launcher in Home Button Overrides in iOS Settings > General > Game Controller.";
 "preference.title.dragon_gamepad_menu_chord" = "View + Menu shortcut";
-"preference.detail.dragon_gamepad_menu_chord" = "Press both small center buttons together to open or close Dragon Menu. Individual presses may wait up to 180 ms to distinguish the shortcut.";
+"preference.detail.dragon_gamepad_menu_chord" = "Press View + Menu to open Quick Guide or Dragon Menu depending on the option. Individual buttons may wait up to 180 ms.";
 
 "preference.title.dragon_native_gamepad" = "Controller navigation";
 "preference.detail.dragon_native_gamepad" = "Experimental: D-pad or left stick navigates, A selects, B goes back, LB/RB scrolls. Some dialogs, fields and editors still require touch.";
@@ -682,3 +682,12 @@
 "dragon.gamepad.right_click" = "Right click / interact";
 "dragon.gamepad.middle_click" = "Middle click";
 "dragon.gamepad.unassigned" = "Unassigned";
+
+"preference.title.dragon_gamepad_quick_guide" = "View + Menu opens Quick Guide";
+"preference.detail.dragon_gamepad_quick_guide" = "With Home enabled, the chord opens Quick Guide; turn off to restore the Dragon Menu shortcut.";
+"dragon.gamepad.training" = "Manual training mode";
+"dragon.gamepad.training_on" = "On — D-pad WASD, A/RT click. Select to disable.";
+"dragon.gamepad.training_off" = "D-pad WASD, A/RT click for minigames. Turns off on gameplay.";
+"dragon.gamepad.close_guide" = "Return to game";
+"dragon.gamepad.monitor_hide" = "Hide";
+"dragon.gamepad.monitor_show" = "Show";

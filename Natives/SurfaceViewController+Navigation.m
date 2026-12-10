@@ -8,13 +8,78 @@
 #import "utils.h"
 #import "input/ControllerInput.h"
 #import "customcontrols/ControlJoystick.h"
+#import "customcontrols/CustomControlsUtils.h"
+#import "input/DragonModBindings.h"
+#import "glfw_keycodes.h"
+
+// Read-only, reflects active mappings rather than a hard-coded DBC preset.
+@interface DragonQuickGuideController : UITableViewController
+@property(nonatomic) BOOL gameplay;
+@property(nonatomic,strong) NSArray *rows;
+@property(nonatomic,strong) NSArray *catalog;
+@property(nonatomic,strong) NSDictionary *labels;
+@property(nonatomic,strong) UISegmentedControl *segments;
+@end
+@implementation DragonQuickGuideController
+- (void)viewDidLoad{
+    [super viewDidLoad];self.title=@"Dragon Quick Guide";self.gameplay=YES;self.catalog=DragonReadModBindings();
+    NSMutableArray *names=[NSMutableArray new],*codes=[NSMutableArray new];initKeycodeTable(names,codes);
+    NSMutableDictionary *labels=[NSMutableDictionary new];for(NSUInteger i=0;i<MIN(names.count,codes.count);i++)labels[codes[i]]=names[i];
+    labels[@(SPECIALBTN_MOUSEPRI)]=localize(@"dragon.gamepad.left_click",nil);
+    labels[@(SPECIALBTN_MOUSESEC)]=localize(@"dragon.gamepad.right_click",nil);
+    labels[@(SPECIALBTN_MOUSEMID)]=localize(@"dragon.gamepad.middle_click",nil);
+    labels[@0]=localize(@"dragon.gamepad.unassigned",nil);
+    labels[@(-GLFW_KEY_LEFT_SHIFT)]=localize(@"dragon.gamepad.shift_toggle",nil);
+    self.labels=labels;
+    self.segments=[[UISegmentedControl alloc] initWithItems:@[localize(@"controller_configurator.section.game_mappings",nil),localize(@"controller_configurator.section.menu_mappings",nil)]];
+    self.segments.selectedSegmentIndex=0;[self.segments addTarget:self action:@selector(changeSection:) forControlEvents:UIControlEventValueChanged];self.navigationItem.titleView=self.segments;
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(dragonCloseQuickGuide)];
+    [self refreshRows];
+}
+- (void)refreshRows{
+    NSMutableDictionary *byButton=[NSMutableDictionary new];
+    for(id entry in [ControllerInput dragonMappingForGameplay:self.gameplay])if([entry isKindOfClass:NSDictionary.class]&&[entry[@"gamepad_button"] isKindOfClass:NSNumber.class]&&[entry[@"keycode"] isKindOfClass:NSNumber.class])byButton[entry[@"gamepad_button"]]=entry;
+    self.rows=[byButton.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [a[@"gamepad_button"] compare:b[@"gamepad_button"]];}];[self.tableView reloadData];
+}
+- (void)changeSection:(UISegmentedControl *)sender{self.gameplay=sender.selectedSegmentIndex==0;[self refreshRows];}
+- (BOOL)dragonGamepadStepSection:(NSInteger)direction{(void)direction;self.segments.selectedSegmentIndex=1-self.segments.selectedSegmentIndex;[self changeSection:self.segments];return YES;}
+- (void)dragonCloseQuickGuide{[self.navigationController dismissViewControllerAnimated:YES completion:nil];}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 2;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section?self.rows.count:2;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{return section?localize(@"dragon.gamepad.profile",nil):@"Dragon Quick Guide";}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    cell.textLabel.numberOfLines=0;cell.detailTextLabel.numberOfLines=0;
+    if(!path.section){cell.textLabel.text=path.row?localize(@"dragon.gamepad.training",nil):localize(@"dragon.gamepad.close_guide",nil);cell.detailTextLabel.text=path.row?localize([ControllerInput dragonTrainingMode]?@"dragon.gamepad.training_on":@"dragon.gamepad.training_off",nil):@"B · View + Menu";return cell;}
+    NSDictionary *entry=self.rows[path.row];NSNumber *code=entry[@"keycode"];int button=[entry[@"gamepad_button"] intValue];
+    NSDictionary *titles=@{@(GLFW_GAMEPAD_BUTTON_A):@"A",@(GLFW_GAMEPAD_BUTTON_B):@"B",@(GLFW_GAMEPAD_BUTTON_X):@"X",@(GLFW_GAMEPAD_BUTTON_Y):@"Y",@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@"LB",@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@"RB",@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@"LT",@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@"RT",@(GLFW_GAMEPAD_BUTTON_LEFT_THUMB):@"L3",@(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB):@"R3",@(GLFW_GAMEPAD_BUTTON_DPAD_UP):@"↑",@(GLFW_GAMEPAD_BUTTON_DPAD_DOWN):@"↓",@(GLFW_GAMEPAD_BUTTON_DPAD_LEFT):@"←",@(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT):@"→",@(GLFW_GAMEPAD_BUTTON_BACK):@"View",@(GLFW_GAMEPAD_BUTTON_START):@"Menu",@(GLFW_GAMEPAD_BUTTON_GUIDE):@"Xbox"};
+    cell.textLabel.text=titles[@(button)]?:[entry[@"gamepad_button"] stringValue];
+    NSMutableArray *actions=[NSMutableArray new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[actions addObject:item[@"name"]];
+    NSString *label=self.labels[code]?:code.stringValue;
+    cell.detailTextLabel.text=actions.count?[NSString stringWithFormat:@"%@ · %@",[actions componentsJoinedByString:@" / "],label]:label;
+    if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))cell.detailTextLabel.text=@"Dragon Guide";
+    cell.selectionStyle=UITableViewCellSelectionStyleNone;return cell;
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    [tableView deselectRowAtIndexPath:path animated:NO];if(path.section)return;
+    if(path.row)[ControllerInput dragonSetTrainingMode:![ControllerInput dragonTrainingMode]];
+    [self dragonCloseQuickGuide];
+}
+@end
 
 @implementation SurfaceViewController(Navigation)
+- (void)dragonOpenQuickGuide{
+    if(self.presentedViewController)return;
+    [self dragonSetMenuOpen:NO animated:NO];[ControllerInput reset];
+    DragonQuickGuideController *vc=[[DragonQuickGuideController alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:vc];nav.modalPresentationStyle=UIModalPresentationOverFullScreen;nav.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    [self presentViewController:nav animated:YES completion:nil];
+}
 
 // The side menu stays independent of the runtime HUD button. A dedicated
 // small handle consumes its own touch; the game surface is not transformed.
 - (void)initCategory_Navigation {
-    self.menuArray = @[@"game.menu.force_close", @"game.menu.log_output", @"game.menu.custom_controls", @"Settings", @"Dragon Gamepad Studio", @"dragon.gamepad.menu_mode"];
+    self.menuArray = @[@"game.menu.force_close", @"game.menu.log_output", @"game.menu.custom_controls", @"Settings", @"Dragon Gamepad Studio", @"dragon.gamepad.menu_mode", @"Dragon Quick Guide", @"Dragon Input"];
     self.dragonMenuShield = [[UIControl alloc] initWithFrame:self.view.bounds];
     self.dragonMenuShield.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     self.dragonMenuShield.backgroundColor=[UIColor colorWithWhite:0 alpha:.24];
@@ -262,13 +327,14 @@
     selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
     cell.selectedBackgroundView=selected;
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
-    NSInteger command=[@[@2,@4,@5,@3,@1,@0][indexPath.row] integerValue];
+    NSInteger command=[@[@2,@4,@6,@7,@5,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=command==5?localize(getPrefBool(@"control.dragon_java_menu_selection")?@"dragon.gamepad.selection_mode":@"dragon.gamepad.mouse_mode",nil):localize(self.menuArray[command],nil);
+    if(command==7)cell.textLabel.text=[NSString stringWithFormat:@"Dragon Input · %@",getPrefBool(@"control.dragon_gamepad_monitor")?localize(@"dragon.gamepad.monitor_hide",nil):localize(@"dragon.gamepad.monitor_show",nil)];
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     cell.textLabel.numberOfLines=2;
     cell.textLabel.textColor=command==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
     cell.backgroundColor=command==2?DragonGlassSelected():UIColor.clearColor;
-    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape",@"gamecontroller",@"cursorarrow"][command]];
+    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape",@"gamecontroller",@"cursorarrow",@"list.bullet.rectangle",@"eye"][command]];
     cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
 
@@ -277,7 +343,7 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
-    [self didSelectMenuItem:[@[@2,@4,@5,@3,@1,@0][indexPath.row] intValue]];
+    [self didSelectMenuItem:[@[@2,@4,@6,@7,@5,@3,@1,@0][indexPath.row] intValue]];
 }
 
 - (void)didSelectMenuItem:(int)item {
@@ -310,6 +376,11 @@
             [self.menuView reloadData];
             [self dragonSetMenuOpen:NO animated:NO];
             break;
+        case 6:[self dragonOpenQuickGuide];break;
+        case 7:
+            setPrefBool(@"control.dragon_gamepad_monitor",!getPrefBool(@"control.dragon_gamepad_monitor"));
+            self.dragonMonitorEnabled=getPrefBool(@"control.dragon_gamepad_monitor");
+            [self.menuView reloadData];[self dragonSetMenuOpen:NO animated:NO];[self dragonTickGamepadMonitor];break;
     }
 }
 

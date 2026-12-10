@@ -5,7 +5,7 @@
 #import "../LauncherPrefContCfgViewController.h"
 #import "../LauncherNavigationController.h"
 
-enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
+enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, DNQuick=256, DNQuickMenu=512 };
 @interface DragonNativeGamepad ()
 @property(nonatomic,weak) UIWindow *window;
 @property(nonatomic,strong) CADisplayLink *link;
@@ -220,12 +220,14 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
     if(p.dpad.right.pressed||x>.62)held|=DNRight;
     if(p.buttonA.pressed)held|=DNA;if(p.buttonB.pressed)held|=DNB;
     if(p.leftShoulder.pressed)held|=DNL;if(p.rightShoulder.pressed)held|=DNR;
+    if(p.buttonOptions.pressed)held|=DNQuick;if(p.buttonMenu.pressed)held|=DNQuickMenu;
     BOOL mouse=getPrefBool(@"control.dragon_native_mouse");
     UIViewController *front=[self frontOf:scope];
     if(scope!=self.scope||front!=self.front||controller!=self.controller||mouse!=self.mouseMode){self.front=front;[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
     float rightY=p.rightThumbstick.yAxis.value;
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
+    if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[front performSelector:@selector(dragonCloseQuickGuide)];[self clear];self.armed=NO;return;}
     if(edge&(DNL|DNR)){if([self stepTabs:(edge&DNR)?1:-1]){[self clear];self.armed=NO;return;}}
     if(fabs(rightY)>.20)[self scrollAmount:-copysign((fabs(rightY)-.20)/.80*19,rightY)];
     if(mouse){

@@ -280,6 +280,7 @@
             @{@"key": @"dragon_gamepad_menu_chord",
                 @"icon": @"gamecontroller", @"hasDetail": @YES, @"type": self.typeSwitch
             },
+            @{@"key": @"dragon_gamepad_quick_guide", @"icon": @"list.bullet.rectangle", @"hasDetail": @YES, @"type": self.typeSwitch},
             @{@"key": @"dragon_gamepad_monitor",
                 @"icon": @"gamecontroller.fill", @"hasDetail": @YES,
                 @"type": self.typeSwitch, @"requestReload": @YES

@@ -58,6 +58,8 @@ CGPoint lastVirtualMousePoint;
 
 - (void)actionOpenNavigationMenu;
 - (void)dragonToggleGamepadMenu;
+- (void)dragonOpenQuickGuide;
+- (void)dragonTickGamepadMonitor;
 - (void)dragonMoveGamepadMenuSelection:(NSInteger)direction;
 - (void)dragonActivateGamepadMenuSelection;
 - (void)layoutDragonMenu;

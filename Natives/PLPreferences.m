@@ -37,6 +37,7 @@
             @"dragon_java_menu_selection": @NO,
             @"dragon_gamepad_home_menu": @YES,
             @"dragon_gamepad_menu_chord": @YES,
+            @"dragon_gamepad_quick_guide": @YES,
             @"dragon_gamepad_monitor": @YES,
             @"dragon_gamepad_monitor_corner": @"tr",
             @"dragon_gamepad_monitor_size": @(32),

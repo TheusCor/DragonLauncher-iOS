@@ -1018,7 +1018,7 @@ static UIColor *DragonPanel(void) {
     return self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return self.selectedMode==0?localize(@"dragon.touch_next",nil):@"Xbox Series · LB/RB • RS ↕";
+    return self.selectedMode==0?localize(@"dragon.touch_next",nil):@"Xbox Series · LB/RB • RS ↕\nFoto: Der. Bellemer / CC BY-SA 4.0 (Wikimedia Commons)";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (self.selectedMode == 1 && indexPath.row == 2) {

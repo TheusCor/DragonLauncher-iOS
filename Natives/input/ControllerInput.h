@@ -4,6 +4,9 @@
 @interface ControllerInput : NSObject
 
 + (void)initKeycodeTable;
++ (NSArray *)dragonMappingForGameplay:(BOOL)gameplay;
++ (BOOL)dragonTrainingMode;
++ (void)dragonSetTrainingMode:(BOOL)enabled;
 + (void)registerControllerCallbacks:(GCController *)controller;
 + (void)unregisterControllerCallbacks:(GCController *)controller;
 + (void)tick;

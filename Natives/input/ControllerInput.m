@@ -15,7 +15,8 @@ static NSMutableSet<NSNumber *> *physicalDown;
 static uint8_t movementMask;
 static BOOL shiftToggle,needsNeutral;
 static int inputContext;
-static CFTimeInterval lastFrameTime;
+static CFTimeInterval lastFrameTime, lastMenuScroll;
+static BOOL trainingMode;
 static BOOL homeShortcutEnabled, centerChordEnabled, gameSurfaceVisible;
 static DragonMenuChord centerChord;
 static GCControllerButtonInput *claimedHome;
@@ -85,6 +86,9 @@ static NSInteger previousHomeGestureState;
     gameMap=[json[@"mGameMappingList"] isKindOfClass:NSArray.class]?json[@"mGameMappingList"]:@[];
     menuMap=[json[@"mMenuMappingList"] isKindOfClass:NSArray.class]?json[@"mMenuMappingList"]:@[];
 }
++ (NSArray *)dragonMappingForGameplay:(BOOL)gameplay {return [(gameplay?gameMap:menuMap) copy]?:@[];}
++ (BOOL)dragonTrainingMode{return trainingMode;}
++ (void)dragonSetTrainingMode:(BOOL)enabled{[self reset];trainingMode=enabled;}
 + (int)keyForButton:(int)code {
     int key=GLFW_KEY_UNKNOWN;
     for(id entry in (inputContext==1?gameMap:menuMap)){
@@ -126,7 +130,7 @@ static NSInteger previousHomeGestureState;
 + (void)reset {
     for(NSNumber *key in keyCounts.allKeys)[self emitKey:key.intValue pressed:NO];
     [keyCounts removeAllObjects];[buttonBindings removeAllObjects];
-    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;inputContext=0;
+    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=0;
     DragonMenuChordCancel(&centerChord);
     // Keep physicalDown until release: a key held across contexts must not trigger a different binding.
 }
@@ -152,6 +156,7 @@ static NSInteger previousHomeGestureState;
             if(![self homeButtonForController:activeController].pressed)[physicalDown removeObject:@(GLFW_GAMEPAD_BUTTON_GUIDE)];
         }
     }
+    if(context==1)trainingMode=NO;
     return context!=0;
 }
 + (void)sendKeyEvent:(int)controllerKeycode pressed:(BOOL)pressed {
@@ -187,6 +192,18 @@ static NSInteger previousHomeGestureState;
             }
         }
         if(key==GLFW_KEY_UNKNOWN)return;
+        if(inputContext==2&&trainingMode){
+            switch(controllerKeycode){
+                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_W;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_S;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_A;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_D;break;
+                case GLFW_GAMEPAD_BUTTON_A:case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
+                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
+                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
+                default:break;
+            }
+        }
         buttonBindings[code]=@(key);
         if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{
@@ -200,7 +217,11 @@ static NSInteger previousHomeGestureState;
 + (void)applyCenterActions:(DragonCenterActions)actions {
     if(actions.toggle){
         NSLog(@"[DragonGamepad] View+Menu shortcut received");
-        [self toggleNativeMenu];return;
+        if(homeShortcutEnabled&&getPrefBool(@"control.dragon_gamepad_quick_guide")){
+            SurfaceViewController *surface=(id)UIWindow.mainWindow.rootViewController;
+            [surface dragonOpenQuickGuide];
+        }else [self toggleNativeMenu];
+        return;
     }
     const unsigned bits[]={DragonCenterView,DragonCenterMenu};
     const int codes[]={GLFW_GAMEPAD_BUTTON_BACK,GLFW_GAMEPAD_BUTTON_START};
@@ -307,6 +328,7 @@ static NSInteger previousHomeGestureState;
         else return;
     }
     [self updateMovement:inputContext==1?DragonGamepadMovement(lx,ly):0];
+    if(inputContext==2&&fabs(ry)>.55&&now-lastMenuScroll>=.14){CallbackBridge_nativeSendScroll(0,ry>0?1:-1);lastMenuScroll=now;}
     double x=inputContext==1?rx:lx,y=inputContext==1?ry:ly;
     double gain=DragonGamepadLookGain(x,y);
     if(gain>0&&scale>0){
@@ -339,7 +361,7 @@ static NSInteger previousHomeGestureState;
     gamepad.rightThumbstick.valueChangedHandler = nil;
     gamepad.leftThumbstickButton.pressedChangedHandler = nil;
     gamepad.rightThumbstickButton.pressedChangedHandler = nil;
-    activeController=nil;
+    activeController=nil;trainingMode=NO;
     for(GCController *candidate in GCController.controllers)if(candidate!=controller&&candidate.extendedGamepad){[self registerControllerCallbacks:candidate];break;}
 }
 
