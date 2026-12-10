@@ -138,7 +138,20 @@ static NSInteger previousHomeGestureState;
     BOOL nativeMenu=surface&&(surface.dragonMenuOpen||(surface.menuView&&!surface.menuView.hidden));
     int context=ready?(nativeMenu?3:(isGrabbing?1:2)):0;
     [self refreshHomeCapture:ready];
-    if(context!=inputContext){[self reset];inputContext=context;}
+    if(context!=inputContext){
+        BOOL returning=inputContext==0&&context!=0;
+        [self reset];inputContext=context;
+        // Releases can occur while iOS owns the foreground. Reconcile the
+        // center buttons from physical state instead of retaining stale latches.
+        if(returning){
+            GCExtendedGamepad *pad=activeController.extendedGamepad;
+            centerChord.held=(pad.buttonOptions.pressed?DragonCenterView:0)|(pad.buttonMenu.pressed?DragonCenterMenu:0);
+            DragonMenuChordCancel(&centerChord);
+            if(!pad.buttonOptions.pressed)[physicalDown removeObject:@(GLFW_GAMEPAD_BUTTON_BACK)];
+            if(!pad.buttonMenu.pressed)[physicalDown removeObject:@(GLFW_GAMEPAD_BUTTON_START)];
+            if(![self homeButtonForController:activeController].pressed)[physicalDown removeObject:@(GLFW_GAMEPAD_BUTTON_GUIDE)];
+        }
+    }
     return context!=0;
 }
 + (void)sendKeyEvent:(int)controllerKeycode pressed:(BOOL)pressed {
@@ -186,9 +199,13 @@ static NSInteger previousHomeGestureState;
     }
     BOOL ready=[self syncContext];
     if(!ready){
-        DragonMenuChordObserveInactive(&centerChord,bit,pressed);return;
+        DragonMenuChordObserveInactive(&centerChord,bit,pressed);
+    }else{
+        [self applyCenterActions:DragonMenuChordEvent(&centerChord,bit,pressed,CACurrentMediaTime())];
     }
-    [self applyCenterActions:DragonMenuChordEvent(&centerChord,bit,pressed,CACurrentMediaTime())];
+    // A context reset may have consumed the release in the chord state.
+    // Clear the physical latch regardless; keyCounts were released by reset.
+    if(!pressed)[physicalDown removeObject:@(bit==DragonCenterView?GLFW_GAMEPAD_BUTTON_BACK:GLFW_GAMEPAD_BUTTON_START)];
 }
 + (void)registerControllerCallbacks:(GCController *)controller {
     GCExtendedGamepad *gamepad=controller.extendedGamepad;

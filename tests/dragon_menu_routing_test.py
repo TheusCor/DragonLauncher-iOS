@@ -12,3 +12,7 @@ assert "[ControllerInput setGameSurfaceVisible:NO];" in s
 assert "[ControllerInput suspendHomeCapture];" in s
 assert s.count("name:UIApplicationWillResignActiveNotification object:nil]")==1
 print("Dragon native menu routing and Home lifecycle source checks passed")
+
+assert "DragonMenuChordObserveInactive(&centerChord,bit,pressed);" in c
+assert "if(!pressed)[physicalDown removeObject:@(bit==DragonCenterView?GLFW_GAMEPAD_BUTTON_BACK:GLFW_GAMEPAD_BUTTON_START)]" in c
+assert "BOOL returning=inputContext==0&&context!=0;" in c
