@@ -661,7 +661,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
     self.mouseSpeed = getPrefFloat(@"control.mouse_speed") / 100.0;
 
-    virtualMouseEnabled = getPrefBool(@"control.virtmouse_enable");
+    virtualMouseEnabled = getPrefBool(@"control.virtmouse_enable") || [ControllerInput activeControllerForMonitoring]!=nil;
     self.mousePointerView.hidden = isGrabbing || !virtualMouseEnabled;
 
     // Update virtual mouse scale
@@ -981,6 +981,12 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     return touch == nil || touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled;
 }
 
+- (void)dragonRestoreGamepadCursor {
+    if(isGrabbing||![ControllerInput activeControllerForMonitoring]||self.presentedViewController||self.dragonMenuOpen)return;
+    virtualMouseEnabled=YES;
+    self.mousePointerView.hidden=NO;
+    [self.touchView bringSubviewToFront:self.mousePointerView];
+}
 - (void)sendTouchPoint:(CGPoint)location withEvent:(int)event
 {
     CGFloat screenScale = self.screenScale;

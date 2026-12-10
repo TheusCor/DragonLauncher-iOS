@@ -14,6 +14,9 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
 @property(nonatomic,weak) GCController *controller;
 @property(nonatomic) unsigned previous;
 @property(nonatomic) BOOL armed;
+@property(nonatomic) BOOL mouseMode;
+@property(nonatomic) CGPoint cursorPoint;
+@property(nonatomic,strong) UIImageView *cursor;
 @end
 @implementation DragonNativeGamepad
 - (instancetype)initWithWindow:(UIWindow *)window {
@@ -28,6 +31,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
 }
 - (void)clear {
     [self.outline removeFromSuperview];self.outline=nil;self.selected=nil;
+    [self.cursor removeFromSuperview];self.cursor=nil;
 }
 - (void)stop {
     [self.link invalidate];self.link=nil;[self clear];self.scope=nil;self.controller=nil;self.armed=NO;self.previous=0;
@@ -176,9 +180,33 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
     if(p.dpad.right.pressed||x>.62)held|=DNRight;
     if(p.buttonA.pressed)held|=DNA;if(p.buttonB.pressed)held|=DNB;
     if(p.leftShoulder.pressed)held|=DNL;if(p.rightShoulder.pressed)held|=DNR;
-    if(scope!=self.scope||controller!=self.controller){[self clear];self.scope=scope;self.controller=controller;self.armed=NO;}
+    BOOL mouse=getPrefBool(@"control.dragon_native_mouse");
+    if(scope!=self.scope||controller!=self.controller||mouse!=self.mouseMode){[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
     if(!self.armed){if(!held){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
+    if(mouse){
+        if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
+        if(!self.cursor){self.cursor=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MousePointer"]];self.cursor.userInteractionEnabled=NO;[self.window addSubview:self.cursor];}
+        float dx=fabs(x)>.18?x:0,dy=fabs(y)>.18?y:0;
+        if(p.dpad.left.pressed)dx=-1;if(p.dpad.right.pressed)dx=1;if(p.dpad.up.pressed)dy=1;if(p.dpad.down.pressed)dy=-1;
+        CGRect bounds=self.window.bounds;
+        self.cursorPoint=CGPointMake(MAX(0,MIN(bounds.size.width-1,self.cursorPoint.x+dx*9)),MAX(0,MIN(bounds.size.height-1,self.cursorPoint.y-dy*9)));
+        self.cursor.frame=CGRectMake(self.cursorPoint.x,self.cursorPoint.y,18,27);
+        [self.window bringSubviewToFront:self.cursor];
+        if(edge&(DNA|DNL|DNR)){
+            UIView *hit=[self.window hitTest:self.cursorPoint withEvent:nil];
+            if(hit&&[hit isDescendantOfView:scope.view]){
+                for(UIView *v=hit;v&&v!=scope.view;v=v.superview){
+                    if([self supportedControl:v]||[v isKindOfClass:UITableViewCell.class]){
+                        self.selected=v;
+                        if(edge&DNA)[self activate:v];else [self scroll:(edge&DNR)?1:-1];
+                        break;
+                    }
+                }
+            }
+        }
+        return;
+    }
     if(!edge){if(self.selected&&![self visible:self.selected])[self clear];else if(self.selected)[self focus:self.selected];return;}
     if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
     NSMutableArray<UIView *> *items=[NSMutableArray new];[self collect:scope.view into:items];

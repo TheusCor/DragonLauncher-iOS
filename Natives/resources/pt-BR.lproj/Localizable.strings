@@ -557,3 +557,10 @@
 "dragon.gamepad.profile_footer" = "Os comandos são lidos do options.txt sem alterá-lo. Salvar cria uma cópia independente para o perfil atual. Home abre o Dragon Menu quando o atalho está ligado.";
 
 "dragon.gamepad.shift_toggle" = "Alternar Shift";
+
+"preference.title.dragon_native_mouse" = "Modo Mouse no launcher";
+"preference.detail.dragon_native_mouse" = "Desligado: foco visual. Ligado: cursor pelo analógico, A ativa elementos compatíveis.";
+"preference.title.dragon_java_menu_selection" = "Seleção nos menus Java (experimental)";
+"preference.detail.dragon_java_menu_selection" = "Direcional e A enviam setas e Enter. Nem todo menu Java reconhece seleção; analógico e RT continuam como mouse.";
+"dragon.gamepad.selection_mode" = "Modo Seleção (Java)";
+"dragon.gamepad.mouse_mode" = "Modo Mouse (Java)";

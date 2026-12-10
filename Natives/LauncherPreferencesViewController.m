@@ -268,6 +268,12 @@
             @{@"key": @"dragon_native_gamepad",
                 @"icon": @"gamecontroller", @"hasDetail": @YES, @"type": self.typeSwitch
             },
+            @{@"key": @"dragon_native_mouse",
+                @"icon": @"cursorarrow", @"hasDetail": @YES, @"type": self.typeSwitch
+            },
+            @{@"key": @"dragon_java_menu_selection",
+                @"icon": @"arrow.up.and.down.and.arrow.left.and.right", @"hasDetail": @YES, @"type": self.typeSwitch
+            },
             @{@"key": @"dragon_gamepad_home_menu",
                 @"icon": @"house", @"hasDetail": @YES, @"type": self.typeSwitch
             },

@@ -2,6 +2,7 @@
 #import "DragonGlassStyle.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
+#import "LauncherPrefContCfgViewController.h"
 #import "PLProfiles.h"
 #import "SurfaceViewController.h"
 #import "utils.h"
@@ -13,7 +14,7 @@
 // The side menu stays independent of the runtime HUD button. A dedicated
 // small handle consumes its own touch; the game surface is not transformed.
 - (void)initCategory_Navigation {
-    self.menuArray = @[@"game.menu.force_close", @"game.menu.log_output", @"game.menu.custom_controls", @"Settings"];
+    self.menuArray = @[@"game.menu.force_close", @"game.menu.log_output", @"game.menu.custom_controls", @"Settings", @"Dragon Gamepad Studio", @"dragon.gamepad.menu_mode"];
     self.dragonMenuShield = [[UIControl alloc] initWithFrame:self.view.bounds];
     self.dragonMenuShield.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     self.dragonMenuShield.backgroundColor=[UIColor colorWithWhite:0 alpha:.24];
@@ -76,7 +77,7 @@
     UIEdgeInsets safe=self.view.safeAreaInsets;
     CGFloat width=MIN(286,MAX(172,(bounds.size.width-safe.left-safe.right)*.38));
     width=MIN(width,MAX(100,bounds.size.width-safe.left-safe.right-34));
-    CGFloat height=MIN(230,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
+    CGFloat height=MIN(38+48*self.menuArray.count,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
     CGFloat y=safe.top+(bounds.size.height-safe.top-safe.bottom-height)/2;
     CGFloat x=open ? bounds.size.width-safe.right-width-30 : bounds.size.width+8;
     return CGRectMake(x,y,width,height);
@@ -221,7 +222,7 @@
     NSInteger count=(NSInteger)self.menuArray.count;
     row=MAX(0,MIN(count-1,row));
     [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]
-        animated:NO scrollPosition:UITableViewScrollPositionNone];
+        animated:NO scrollPosition:UITableViewScrollPositionMiddle];
 }
 - (void)dragonActivateGamepadMenuSelection {
     if(!self.dragonMenuOpen||self.presentedViewController)return;
@@ -261,13 +262,13 @@
     selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
     cell.selectedBackgroundView=selected;
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
-    NSInteger command=[@[@2,@3,@1,@0][indexPath.row] integerValue];
-    cell.textLabel.text=localize(self.menuArray[command],nil);
+    NSInteger command=[@[@2,@4,@5,@3,@1,@0][indexPath.row] integerValue];
+    cell.textLabel.text=command==5?localize(getPrefBool(@"control.dragon_java_menu_selection")?@"dragon.gamepad.selection_mode":@"dragon.gamepad.mouse_mode",nil):localize(self.menuArray[command],nil);
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     cell.textLabel.numberOfLines=2;
     cell.textLabel.textColor=command==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
     cell.backgroundColor=command==2?DragonGlassSelected():UIColor.clearColor;
-    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape"][command]];
+    cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape",@"gamecontroller",@"cursorarrow"][command]];
     cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
 
@@ -276,7 +277,7 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
-    [self didSelectMenuItem:[@[@2,@3,@1,@0][indexPath.row] intValue]];
+    [self didSelectMenuItem:[@[@2,@4,@5,@3,@1,@0][indexPath.row] intValue]];
 }
 
 - (void)didSelectMenuItem:(int)item {
@@ -294,6 +295,20 @@
             break;
         case 3:
             [self actionOpenPreferences];
+            break;
+        case 4:{
+            [self dragonSetMenuOpen:NO animated:NO];
+            LauncherPrefContCfgViewController *vc=[LauncherPrefContCfgViewController new];
+            UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:vc];
+            nav.modalPresentationStyle=UIModalPresentationOverFullScreen;nav.modalInPresentation=YES;
+            [self presentViewController:nav animated:YES completion:nil];
+            break;
+        }
+        case 5:
+            [ControllerInput reset];
+            setPrefBool(@"control.dragon_java_menu_selection",!getPrefBool(@"control.dragon_java_menu_selection"));
+            [self.menuView reloadData];
+            [self dragonSetMenuOpen:NO animated:NO];
             break;
     }
 }

@@ -172,6 +172,20 @@ static NSInteger previousHomeGestureState;
             return;
         }
         int key=[self keyForButton:controllerKeycode];
+        // Java GUIs vary: keyboard selection is opt-in; analog cursor and RT click remain available.
+        if(inputContext==2&&getPrefBool(@"control.dragon_java_menu_selection")){
+            switch(controllerKeycode){
+                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_DPAD_UP;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_DPAD_DOWN;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_DPAD_LEFT;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_DPAD_RIGHT;break;
+                case GLFW_GAMEPAD_BUTTON_A:key=GLFW_KEY_ENTER;break;
+                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
+                case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
+                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
+                default:break;
+            }
+        }
         if(key==GLFW_KEY_UNKNOWN)return;
         buttonBindings[code]=@(key);
         if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
@@ -282,6 +296,7 @@ static NSInteger previousHomeGestureState;
     if(![self syncContext])return;
     if(centerChordEnabled)[self applyCenterActions:DragonMenuChordTick(&centerChord,CACurrentMediaTime())];
     if(inputContext!=1&&inputContext!=2)return;
+    if(inputContext==2)[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonRestoreGamepadCursor];
     GCExtendedGamepad *pad=activeController.extendedGamepad;if(!pad)return;
     float lx=pad.leftThumbstick.xAxis.value,ly=pad.leftThumbstick.yAxis.value;
     float rx=pad.rightThumbstick.xAxis.value,ry=pad.rightThumbstick.yAxis.value;

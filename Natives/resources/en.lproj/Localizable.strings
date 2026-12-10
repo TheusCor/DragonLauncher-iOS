@@ -667,3 +667,10 @@
 "dragon.gamepad.profile_footer" = "Bindings are read from options.txt without modifying it. Saving creates an independent copy for the current profile. Home opens Dragon Menu when enabled.";
 
 "dragon.gamepad.shift_toggle" = "Toggle Shift";
+
+"preference.title.dragon_native_mouse" = "Launcher mouse mode";
+"preference.detail.dragon_native_mouse" = "Off: visual focus. On: stick cursor, A activates supported controls.";
+"preference.title.dragon_java_menu_selection" = "Java menu selection (experimental)";
+"preference.detail.dragon_java_menu_selection" = "D-pad and A send arrows and Enter. Some Java menus lack focus support; stick and RT remain mouse.";
+"dragon.gamepad.selection_mode" = "Selection mode (Java)";
+"dragon.gamepad.mouse_mode" = "Mouse mode (Java)";

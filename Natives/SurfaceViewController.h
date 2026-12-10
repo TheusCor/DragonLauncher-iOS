@@ -26,6 +26,7 @@ CGPoint lastVirtualMousePoint;
 - (void)updateSavedResolution;
 - (void)updateGrabState;
 - (void)dragonCancelFloatingMovement;
+- (void)dragonRestoreGamepadCursor;
 
 + (GameSurfaceView *)surface;
 + (BOOL)isRunning;
