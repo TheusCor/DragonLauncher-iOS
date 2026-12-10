@@ -54,7 +54,7 @@
     NSDictionary *entry=self.rows[path.row];NSNumber *code=entry[@"keycode"];int button=[entry[@"gamepad_button"] intValue];
     NSDictionary *titles=@{@(GLFW_GAMEPAD_BUTTON_A):@"A",@(GLFW_GAMEPAD_BUTTON_B):@"B",@(GLFW_GAMEPAD_BUTTON_X):@"X",@(GLFW_GAMEPAD_BUTTON_Y):@"Y",@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@"LB",@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@"RB",@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@"LT",@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@"RT",@(GLFW_GAMEPAD_BUTTON_LEFT_THUMB):@"L3",@(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB):@"R3",@(GLFW_GAMEPAD_BUTTON_DPAD_UP):@"↑",@(GLFW_GAMEPAD_BUTTON_DPAD_DOWN):@"↓",@(GLFW_GAMEPAD_BUTTON_DPAD_LEFT):@"←",@(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT):@"→",@(GLFW_GAMEPAD_BUTTON_BACK):@"View",@(GLFW_GAMEPAD_BUTTON_START):@"Menu",@(GLFW_GAMEPAD_BUTTON_GUIDE):@"Xbox"};
     cell.textLabel.text=titles[@(button)]?:[entry[@"gamepad_button"] stringValue];
-    NSMutableArray *actions=[NSMutableArray new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[actions addObject:item[@"name"]];
+    NSMutableArray *actions=[NSMutableArray new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[actions addObject:DragonBindingDisplayName(item[@"name"])];
     NSString *label=self.labels[code]?:code.stringValue;
     cell.detailTextLabel.text=actions.count?[NSString stringWithFormat:@"%@ · %@",[actions componentsJoinedByString:@" / "],label]:label;
     if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))cell.detailTextLabel.text=@"Dragon Guide";
@@ -379,8 +379,7 @@
         case 6:[self dragonOpenQuickGuide];break;
         case 7:
             setPrefBool(@"control.dragon_gamepad_monitor",!getPrefBool(@"control.dragon_gamepad_monitor"));
-            self.dragonMonitorEnabled=getPrefBool(@"control.dragon_gamepad_monitor");
-            [self.menuView reloadData];[self dragonSetMenuOpen:NO animated:NO];[self dragonTickGamepadMonitor];break;
+            [self.menuView reloadData];[self dragonSetMenuOpen:NO animated:NO];[self dragonRefreshMonitorVisibility];break;
     }
 }
 

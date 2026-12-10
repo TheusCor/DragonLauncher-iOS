@@ -56,7 +56,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
     NSDictionary *item=(path.section?self.shownManual:self.shownCatalog)[path.row];
-    cell.textLabel.text=item[@"name"];cell.textLabel.numberOfLines=2;cell.detailTextLabel.text=item[@"value"];return cell;
+    cell.textLabel.text=DragonBindingDisplayName(item[@"name"]);cell.textLabel.numberOfLines=2;cell.detailTextLabel.text=item[@"value"];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=(path.section?self.shownManual:self.shownCatalog)[path.row];
@@ -175,7 +175,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         }
         cell.textLabel.text=title;
         NSString *label=self.codeLabels[code]?:[code description]?:@"—";
-        NSMutableArray *actual=[NSMutableArray new];for(NSDictionary *entry in self.catalog)if([entry[@"code"] isEqual:code])[actual addObject:entry[@"name"]];
+        NSMutableArray *actual=[NSMutableArray new];for(NSDictionary *entry in self.catalog)if([entry[@"code"] isEqual:code])[actual addObject:DragonBindingDisplayName(entry[@"name"])];
         if(actual.count==1)label=[NSString stringWithFormat:@"%@ · %@",actual.firstObject,label];
         else if(actual.count>1)label=[NSString stringWithFormat:@"%@ · %@",label,[actual componentsJoinedByString:@" / "]];
         // Do not claim a mod action solely because its default key matches. 

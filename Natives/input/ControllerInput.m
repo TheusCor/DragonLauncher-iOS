@@ -191,7 +191,6 @@ static NSInteger previousHomeGestureState;
                 default:break;
             }
         }
-        if(key==GLFW_KEY_UNKNOWN)return;
         if(inputContext==2&&trainingMode){
             switch(controllerKeycode){
                 case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_W;break;
@@ -204,6 +203,7 @@ static NSInteger previousHomeGestureState;
                 default:break;
             }
         }
+        if(key==GLFW_KEY_UNKNOWN)return;
         buttonBindings[code]=@(key);
         if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{

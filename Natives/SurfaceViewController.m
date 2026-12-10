@@ -935,6 +935,10 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
         corner:corner sizePercent:getPrefInt(@"control.dragon_gamepad_monitor_size")
         opacityPercent:getPrefInt(@"control.dragon_gamepad_monitor_opacity")];
 }
+- (void)dragonRefreshMonitorVisibility {
+    self.dragonMonitorEnabled=getPrefBool(@"control.dragon_gamepad_monitor");
+    [self dragonTickGamepadMonitor];
+}
 - (void)dragonTickGamepadMonitor {
     if (!self.dragonGamepadMonitor) return;
     BOOL visible = self.dragonMonitorEnabled && self.view.window &&

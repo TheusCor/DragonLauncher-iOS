@@ -691,3 +691,17 @@
 "dragon.gamepad.close_guide" = "Return to game";
 "dragon.gamepad.monitor_hide" = "Hide";
 "dragon.gamepad.monitor_show" = "Show";
+
+"dragon.binding.inventory" = "Inventory";
+"dragon.binding.jump" = "Jump";
+"dragon.binding.attack" = "Attack";
+"dragon.binding.use" = "Interact";
+"dragon.binding.sneak" = "Sneak";
+"dragon.binding.sprint" = "Sprint";
+"dragon.binding.drop" = "Drop item";
+"dragon.binding.chat" = "Chat";
+"dragon.binding.perspective" = "Perspective";
+"dragon.binding.forward" = "Forward";
+"dragon.binding.back" = "Back";
+"dragon.binding.left" = "Left";
+"dragon.binding.right" = "Right";

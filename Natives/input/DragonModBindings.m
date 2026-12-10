@@ -49,3 +49,9 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
     }
     return [out sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [a[@"name"] localizedCaseInsensitiveCompare:b[@"name"]];}];
 }
+
+NSString *DragonBindingDisplayName(NSString *name){
+    if(![name isKindOfClass:NSString.class])return @"";
+    NSDictionary *known=@{@"key.inventory":@"dragon.binding.inventory",@"key.jump":@"dragon.binding.jump",@"key.attack":@"dragon.binding.attack",@"key.use":@"dragon.binding.use",@"key.sneak":@"dragon.binding.sneak",@"key.sprint":@"dragon.binding.sprint",@"key.drop":@"dragon.binding.drop",@"key.chat":@"dragon.binding.chat",@"key.toggleperspective":@"dragon.binding.perspective",@"key.forward":@"dragon.binding.forward",@"key.back":@"dragon.binding.back",@"key.left":@"dragon.binding.left",@"key.right":@"dragon.binding.right"};
+    NSString *key=known[name.lowercaseString];return key?localize(key,nil):name;
+}

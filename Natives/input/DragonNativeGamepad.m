@@ -5,6 +5,12 @@
 #import "../LauncherPrefContCfgViewController.h"
 #import "../LauncherNavigationController.h"
 
+@protocol DragonNativeSectionNavigation <NSObject>
+@optional
+- (BOOL)dragonGamepadStepSection:(NSInteger)direction;
+- (void)dragonCloseQuickGuide;
+@end
+
 enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, DNQuick=256, DNQuickMenu=512 };
 @interface DragonNativeGamepad ()
 @property(nonatomic,weak) UIWindow *window;
@@ -140,8 +146,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     UIViewController *front=self.front;
     if([front respondsToSelector:@selector(dragonGamepadStepSection:)]) {
         // Explicit, public app-owned selector for Studio/segmented pages.
-        BOOL (*step)(id,SEL,NSInteger)=(void *)[front methodForSelector:@selector(dragonGamepadStepSection:)];
-        if(step(front,@selector(dragonGamepadStepSection:),direction))return YES;
+        if([(id<DragonNativeSectionNavigation>)front dragonGamepadStepSection:direction])return YES;
     }
     UINavigationController *nav=front.navigationController;
     return [nav isKindOfClass:LauncherNavigationController.class]&&[(LauncherNavigationController *)nav dragonGamepadStepTab:direction];
@@ -149,6 +154,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 - (BOOL)scroll:(NSInteger)direction {
     UIScrollView *scroll=nil;
     for(UIView *v=self.selected;v;v=v.superview)if([v isKindOfClass:UIScrollView.class]){scroll=(id)v;break;}
+    if(!scroll)scroll=[self scrollIn:self.front.view];
     if(!scroll)return NO;
     CGFloat low=-scroll.adjustedContentInset.top,high=MAX(low,scroll.contentSize.height-scroll.bounds.size.height+scroll.adjustedContentInset.bottom);
     CGFloat next=MIN(high,MAX(low,scroll.contentOffset.y+direction*MAX(52,scroll.bounds.size.height*.65)));
@@ -227,7 +233,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     float rightY=p.rightThumbstick.yAxis.value;
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
-    if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[front performSelector:@selector(dragonCloseQuickGuide)];[self clear];self.armed=NO;return;}
+    if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[(id<DragonNativeSectionNavigation>)front dragonCloseQuickGuide];[self clear];self.armed=NO;return;}
     if(edge&(DNL|DNR)){if([self stepTabs:(edge&DNR)?1:-1]){[self clear];self.armed=NO;return;}}
     if(fabs(rightY)>.20)[self scrollAmount:-copysign((fabs(rightY)-.20)/.80*19,rightY)];
     if(mouse){
