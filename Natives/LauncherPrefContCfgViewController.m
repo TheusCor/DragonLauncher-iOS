@@ -7,6 +7,7 @@
 #import "input/DragonModBindings.h"
 #import "glfw_keycodes.h"
 #import "utils.h"
+#import "ios_uikit_bridge.h"
 
 static NSString *DGMapFolder(void){return [NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];}
 static NSString *DGCurrentMap(void){
@@ -85,6 +86,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         if(key!=0&&!(key>0&&key<=GLFW_KEY_LAST)&&key!=SPECIALBTN_MOUSEPRI&&key!=SPECIALBTN_MOUSESEC&&key!=SPECIALBTN_MOUSEMID&&key!=SPECIALBTN_SCROLLUP&&key!=SPECIALBTN_SCROLLDOWN)continue;
         labels[values[i]]=names[i];[entries addObject:@{@"name":names[i],@"value":[values[i] stringValue],@"code":values[i]}];
     }
+    NSNumber *shift=@(-GLFW_KEY_LEFT_SHIFT);NSString *shiftLabel=localize(@"dragon.gamepad.shift_toggle",nil);
+    labels[shift]=shiftLabel;[entries addObject:@{@"name":shiftLabel,@"value":shift.stringValue,@"code":shift}];
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
 }
 - (void)loadMap:(NSString *)file{
@@ -96,7 +99,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         root=data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil]:nil;
     }
     if(![root isKindOfClass:NSMutableDictionary.class])root=[NSMutableDictionary new];
-    self.mapping=root;
+    self.mapping=root;if(!self.mapping[@"version"])self.mapping[@"version"]=@1;
     for(NSString *key in @[@"mGameMappingList",@"mMenuMappingList"]){
         if(![self.mapping[key] isKindOfClass:NSMutableArray.class])self.mapping[key]=[NSMutableArray new];
         NSMutableArray *list=self.mapping[key];
@@ -121,9 +124,10 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     }
     return result;
 }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section?[self visibleEntries:section].count:2;}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?[self visibleEntries:section].count:2;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
+    if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
     return section==0?localize(@"dragon.gamepad.profile",nil):localize(section==1?@"controller_configurator.section.game_mappings":@"controller_configurator.section.menu_mappings",nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{
@@ -132,12 +136,22 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"studio"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"studio"];
     cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=2;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
-    if(!path.section){
+    if(path.section==3){
+        NSString *style=path.row?@"playstation":@"xbox";
+        cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);
+        cell.detailTextLabel.text=nil;
+        cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
+    }else if(!path.section){
         cell.textLabel.text=localize(path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
         cell.detailTextLabel.text=path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
     }else{
         NSDictionary *entry=[self visibleEntries:path.section][path.row];NSNumber *code=entry[@"keycode"];
-        cell.textLabel.text=DGButtonTitle(entry[@"gamepad_button"],entry[@"name"]);
+        NSString *title=DGButtonTitle(entry[@"gamepad_button"],entry[@"name"]);
+        if([getPrefObject(@"control.controller_type") isEqualToString:@"playstation"]){
+            NSDictionary *ps=@{@"A":@"×",@"B":@"○",@"X":@"□",@"Y":@"△",@"LB":@"L1",@"RB":@"R1",@"LT":@"L2",@"RT":@"R2",@"View":@"Create",@"Menu":@"Options",@"Home":@"PS"};
+            title=ps[title]?:title;
+        }
+        cell.textLabel.text=title;
         NSString *label=self.codeLabels[code]?:[code description]?:@"—";
         if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu")){
             cell.detailTextLabel.text=@"Dragon Menu";cell.accessoryType=UITableViewCellAccessoryNone;cell.selectionStyle=UITableViewCellSelectionStyleNone;
@@ -147,6 +161,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     [tableView deselectRowAtIndexPath:path animated:NO];
+    if(path.section==3){setPrefObject(@"control.controller_type",path.row?@"playstation":@"xbox");[self.tableView reloadData];return;}
     if(!path.section){if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
     NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
     if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
@@ -156,7 +171,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     [self.navigationController pushViewController:picker animated:YES];
 }
 - (void)chooseFile{
-    FileListViewController *vc=[FileListViewController new];vc.listPath=DGMapFolder();__weak typeof(self) owner=self;
+    FileListViewController *vc=[FileListViewController new];vc.dragonReadOnly=YES;vc.listPath=DGMapFolder();__weak typeof(self) owner=self;
     vc.whenItemSelected=^(NSString *name){NSString *file=name.lastPathComponent;if(![file.pathExtension.lowercaseString isEqualToString:@"json"])file=[file stringByAppendingPathExtension:@"json"];[owner loadMap:file];};
     vc.modalPresentationStyle=UIModalPresentationPopover;vc.preferredContentSize=CGSizeMake(350,300);
     vc.popoverPresentationController.sourceView=self.tableView;
@@ -184,6 +199,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     self.fileName=file;self.baseline=[self snapshot];[ControllerInput reset];[ControllerInput initKeycodeTable];[self.tableView reloadData];return YES;
 }
 - (void)actionMenuSave{[self saveProfile];}
+- (void)dragonGamepadBack{[self exitButtonSelector];}
 - (void)exitButtonSelector{
     if([self.baseline isEqual:[self snapshot]]){
         [self.navigationController dismissViewControllerAnimated:YES completion:nil];return;

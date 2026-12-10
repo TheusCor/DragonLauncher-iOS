@@ -14,3 +14,8 @@ assert "DragonReadModBindings()" in studio
 assert "options.txt" in mods and "writeToFile" not in mods
 assert "DragonLegacyKeyToGLFW" in mods and "key.keyboard." in mods
 print("Native navigation and Studio isolation checks passed")
+
+assert "vc.dragonReadOnly=YES" in studio
+assert "dragonGamepadBack" in native and "dragonGamepadBack" in studio
+assert "control.controller_type" in studio
+assert '#import "../utils.h"' in mods

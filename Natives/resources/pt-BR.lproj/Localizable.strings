@@ -555,3 +555,5 @@
 "dragon.gamepad.profile" = "Perfil ativo";
 "dragon.gamepad.save_profile" = "Salvar cópia neste perfil";
 "dragon.gamepad.profile_footer" = "Os comandos são lidos do options.txt sem alterá-lo. Salvar cria uma cópia independente para o perfil atual. Home abre o Dragon Menu quando o atalho está ligado.";
+
+"dragon.gamepad.shift_toggle" = "Alternar Shift";

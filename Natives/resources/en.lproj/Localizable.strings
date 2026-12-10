@@ -665,3 +665,5 @@
 "dragon.gamepad.profile" = "Active profile";
 "dragon.gamepad.save_profile" = "Save copy to this profile";
 "dragon.gamepad.profile_footer" = "Bindings are read from options.txt without modifying it. Saving creates an independent copy for the current profile. Home opens Dragon Menu when enabled.";
+
+"dragon.gamepad.shift_toggle" = "Toggle Shift";

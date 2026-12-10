@@ -2,6 +2,7 @@
 #import "ControllerInput.h"
 #import "../SurfaceViewController.h"
 #import "../LauncherPreferences.h"
+#import "../LauncherPrefContCfgViewController.h"
 
 enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
 @interface DragonNativeGamepad ()
@@ -138,10 +139,18 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
     if([scope isKindOfClass:UINavigationController.class])return (id)scope;
     return scope.navigationController;
 }
+- (BOOL)hasEditingView:(UIView *)view {
+    if(view.isFirstResponder&&([view isKindOfClass:UITextField.class]||[view isKindOfClass:UITextView.class]))return YES;
+    for(UIView *child in view.subviews)if([self hasEditingView:child])return YES;
+    return NO;
+}
 - (void)back:(UIViewController *)scope {
-    if([self.window endEditing:NO])return;
+    if([self hasEditingView:scope.view]){[scope.view endEditing:YES];return;}
     UINavigationController *nav=[self navigationFor:self.selected scope:scope];
     if(nav.viewControllers.count>1){[nav popViewControllerAnimated:YES];return;}
+    if([nav.topViewController isKindOfClass:LauncherPrefContCfgViewController.class]){
+        [(LauncherPrefContCfgViewController *)nav.topViewController dragonGamepadBack];return;
+    }
     // Never bypass save/discard prompts or modalInPresentation.
     UIViewController *modal=nav?:scope;
     if(modal.presentingViewController&&!modal.modalInPresentation&&![modal isKindOfClass:UIAlertController.class])
