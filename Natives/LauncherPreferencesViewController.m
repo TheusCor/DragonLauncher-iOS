@@ -262,9 +262,11 @@
             @{@"key": @"default_gamepad_ctrl",
                 @"icon": @"hammer",
                 @"type": self.typeChildPane,
-                @"enableCondition": whenNotInGame,
                 @"canDismissWithSwipe": @NO,
                 @"class": LauncherPrefContCfgViewController.class
+            },
+            @{@"key": @"dragon_native_gamepad",
+                @"icon": @"gamecontroller", @"hasDetail": @YES, @"type": self.typeSwitch
             },
             @{@"key": @"dragon_gamepad_home_menu",
                 @"icon": @"house", @"hasDetail": @YES, @"type": self.typeSwitch

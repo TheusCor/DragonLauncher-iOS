@@ -545,3 +545,13 @@
 "preference.detail.dragon_gamepad_home_menu" = "Experimental. Solicita ao iOS o botão central enquanto joga. Se o menu do sistema abrir, permita o Dragon Launcher nas substituições do botão Início em Ajustes do iOS > Geral > Controle de Jogo.";
 "preference.title.dragon_gamepad_menu_chord" = "Atalho View + Menu";
 "preference.detail.dragon_gamepad_menu_chord" = "Pressione os dois botões centrais pequenos juntos para abrir ou fechar o Dragon Menu. As ações individuais podem aguardar até 180 ms para distinguir o atalho.";
+
+"preference.title.dragon_native_gamepad" = "Navegação pelo controle";
+"preference.detail.dragon_native_gamepad" = "Experimental: direcional ou analógico esquerdo navega, A seleciona, B volta, LB/RB rola a lista. Alguns diálogos, campos e editores ainda exigem toque.";
+"dragon.gamepad.choose" = "Escolher comando";
+"dragon.gamepad.manual" = "Teclas e mouse";
+"dragon.gamepad.mod_commands" = "Comandos da instância e mods";
+"dragon.gamepad.no_commands" = "Nenhum comando reconhecido no options.txt. Abra o jogo e confira as teclas; você também pode mapear manualmente.";
+"dragon.gamepad.profile" = "Perfil ativo";
+"dragon.gamepad.save_profile" = "Salvar cópia neste perfil";
+"dragon.gamepad.profile_footer" = "Os comandos são lidos do options.txt sem alterá-lo. Salvar cria uma cópia independente para o perfil atual. Home abre o Dragon Menu quando o atalho está ligado.";

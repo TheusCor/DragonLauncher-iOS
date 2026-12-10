@@ -1,10 +1,12 @@
 #import "SceneDelegate.h"
 #import "ios_uikit_bridge.h"
 #import "utils.h"
+#import "input/DragonNativeGamepad.h"
 
 extern UIWindow *mainWindow;
 
 @interface SceneDelegate ()
+@property(nonatomic,strong) DragonNativeGamepad *dragonNativeGamepad;
 
 @end
 
@@ -18,10 +20,12 @@ extern UIWindow *mainWindow;
     mainWindow = self.window;
     launchInitialViewController(self.window);
     [self.window makeKeyAndVisible];
+    self.dragonNativeGamepad=[[DragonNativeGamepad alloc] initWithWindow:self.window];
 }
 
 
 - (void)sceneDidDisconnect:(UIScene *)scene {
+    [self.dragonNativeGamepad stop];
     // Called as the scene is being released by the system.
     // This occurs shortly after the scene enters the background, or when its session is discarded.
     // Release any resources associated with this scene that can be re-created the next time the scene connects.
@@ -30,12 +34,14 @@ extern UIWindow *mainWindow;
 
 
 - (void)sceneDidBecomeActive:(UIScene *)scene {
+    [self.dragonNativeGamepad start];
     // Called when the scene has moved from an inactive state to an active state.
     // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
 }
 
 
 - (void)sceneWillResignActive:(UIScene *)scene {
+    [self.dragonNativeGamepad stop];
     // Called when the scene will move from an active state to an inactive state.
     // This may occur due to temporary interruptions (ex. an incoming phone call).
 }

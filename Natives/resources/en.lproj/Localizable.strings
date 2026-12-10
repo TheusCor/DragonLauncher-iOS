@@ -655,3 +655,13 @@
 "preference.detail.dragon_gamepad_home_menu" = "Experimental. Requests the controller Home button while playing. If the system menu opens, allow Dragon Launcher in Home Button Overrides in iOS Settings > General > Game Controller.";
 "preference.title.dragon_gamepad_menu_chord" = "View + Menu shortcut";
 "preference.detail.dragon_gamepad_menu_chord" = "Press both small center buttons together to open or close Dragon Menu. Individual presses may wait up to 180 ms to distinguish the shortcut.";
+
+"preference.title.dragon_native_gamepad" = "Controller navigation";
+"preference.detail.dragon_native_gamepad" = "Experimental: D-pad or left stick navigates, A selects, B goes back, LB/RB scrolls. Some dialogs, fields and editors still require touch.";
+"dragon.gamepad.choose" = "Choose action";
+"dragon.gamepad.manual" = "Keyboard and mouse";
+"dragon.gamepad.mod_commands" = "Instance and mod bindings";
+"dragon.gamepad.no_commands" = "No supported options.txt bindings found. Launch the game and check bindings; manual mapping is also available.";
+"dragon.gamepad.profile" = "Active profile";
+"dragon.gamepad.save_profile" = "Save copy to this profile";
+"dragon.gamepad.profile_footer" = "Bindings are read from options.txt without modifying it. Saving creates an independent copy for the current profile. Home opens Dragon Menu when enabled.";

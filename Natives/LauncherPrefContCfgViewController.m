@@ -1,315 +1,197 @@
-#import <Foundation/Foundation.h>
-#import <objc/runtime.h>
-
-#import "input/ControllerInput.h"
-#import "customcontrols/CustomControlsUtils.h"
-#import "FileListViewController.h"
-#import "LauncherNavigationController.h"
-#import "LauncherPreferences.h"
 #import "LauncherPrefContCfgViewController.h"
-#import "PickTextField.h"
-#import "ios_uikit_bridge.h"
+#import "LauncherPreferences.h"
+#import "PLProfiles.h"
+#import "FileListViewController.h"
+#import "customcontrols/CustomControlsUtils.h"
+#import "input/ControllerInput.h"
+#import "input/DragonModBindings.h"
+#import "glfw_keycodes.h"
 #import "utils.h"
 
-#include "glfw_keycodes.h"
+static NSString *DGMapFolder(void){return [NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];}
+static NSString *DGCurrentMap(void){
+    NSString *name=[PLProfiles resolveKeyForCurrentProfile:@"defaultGamepadCtrl"];
+    return name.length?name.lastPathComponent:@"default.json";
+}
+static NSArray *DGButtons(void){
+    return @[@[@"A",@(GLFW_GAMEPAD_BUTTON_A)],@[@"B",@(GLFW_GAMEPAD_BUTTON_B)],@[@"X",@(GLFW_GAMEPAD_BUTTON_X)],@[@"Y",@(GLFW_GAMEPAD_BUTTON_Y)],
+        @[@"LB",@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)],@[@"RB",@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)],@[@"LT",@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER)],@[@"RT",@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER)],
+        @[@"L3",@(GLFW_GAMEPAD_BUTTON_LEFT_THUMB)],@[@"R3",@(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB)],@[@"↑",@(GLFW_GAMEPAD_BUTTON_DPAD_UP)],@[@"↓",@(GLFW_GAMEPAD_BUTTON_DPAD_DOWN)],
+        @[@"←",@(GLFW_GAMEPAD_BUTTON_DPAD_LEFT)],@[@"→",@(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT)],@[@"View",@(GLFW_GAMEPAD_BUTTON_BACK)],@[@"Menu",@(GLFW_GAMEPAD_BUTTON_START)],@[@"Home",@(GLFW_GAMEPAD_BUTTON_GUIDE)]];
+}
+static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
+    for(NSArray *b in DGButtons())if([b[1] isEqual:code])return b[0];
+    return fallback?:code.stringValue;
+}
 
-#define contentNavigationController (LauncherNavigationController *)UIApplication.sharedApplication.keyWindow.rootViewController.splitViewController.viewControllers[1]
-
-typedef void(^CreateView)(UITableViewCell *, NSString *, NSDictionary *);
-
-@interface LauncherPrefContCfgViewController ()<UITextFieldDelegate, UIPopoverPresentationControllerDelegate, UIPickerViewDataSource, UIPickerViewDelegate>
-@property(nonatomic) NSString *currentFileName;
-@property(nonatomic) NSMutableDictionary *currentMappings;
-@property(nonatomic) NSDictionary *keycodePlist;
-@property(nonatomic) UIPickerView *editPickMapping;
-@property(nonatomic) UITextField *activeTextField;
-@property(nonatomic) NSArray<NSString*>* prefSections;
-@property(nonatomic) NSMutableArray<NSNumber*>* prefSectionsVisibility;
-@property(nonatomic) NSArray<NSDictionary*> *prefControllerTypes;
-@property(nonatomic) NSMutableArray *keyCodeMap, *keyValueMap;
-
+@interface DragonBindingPicker : UITableViewController<UISearchResultsUpdating>
+@property(nonatomic,strong) NSArray<NSDictionary *> *catalog;
+@property(nonatomic,strong) NSArray<NSDictionary *> *manual;
+@property(nonatomic,strong) NSArray<NSDictionary *> *shownCatalog;
+@property(nonatomic,strong) NSArray<NSDictionary *> *shownManual;
+@property(nonatomic,copy) void(^picked)(NSNumber *);
+@end
+@implementation DragonBindingPicker
+- (void)viewDidLoad{
+    [super viewDidLoad];self.title=localize(@"dragon.gamepad.choose",nil);
+    UISearchController *search=[[UISearchController alloc] initWithSearchResultsController:nil];
+    search.searchResultsUpdater=self;search.obscuresBackgroundDuringPresentation=NO;
+    self.navigationItem.searchController=search;self.navigationItem.hidesSearchBarWhenScrolling=NO;
+    self.definesPresentationContext=YES;self.shownCatalog=self.catalog;self.shownManual=self.manual;
+}
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController{
+    NSString *query=searchController.searchBar.text;
+    NSPredicate *filter=[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){
+        (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
+    }];
+    self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
+    self.shownManual=[self.manual filteredArrayUsingPredicate:filter];[self.tableView reloadData];
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 2;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{return s?self.shownManual.count:self.shownCatalog.count;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{return localize(s?@"dragon.gamepad.manual":@"dragon.gamepad.mod_commands",nil);}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)s{return !s&&!self.catalog.count?localize(@"dragon.gamepad.no_commands",nil):nil;}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
+    NSDictionary *item=(path.section?self.shownManual:self.shownCatalog)[path.row];
+    cell.textLabel.text=item[@"name"];cell.textLabel.numberOfLines=2;cell.detailTextLabel.text=item[@"value"];return cell;
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    NSDictionary *entry=(path.section?self.shownManual:self.shownCatalog)[path.row];
+    if(self.picked)self.picked(entry[@"code"]);self.navigationItem.searchController.active=NO;
+    [self.navigationController popViewControllerAnimated:YES];
+}
 @end
 
+@interface LauncherPrefContCfgViewController ()
+@property(nonatomic,strong) NSMutableDictionary *mapping;
+@property(nonatomic,strong) NSDictionary *baseline;
+@property(nonatomic,copy) NSString *fileName;
+@property(nonatomic,strong) NSArray *catalog;
+@property(nonatomic,strong) NSArray *manual;
+@property(nonatomic,strong) NSDictionary *codeLabels;
+@end
 @implementation LauncherPrefContCfgViewController
-
-- (void)viewDidLoad
-{
-    [super viewDidLoad];
-    [self setTitle:localize(@"preference.title.default_gamepad_ctrl", nil)];
-    
-    self.keycodePlist = [NSDictionary dictionaryWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"glfw_keycodes" ofType:@"plist"]];
-    
-    self.keyCodeMap = [[NSMutableArray alloc] init];
-    self.keyValueMap = [[NSMutableArray alloc] init];
-    initKeycodeTable(self.keyCodeMap, self.keyValueMap);
-    
-    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
-    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
-    self.tableView.sectionFooterHeight = 50;
-    
-    [self loadGamepadConfigurationFile];
-    self.prefControllerTypes = @[@{@"name": @"xbox"}, @{@"name": @"playstation"}];
-    
-    self.prefSections = @[@"config_files", @"game_mappings", @"menu_mappings", @"controller_style"];
-    
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(exitButtonSelector)];
-    
-    self.editPickMapping = [[UIPickerView alloc] init];
-    self.editPickMapping.delegate = self;
-    self.editPickMapping.dataSource = self;
-}
-
-- (void)loadGamepadConfigurationFile {
-    NSString *gamepadPath = [NSString stringWithFormat:@"%s/controlmap/gamepads/%@", getenv("AME_HOME"), getPrefObject(@"control.default_gamepad_ctrl")];
-    self.currentMappings = parseJSONFromFile(gamepadPath);
-    self.currentFileName = [getPrefObject(@"control.default_ctrl") stringByDeletingPathExtension];
-    NSPredicate *filterPredicate = [NSPredicate predicateWithBlock:^BOOL(id obj, NSDictionary *dict) {
-        return ![obj[@"name"] hasPrefix:@"mouse_"];
-    }];
-    [self.currentMappings[@"mGameMappingList"] filterUsingPredicate:filterPredicate];
-    [self.currentMappings[@"mMenuMappingList"] filterUsingPredicate:filterPredicate];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-    [super viewWillAppear:animated];
-}
-
-#pragma mark External UITableView functions
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return self.prefSections.count;
-}
-
-- (NSArray *)prefContentForIndex:(NSInteger)index {
-    switch (index) {
-        case 0: return nil; // one single cell is defined in cellForRowAtIndexPath
-        case 1: return self.currentMappings[@"mGameMappingList"];
-        case 2: return self.currentMappings[@"mMenuMappingList"];
-        case 3: return self.prefControllerTypes;
-        default: return nil;
-    } 
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) {
-        return 1;
-    } else {
-        return [self prefContentForIndex:section].count;
+- (void)viewDidLoad{
+    [super viewDidLoad];self.title=@"Dragon Gamepad Studio";
+    self.tableView=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(exitButtonSelector)];
+    self.catalog=DragonReadModBindings();
+    NSMutableArray *names=[NSMutableArray new],*values=[NSMutableArray new],*entries=[NSMutableArray new];
+    NSMutableDictionary *labels=[NSMutableDictionary new];initKeycodeTable(names,values);
+    for(NSUInteger i=0;i<MIN(names.count,values.count);i++){
+        int key=[values[i] intValue];
+        if(key!=0&&!(key>0&&key<=GLFW_KEY_LAST)&&key!=SPECIALBTN_MOUSEPRI&&key!=SPECIALBTN_MOUSESEC&&key!=SPECIALBTN_MOUSEMID&&key!=SPECIALBTN_SCROLLUP&&key!=SPECIALBTN_SCROLLDOWN)continue;
+        labels[values[i]]=names[i];[entries addObject:@{@"name":names[i],@"value":[values[i] stringValue],@"code":values[i]}];
     }
+    self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
 }
-
-- (UITableViewCell *)tableView:(nonnull UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSMutableDictionary *item = [self prefContentForIndex:indexPath.section][indexPath.row];
-    NSString *cellID = [NSString stringWithFormat:@"cellValue%ld", indexPath.section];
-    UITableViewCellStyle cellStyle = UITableViewCellStyleValue1;
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:cellID];
-    if (cell == nil) {
-        cell = [[UITableViewCell alloc] initWithStyle:cellStyle reuseIdentifier:cellID];
-        cell.detailTextLabel.numberOfLines = 0;
-        cell.detailTextLabel.lineBreakMode = NSLineBreakByWordWrapping;
-        cell.selectionStyle = UITableViewCellSelectionStyleGray;
+- (void)loadMap:(NSString *)file{
+    self.fileName=file.lastPathComponent;
+    NSData *data=[NSData dataWithContentsOfFile:[DGMapFolder() stringByAppendingPathComponent:self.fileName]];
+    id root=data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil]:nil;
+    if(![root isKindOfClass:NSMutableDictionary.class]||![root[@"mGameMappingList"] isKindOfClass:NSMutableArray.class]||![root[@"mMenuMappingList"] isKindOfClass:NSMutableArray.class]){
+        self.fileName=@"default.json";data=[NSData dataWithContentsOfFile:[DGMapFolder() stringByAppendingPathComponent:self.fileName]];
+        root=data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil]:nil;
     }
-
-    if(indexPath.section == 0) {
-        cell.textLabel.text = localize(@"controller_configurator.title.current", nil);
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-        cell.detailTextLabel.text = getPrefObject(@"control.default_gamepad_ctrl");
-    } else if(indexPath.section == 1 || indexPath.section == 2) {
-        NSNumber *keycode = (NSNumber *)item[@"keycode"];
-        cell.textLabel.text = localize(([NSString stringWithFormat:@"controller_configurator.%@.title.%@", getPrefObject(@"control.controller_type"), item[@"name"]]), nil);
-        PickTextField *view = (id)cell.accessoryView;
-        if (view == nil) {
-            view = [[PickTextField alloc] initWithFrame:CGRectMake(0, 0, cell.bounds.size.width / 2.1, cell.bounds.size.height)];
-            [view addTarget:view action:@selector(resignFirstResponder) forControlEvents:UIControlEventEditingDidEndOnExit];
-            view.autocorrectionType = UITextAutocorrectionTypeNo;
-            view.autocapitalizationType = UITextAutocapitalizationTypeNone;
-            view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleLeftMargin;
-            view.delegate = self;
-            view.returnKeyType = UIReturnKeyDone;
-            view.tag = indexPath.section;
-            view.textAlignment = NSTextAlignmentRight;
-            view.tintColor = UIColor.clearColor;
-            view.adjustsFontSizeToFitWidth = YES;
-            view.inputView = self.editPickMapping;
-            [view setupDoneButtonWithTarget:self action:@selector(closeTextField:)];
-            cell.accessoryView = view;
+    if(![root isKindOfClass:NSMutableDictionary.class])root=[NSMutableDictionary new];
+    self.mapping=root;
+    for(NSString *key in @[@"mGameMappingList",@"mMenuMappingList"]){
+        if(![self.mapping[key] isKindOfClass:NSMutableArray.class])self.mapping[key]=[NSMutableArray new];
+        NSMutableArray *list=self.mapping[key];
+        for(NSArray *b in DGButtons()){
+            BOOL found=NO;for(id entry in list)if([entry isKindOfClass:NSDictionary.class]&&[entry[@"gamepad_button"] isEqual:b[1]]){found=YES;break;}
+            if(!found)[list addObject:[@{@"name":b[0],@"gamepad_button":b[1],@"keycode":@0} mutableCopy]];
         }
-        view.text = self.keyCodeMap[[self.keyValueMap indexOfObject:keycode]];
-        objc_setAssociatedObject(view, @"gamepad_button", item[@"name"], OBJC_ASSOCIATION_ASSIGN);
-        objc_setAssociatedObject(view, @"item", item, OBJC_ASSOCIATION_ASSIGN);
-    } else if(indexPath.section == 3) {
-        cell.textLabel.text = localize([NSString stringWithFormat:@"controller_configurator.title.type.%@", item[@"name"]], nil);
-        if ([getPrefObject(@"control.controller_type") isEqualToString:item[@"name"]]) {
-            cell.accessoryType = UITableViewCellAccessoryCheckmark;
-        } else {
-            cell.accessoryType = UITableViewCellAccessoryNone;
-        }
+    }
+    self.baseline=[self snapshot];[self.tableView reloadData];
+}
+- (NSDictionary *)snapshot{
+    NSData *data=[NSJSONSerialization dataWithJSONObject:self.mapping options:0 error:nil];
+    return data?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:@{};
+}
+- (NSMutableArray *)list:(NSInteger)section{return self.mapping[section==1?@"mGameMappingList":@"mMenuMappingList"];}
+- (NSArray *)visibleEntries:(NSInteger)section{
+    NSMutableArray *result=[NSMutableArray new];
+    for(NSArray *button in DGButtons()){
+        NSMutableDictionary *last=nil;
+        for(id entry in [self list:section])if([entry isKindOfClass:NSMutableDictionary.class]&&[entry[@"gamepad_button"] isEqual:button[1]])last=entry;
+        if(last)[result addObject:last];
+    }
+    return result;
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section?[self visibleEntries:section].count:2;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
+    return section==0?localize(@"dragon.gamepad.profile",nil):localize(section==1?@"controller_configurator.section.game_mappings":@"controller_configurator.section.menu_mappings",nil);
+}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{
+    return section==0?localize(@"dragon.gamepad.profile_footer",nil):nil;
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"studio"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"studio"];
+    cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=2;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
+    if(!path.section){
+        cell.textLabel.text=localize(path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
+        cell.detailTextLabel.text=path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
+    }else{
+        NSDictionary *entry=[self visibleEntries:path.section][path.row];NSNumber *code=entry[@"keycode"];
+        cell.textLabel.text=DGButtonTitle(entry[@"gamepad_button"],entry[@"name"]);
+        NSString *label=self.codeLabels[code]?:[code description]?:@"—";
+        if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu")){
+            cell.detailTextLabel.text=@"Dragon Menu";cell.accessoryType=UITableViewCellAccessoryNone;cell.selectionStyle=UITableViewCellSelectionStyleNone;
+        }else cell.detailTextLabel.text=label;
     }
     return cell;
 }
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return localize([NSString stringWithFormat:@"controller_configurator.section.%@", self.prefSections[section]], nil);
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    [tableView deselectRowAtIndexPath:path animated:NO];
+    if(!path.section){if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
+    NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
+    if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
+    DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    picker.catalog=self.catalog;picker.manual=self.manual;__weak typeof(self) owner=self;
+    picker.picked=^(NSNumber *code){entry[@"keycode"]=code;[owner.tableView reloadData];};
+    [self.navigationController pushViewController:picker animated:YES];
 }
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    NSString *key = [NSString stringWithFormat:@"controller_configurator.section.footer.%@", self.prefSections[section]];
-    NSString *footer = localize(key, nil);
-    return [footer isEqualToString:key] ? nil : footer;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    [tableView deselectRowAtIndexPath:indexPath animated:NO];
-
-    NSDictionary *item = [self prefContentForIndex:indexPath.section][indexPath.row];
-    UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
-    if(indexPath.section == 0) {
-        [self actionMenuLoad];
-    } else if(indexPath.section == 3) {
-        setPrefObject(@"control.controller_type", self.prefControllerTypes[indexPath.row][@"name"]);
-        NSIndexSet *section = [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(1, 3)];
-        [self.tableView reloadSections:section withRowAnimation:UITableViewRowAnimationNone];
-    }
-    // 1 and 2 handle themselves with picker views.
-}
-
-#pragma mark UITextField + UIPickerView
-
-- (UIView *)pickerView:(UIPickerView *)pickerView viewForRow:(NSInteger)row forComponent:(NSInteger)component reusingView:(UIView *)view
-{
-    UILabel *label = (UILabel *)view;
-    if (label == nil) {
-        label = [UILabel new];
-        label.adjustsFontSizeToFitWidth = YES;
-        label.minimumScaleFactor = 0.5;
-        label.textAlignment = NSTextAlignmentCenter;
-    }
-    label.text = [self pickerView:pickerView titleForRow:row forComponent:component];
-
-    return label;
-}
-
-- (void)pickerView:(UIPickerView *)pickerView didSelectRow:(NSInteger)row inComponent:(NSInteger)component {
-    self.activeTextField.text = [self.keyCodeMap objectAtIndex:row];
-}
-
-- (NSInteger)numberOfComponentsInPickerView:(UIPickerView *)thePickerView {
-    return 1;
-}
-
-- (NSInteger)pickerView:(UIPickerView *)pickerView numberOfRowsInComponent:(NSInteger)component {
-    return self.keyCodeMap.count;
-}
-
-- (NSString *)pickerView:(UIPickerView *)pickerView titleForRow:(NSInteger)row forComponent:(NSInteger)component {
-    return [self.keyCodeMap objectAtIndex:row];
-}
-
-- (void)textFieldDidBeginEditing:(UITextField *)textField
-{
-    self.activeTextField = textField;
-    [self.editPickMapping selectRow:[self.keyCodeMap indexOfObject:textField.text] inComponent:0 animated:NO];
-}
-- (void)textFieldDidEndEditing:(UITextField *)textField
-{
-    UITableViewCell *cell = (UITableViewCell *)textField.superview;
-    NSMutableDictionary *item = objc_getAssociatedObject(cell.accessoryView, @"item");
-    if(![textField.text hasPrefix:@"SPECIALBTN"]) {
-        item[@"keycode"] = self.keycodePlist[[@"GLFW_KEY_" stringByAppendingString:textField.text]];
-    } else {
-        item[@"keycode"] = self.keycodePlist[textField.text];
-    }
-    self.activeTextField = nil;
-}
-
-- (void)closeTextField:(UIBarButtonItem *)sender {
-    [self.activeTextField endEditing:YES];
-}
-
-#pragma mark UI
-
-- (void) dismissModalViewController {
-    [self.navigationController dismissViewControllerAnimated:YES completion:nil];
-}
-
-- (void)actionOpenFilePicker:(void (^)(NSString *name))handler {
-    FileListViewController *vc = [[FileListViewController alloc] init];
-    vc.listPath = [NSString stringWithFormat:@"%s/controlmap/gamepads", getenv("AME_HOME")];
-    
-    vc.whenItemSelected = handler;
-    vc.modalPresentationStyle = UIModalPresentationPopover;
-    vc.preferredContentSize = CGSizeMake(350, 250);
-
-    UIPopoverPresentationController *popoverController = [vc popoverPresentationController];
-    popoverController.sourceView = self.tableView;
-    popoverController.sourceRect = [self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
-    popoverController.delegate = self;
+- (void)chooseFile{
+    FileListViewController *vc=[FileListViewController new];vc.listPath=DGMapFolder();__weak typeof(self) owner=self;
+    vc.whenItemSelected=^(NSString *name){NSString *file=name.lastPathComponent;if(![file.pathExtension.lowercaseString isEqualToString:@"json"])file=[file stringByAppendingPathExtension:@"json"];[owner loadMap:file];};
+    vc.modalPresentationStyle=UIModalPresentationPopover;vc.preferredContentSize=CGSizeMake(350,300);
+    vc.popoverPresentationController.sourceView=self.tableView;
+    vc.popoverPresentationController.sourceRect=[self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
     [self presentViewController:vc animated:YES completion:nil];
 }
-
-- (void)actionMenuLoad {
-    [self actionOpenFilePicker:^void(NSString* name) {
-        NSString *currentFile = [NSString stringWithFormat:@"%@.json", getPrefObject(@"control.default_gamepad_ctrl")];
-        if(![currentFile isEqualToString:name]) {
-            setPrefObject(@"control.default_gamepad_ctrl", [NSString stringWithFormat:@"%@.json", name]);
-            [self loadGamepadConfigurationFile];
-            [self.tableView reloadData];
-        }
-    }];
+- (void)actionMenuLoad{
+    if([self.baseline isEqual:[self snapshot]]){[self chooseFile];return;}
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"custom_controls.control_menu.exit.warn",nil) message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"Cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.discard_changes",nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x){[self chooseFile];}]];
+    [self presentViewController:a animated:YES completion:nil];
 }
-
-- (void)actionMenuSaveWithExit:(BOOL)exit {
-    UIAlertController *controller = [UIAlertController alertControllerWithTitle:localize(@"custom_controls.control_menu.save", nil)
-        message:exit?localize(@"custom_controls.control_menu.exit.warn", nil):@""
-        preferredStyle:UIAlertControllerStyleAlert];
-    [controller addTextFieldWithConfigurationHandler:^(UITextField *textField) {
-        textField.placeholder = @"Name";
-        textField.text = self.currentFileName;
-        textField.clearButtonMode = UITextFieldViewModeWhileEditing;
-        textField.borderStyle = UITextBorderStyleRoundedRect;
-    }];
-    [controller addAction:[UIAlertAction actionWithTitle:localize(@"OK", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        NSArray *textFields = controller.textFields;
-        UITextField *field = textFields[0];
-        NSError *error;
-        NSData *jsonData = [NSJSONSerialization dataWithJSONObject:self.currentMappings options:NSJSONWritingPrettyPrinted error:&error];
-        if (jsonData == nil) {
-            showDialog(localize(@"custom_controls.control_menu.save.error.json", nil), error.localizedDescription);
-            return;
-        }
-        BOOL success = [jsonData writeToFile:[NSString stringWithFormat:@"%s/controlmap/gamepads/%@.json", getenv("AME_HOME"), field.text] options:NSDataWritingAtomic error:&error];
-        if (!success) {
-            showDialog(localize(@"custom_controls.control_menu.save.error.write", nil), error.localizedDescription);
-            return;
-        }
-
-        if (exit) {
-            [self dismissModalViewController];
-        }
-
-        setPrefObject(@"control.default_gamepad_ctrl", [NSString stringWithFormat:@"%@.json", field.text]);
-    }]];
-    if (exit) {
-        [controller addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.discard_changes", nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-            [self dismissModalViewController];
-        }]];
+- (BOOL)saveProfile{
+    NSError *error=nil;NSData *data=[NSJSONSerialization dataWithJSONObject:self.mapping options:NSJSONWritingPrettyPrinted error:&error];
+    // Always save a fresh copy; never overwrite another profile or default.json.
+    NSString *file=[NSString stringWithFormat:@"dragon-studio-%@.json",NSUUID.UUID.UUIDString];
+    if(!data||![NSFileManager.defaultManager createDirectoryAtPath:DGMapFolder() withIntermediateDirectories:YES attributes:nil error:&error]||
+        ![data writeToFile:[DGMapFolder() stringByAppendingPathComponent:file] options:NSDataWritingAtomic error:&error]){
+        showDialog(localize(@"custom_controls.control_menu.save.error.write",nil),error.localizedDescription);return NO;
     }
-    [controller addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:controller animated:YES completion:nil];
+    NSMutableDictionary *profile=PLProfiles.current.selectedProfile;
+    if(profile){profile[@"defaultGamepadCtrl"]=file;[PLProfiles.current save];}
+    else setPrefObject(@"control.default_gamepad_ctrl",file);
+    self.fileName=file;self.baseline=[self snapshot];[ControllerInput reset];[ControllerInput initKeycodeTable];[self.tableView reloadData];return YES;
 }
-
-- (void)actionMenuSave {
-    [self actionMenuSaveWithExit:NO];
-}
-
-- (void)exitButtonSelector {
-    NSString *gamepadPath = [NSString stringWithFormat:@"%s/controlmap/gamepads/%@", getenv("AME_HOME"), getPrefObject(@"control.default_gamepad_ctrl")];
-    if([self.currentMappings isEqualToDictionary:parseJSONFromFile(gamepadPath)]) {
-        [self dismissModalViewController];
-    } else {
-        [self actionMenuSaveWithExit:YES];
+- (void)actionMenuSave{[self saveProfile];}
+- (void)exitButtonSelector{
+    if([self.baseline isEqual:[self snapshot]]){
+        [self.navigationController dismissViewControllerAnimated:YES completion:nil];return;
     }
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"custom_controls.control_menu.exit.warn",nil) message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"Cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.discard_changes",nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x){[self.navigationController dismissViewControllerAnimated:YES completion:nil];}]];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"custom_controls.control_menu.save",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){if([self saveProfile])[self.navigationController dismissViewControllerAnimated:YES completion:nil];}]];
+    [self presentViewController:a animated:YES completion:nil];
 }
-
 @end

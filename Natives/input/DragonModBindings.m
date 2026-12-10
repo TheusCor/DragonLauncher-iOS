@@ -1,0 +1,50 @@
+#import "DragonModBindings.h"
+#import "DragonLegacyKeys.h"
+#import "../LauncherPreferences.h"
+#import "../PLProfiles.h"
+#import "../customcontrols/CustomControlsUtils.h"
+#import "../glfw_keycodes.h"
+
+static int DragonMouseKey(int code){
+    switch(code){
+        case -100:return SPECIALBTN_MOUSEPRI;
+        case -99:return SPECIALBTN_MOUSESEC;
+        case -98:return SPECIALBTN_MOUSEMID;
+        default:return code;
+    }
+}
+NSArray<NSDictionary *> *DragonReadModBindings(void){
+    const char *home=getenv("AME_HOME");if(!home)return @[];
+    NSString *dir=[NSString stringWithFormat:@"%s/instances/%@/%@",home,getPrefObject(@"general.game_directory"),[PLProfiles resolveKeyForCurrentProfile:@"gameDir"]].stringByStandardizingPath;
+    NSString *path=[dir stringByAppendingPathComponent:@"options.txt"];
+    NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];
+    if(!attrs||[attrs fileSize]>4*1024*1024)return @[];
+    NSString *source=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    if(!source)return @[];
+    NSDictionary *codes=[NSDictionary dictionaryWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"glfw_keycodes" ofType:@"plist"]];
+    NSDictionary *aliases=@{@"UP":@"DPAD_UP",@"DOWN":@"DPAD_DOWN",@"LEFT":@"DPAD_LEFT",@"RIGHT":@"DPAD_RIGHT",
+        @"LEFT.CONTROL":@"LEFT_CONTROL",@"RIGHT.CONTROL":@"RIGHT_CONTROL",@"LEFT.SHIFT":@"LEFT_SHIFT",@"RIGHT.SHIFT":@"RIGHT_SHIFT",
+        @"LEFT.ALT":@"LEFT_ALT",@"RIGHT.ALT":@"RIGHT_ALT",@"LEFT.WIN":@"LEFT_SUPER",@"RIGHT.WIN":@"RIGHT_SUPER"};
+    NSMutableArray *out=[NSMutableArray new];
+    for(NSString *line in [source componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){
+        if(![line hasPrefix:@"key_"])continue;
+        NSRange sep=[line rangeOfString:@":" options:NSBackwardsSearch];
+        if(sep.location==NSNotFound||sep.location<4||sep.location+1>=line.length)continue;
+        NSString *name=[line substringWithRange:NSMakeRange(4,sep.location-4)];
+        NSString *value=[[line substringFromIndex:sep.location+1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        int code=0;NSScanner *scan=[NSScanner scannerWithString:value];int old;
+        if([scan scanInt:&old]&&scan.isAtEnd)code=DragonMouseKey(DragonLegacyKeyToGLFW(old));
+        else if([value isEqualToString:@"key.mouse.left"])code=SPECIALBTN_MOUSEPRI;
+        else if([value isEqualToString:@"key.mouse.right"])code=SPECIALBTN_MOUSESEC;
+        else if([value isEqualToString:@"key.mouse.middle"])code=SPECIALBTN_MOUSEMID;
+        else if([value hasPrefix:@"key.keyboard."]){
+            NSString *suffix=[[value substringFromIndex:13] uppercaseString];
+            NSString *key=aliases[suffix]?:[suffix stringByReplacingOccurrencesOfString:@"." withString:@"_"];
+            if([key hasPrefix:@"KEYPAD_"])key=[@"NUMPAD_" stringByAppendingString:[key substringFromIndex:7]];
+            code=[codes[ [@"GLFW_KEY_" stringByAppendingString:key] ] intValue];
+        }
+        if(code!=0&&code!=GLFW_KEY_UNKNOWN)[out addObject:@{@"name":name,@"value":value,@"code":@(code)}];
+        if(out.count>=2048)break;
+    }
+    return [out sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [a[@"name"] localizedCaseInsensitiveCompare:b[@"name"]];}];
+}

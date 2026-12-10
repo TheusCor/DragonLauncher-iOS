@@ -32,6 +32,7 @@
             @"control_safe_area": UIApplication.sharedApplication ? NSStringFromUIEdgeInsets(getDefaultSafeArea()) : @"",
             @"default_gamepad_ctrl": @"default.json",
             @"controller_type": @"xbox",
+            @"dragon_native_gamepad": @YES,
             @"dragon_gamepad_home_menu": @YES,
             @"dragon_gamepad_menu_chord": @YES,
             @"dragon_gamepad_monitor": @YES,
