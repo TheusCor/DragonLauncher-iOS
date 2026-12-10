@@ -41,6 +41,14 @@ jobs:
           if brew list --versions openssl@1.1 | grep -q .; then
             brew unlink openssl@1.1
           fi
+          # The runner image can retain a manually created symlink even
+          # after brew unlink reports success. Remove only the exact legacy
+          # target observed in CI, never an unrelated executable.
+          legacy_link="$(brew --prefix)/bin/openssl"
+          if [ -L "$legacy_link" ] && [ "$(readlink "$legacy_link")" = "$(brew --prefix)/opt/openssl@1.1/bin/openssl" ]; then
+            echo "Removing stale OpenSSL 1.1 symlink: $legacy_link"
+            rm "$legacy_link"
+          fi
           brew install ldid make
           command -v cmake || brew install cmake
           command -v ldid

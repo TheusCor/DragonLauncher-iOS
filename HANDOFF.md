@@ -179,3 +179,7 @@ Dono confirma regressão do cursor Build 37; pede Mouse/Seleção, imagem detalh
 
 ## Build 38 — correção CI de dependências (10/12/2026)
 Run Alpha 48637789525, job 149478768125, falhou em Install build dependencies: Homebrew instalou ldid e make, mas link bin/openssl colidiu com symlink da fórmula openssl@1.1; exit 1. Testes e compilação foram pulados. Ajuste isolado no workflow Alpha: deslinkar somente a fórmula antiga quando instalada, desativar atualização automática/upgrade desnecessário na instalação, exigir ldid no PATH. Mantidos runner macos-15-intel, Xcode, Java 8, versão 38, fonte nativa e entitlements. Nova execução pendente; sem IPA nem validação física. Não declarar erro de código descartado, pois ainda não compilado.
+
+
+## Build 38 — segunda correção CI (10/12/2026)
+Run 48642470020, job 149495481775: brew unlink openssl@1.1 removeu 0 symlinks; conflito persistiu exatamente em /usr/local/bin/openssl -> /usr/local/opt/openssl@1.1/bin/openssl. Ajuste adicional: após unlink, verificar que o arquivo é symlink e que readlink corresponde exatamente ao alvo legado observado, removendo apenas esse link no runner descartável. Sem sobrescrever executáveis ou ignorar falhas de instalação. Código nativo inalterado, CI ainda pendente; testes/IPA não executados nas duas tentativas.
