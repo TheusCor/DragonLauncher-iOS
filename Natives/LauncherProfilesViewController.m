@@ -934,8 +934,10 @@ static UIColor *DragonPanel(void) {
     preview.clipsToBounds = YES;
     preview.layer.cornerRadius = 14;
     preview.translatesAutoresizingMaskIntoConstraints = NO;
-    UIImageView *symbol = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"gamecontroller"]];
-    symbol.tintColor = DragonGold();
+    UIImage *xbox=[UIImage imageNamed:@"DragonXboxPhoto"];
+    UIImageView *symbol = [[UIImageView alloc] initWithImage:xbox?:[UIImage systemImageNamed:@"gamecontroller"]];
+    if(!xbox)symbol.tintColor = DragonGold();
+    symbol.layer.cornerRadius=10;symbol.clipsToBounds=YES;
     symbol.contentMode = UIViewContentModeScaleAspectFit;
     symbol.translatesAutoresizingMaskIntoConstraints = NO;
     self.previewSymbol = symbol;
@@ -979,8 +981,8 @@ static UIColor *DragonPanel(void) {
         [preview.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],
         [symbol.centerXAnchor constraintEqualToAnchor:preview.centerXAnchor],
         [symbol.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],
-        [symbol.widthAnchor constraintEqualToConstant:54],
-        [symbol.heightAnchor constraintEqualToConstant:54]
+        [symbol.widthAnchor constraintEqualToAnchor:preview.widthAnchor multiplier:.90],
+        [symbol.heightAnchor constraintEqualToAnchor:preview.heightAnchor multiplier:.94]
     ]];
     self.tableView.tableHeaderView = header;
     [self updateControlMode];
@@ -1001,6 +1003,7 @@ static UIColor *DragonPanel(void) {
     self.touchPreview.hidden = self.selectedMode != 0;
     self.previewSymbol.hidden = self.selectedMode == 0;
 }
+- (void)dragonMonitorChanged:(UISwitch *)sender{setPrefBool(@"control.dragon_gamepad_monitor",sender.on);}
 - (void)floatingSwitchChanged:(UISwitch *)sender {
     setPrefBool(@"control.dragon_floating_joystick", sender.on);
 }
@@ -1010,14 +1013,18 @@ static UIColor *DragonPanel(void) {
     [self.tableView reloadData];
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 1; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.selectedMode == 0 ? 3 : 2; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.selectedMode == 0 ? 3 : 3; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return localize(self.selectedMode == 0 ? @"dragon.touch_next" : @"dragon.gamepad_next", nil);
+    return self.selectedMode==0?localize(@"dragon.touch_next",nil):@"Xbox Series · LB/RB • RS ↕";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (self.selectedMode == 1 && indexPath.row == 2) {
+        UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=@"Dragon Input";cell.detailTextLabel.text=localize(@"preference.detail.dragon_gamepad_monitor",nil);cell.detailTextLabel.numberOfLines=0;cell.backgroundColor=DragonPanel();cell.selectionStyle=UITableViewCellSelectionStyleNone;
+        UISwitch *toggle=[UISwitch new];toggle.on=getPrefBool(@"control.dragon_gamepad_monitor");toggle.onTintColor=DragonRed();[toggle addTarget:self action:@selector(dragonMonitorChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=toggle;return cell;
+    }
     if (self.selectedMode == 0 && indexPath.row == 2) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
         cell.textLabel.text = localize(@"preference.title.dragon_floating_joystick", nil);
@@ -1043,7 +1050,7 @@ static UIColor *DragonPanel(void) {
     cell.textLabel.text = localize(key, nil);
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     cell.textLabel.numberOfLines = 0;
-    cell.detailTextLabel.text = indexPath.row == 0 ? getPrefObject(gamepad ? @"control.default_gamepad_ctrl" : @"control.default_ctrl") : nil;
+    cell.detailTextLabel.text = indexPath.row == 0 ? [PLProfiles resolveKeyForCurrentProfile:gamepad?@"defaultGamepadCtrl":@"defaultTouchCtrl"] : nil;
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     cell.imageView.image = [UIImage systemImageNamed:indexPath.row == 0 ? (gamepad ? @"gamecontroller" : @"hand.tap") : @"gearshape"];
     cell.imageView.tintColor = DragonGold();
@@ -1053,7 +1060,7 @@ static UIColor *DragonPanel(void) {
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (self.selectedMode == 0 && indexPath.row == 2) return;
+    if (indexPath.row == 2) return;
     if (indexPath.row == 1) {
         [sidebarViewController openDragonPage:2];
         return;

@@ -203,3 +203,22 @@ for theme, asset in (("sunset", "DragonHomeSunset"), ("forest", "DragonHomeFores
     assert artwork.size == (1000, 540)
     image_asset(asset, artwork, theme + ".jpg")
 print("Three high-resolution home landscapes prepared")
+
+# Real Xbox Series Carbon Black photograph, Der. Bellemer, CC BY-SA 4.0.
+# Keep the original immutable checksum; the cropped derivative retains the same licence.
+# Optional fallback keeps offline builds usable; no runtime network request.
+import hashlib, io, urllib.request
+try:
+    url="https://upload.wikimedia.org/wikipedia/commons/7/7c/Xbox_Wireless_Controller_Carbon_Black.jpg"
+    request=urllib.request.Request(url,headers={"User-Agent":"DragonLauncherBuild/1.0 (https://github.com/TheusCor/DragonLauncher-iOS)"})
+    with urllib.request.urlopen(request,timeout=25) as response:
+        data=response.read(6000000)
+    if hashlib.sha1(data).hexdigest()!="548a924fc5db067d8dcc00a2a92271ce86f8f1c5": raise ValueError("Unexpected Xbox photo checksum")
+    source=Image.open(io.BytesIO(data)).convert("RGB")
+    w,h=source.size
+    crop=source.crop((round(.14*w),round(.12*h),round(.87*w),round(.81*h)))
+    crop.thumbnail((1000,1000),Image.Resampling.LANCZOS)
+    image_asset("DragonXboxPhoto",crop,"xbox.jpg")
+    print("Licensed Xbox photograph prepared")
+except Exception as exc:
+    print("::warning::Xbox photograph unavailable; using existing vector fallback: "+str(exc))

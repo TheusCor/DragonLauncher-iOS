@@ -35,13 +35,16 @@ static void DGShade(CGContextRef c,UIBezierPath *p,UIColor *a,UIColor *b,CGPoint
 - (void)pick:(UIButton *)sender{if(self.choose)self.choose(sender.tag);}
 - (void)layoutSubviews{
     [super layoutSubviews];
+    const CGFloat photoRects[][4]={{67,3,53,24},{240,3,53,24},{77,29,49,22},{236,29,49,22},{97,67,36,36},{208,113,36,36},{137,112,24,24},{137,152,24,24},{112,132,24,24},{162,132,24,24},{229,57,25,25},{210,76,25,25},{245,76,25,25},{229,95,25,25},{148,77,22,22},{185,77,22,22},{166,49,25,25}};
     const CGFloat rects[][4]={{67,5,53,24},{240,5,53,24},{48,30,72,24},{240,30,72,24},{77,69,42,42},{190,114,42,42},{126,110,26,25},{126,156,26,25},{101,133,26,25},{151,133,26,25},{261,64,30,30},{234,92,30,30},{288,92,30,30},{261,120,30,30},{145,83,26,24},{190,83,26,24},{165,48,30,30}};
     CGFloat scale=MIN(self.bounds.size.width/360,self.bounds.size.height/200),ox=(self.bounds.size.width-360*scale)/2,oy=(self.bounds.size.height-200*scale)/2;
-    for(NSUInteger i=0;i<self.buttons.count;i++){UIButton *b=self.buttons[i];b.frame=CGRectMake(ox+rects[i][0]*scale,oy+rects[i][1]*scale,rects[i][2]*scale,rects[i][3]*scale);b.layer.cornerRadius=MIN(b.bounds.size.width,b.bounds.size.height)*.47;}
+    BOOL photo=[UIImage imageNamed:@"DragonXboxPhoto"]!=nil;const CGFloat (*positions)[4]=photo?photoRects:rects;
+    for(NSUInteger i=0;i<self.buttons.count;i++){UIButton *b=self.buttons[i];b.frame=CGRectMake(ox+positions[i][0]*scale,oy+positions[i][1]*scale,positions[i][2]*scale,positions[i][3]*scale);b.layer.cornerRadius=MIN(b.bounds.size.width,b.bounds.size.height)*.47;if(photo&&i>=4){b.backgroundColor=[UIColor colorWithWhite:0 alpha:.30];b.layer.borderColor=[UIColor colorWithWhite:1 alpha:.42].CGColor;b.layer.shadowOpacity=0;}}
 }
 - (void)drawRect:(CGRect)rect{
     (void)rect;CGContextRef c=UIGraphicsGetCurrentContext();CGFloat scale=MIN(self.bounds.size.width/360,self.bounds.size.height/200);
     CGContextTranslateCTM(c,(self.bounds.size.width-360*scale)/2,(self.bounds.size.height-200*scale)/2);CGContextScaleCTM(c,scale,scale);
+    UIImage *photo=[UIImage imageNamed:@"DragonXboxPhoto"];if(photo){[photo drawInRect:CGRectMake(59,29,242,170)];return;}
     UIBezierPath *body=[UIBezierPath bezierPath];[body moveToPoint:CGPointMake(58,37)];
     [body addCurveToPoint:CGPointMake(302,37) controlPoint1:CGPointMake(105,8) controlPoint2:CGPointMake(255,8)];
     [body addCurveToPoint:CGPointMake(343,179) controlPoint1:CGPointMake(324,66) controlPoint2:CGPointMake(356,151)];

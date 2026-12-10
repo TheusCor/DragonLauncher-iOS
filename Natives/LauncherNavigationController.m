@@ -293,6 +293,11 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     [self dragonNavigateToTab:sender.tag];
 }
 
+- (BOOL)dragonGamepadStepTab:(NSInteger)direction {
+    if(self.dragonTabGlass.hidden||self.dragonSelectionIndex==NSNotFound||self.viewControllers.count!=1||self.presentedViewController||self.topViewController.presentedViewController)return NO;
+    NSInteger next=(self.dragonSelectionIndex+direction+4)%4;
+    [self dragonNavigateToTab:next];return YES;
+}
 - (void)dragonNavigateToTab:(NSInteger)index {
     if (index < 0 || index >= (NSInteger)self.dragonTabs.count ||
         self.presentedViewController || self.topViewController.presentedViewController) {

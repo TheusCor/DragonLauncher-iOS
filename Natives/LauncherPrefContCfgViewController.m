@@ -73,6 +73,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,strong) NSArray *manual;
 @property(nonatomic,strong) NSDictionary *codeLabels;
 @property(nonatomic) NSInteger diagramSection;
+@property(nonatomic,strong) UISegmentedControl *diagramSegments;
 @end
 @implementation LauncherPrefContCfgViewController
 - (void)viewDidLoad{
@@ -95,17 +96,21 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
     self.diagramSection=1;
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,260)];
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,308)];
     header.autoresizingMask=UIViewAutoresizingFlexibleWidth;
     UISegmentedControl *seg=[[UISegmentedControl alloc] initWithItems:@[localize(@"controller_configurator.section.game_mappings",nil),localize(@"controller_configurator.section.menu_mappings",nil)]];
-    seg.selectedSegmentIndex=0;seg.frame=CGRectMake(16,8,MAX(100,header.bounds.size.width-32),32);seg.autoresizingMask=UIViewAutoresizingFlexibleWidth;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
+    self.diagramSegments=seg;seg.selectedSegmentIndex=0;seg.frame=CGRectMake(16,8,MAX(100,header.bounds.size.width-32),32);seg.autoresizingMask=UIViewAutoresizingFlexibleWidth;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
     DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectMake(10,46,MAX(100,header.bounds.size.width-20),205)];diagram.autoresizingMask=UIViewAutoresizingFlexibleWidth;
     __weak typeof(self) owner=self;diagram.choose=^(NSInteger code){
         typeof(self) strong=owner;if(!strong)return;
         NSArray *list=[strong visibleEntries:strong.diagramSection];for(NSUInteger i=0;i<list.count;i++)if([list[i][@"gamepad_button"] integerValue]==code){[strong tableView:strong.tableView didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:strong.diagramSection]];break;}
-    };[header addSubview:diagram];self.tableView.tableHeaderView=header;
+    };[header addSubview:diagram];
+    UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:localize(@"dragon.gamepad.save_profile",nil) forState:UIControlStateNormal];
+    save.frame=CGRectMake(16,256,MAX(100,header.bounds.size.width-32),44);save.autoresizingMask=UIViewAutoresizingFlexibleWidth;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=10;
+    [save addTarget:self action:@selector(actionMenuSave) forControlEvents:UIControlEventTouchUpInside];[header addSubview:save];self.tableView.tableHeaderView=header;
 }
-- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex+1;}
+- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex+1;[self.tableView reloadData];}
+- (BOOL)dragonGamepadStepSection:(NSInteger)direction{(void)direction;self.diagramSegments.selectedSegmentIndex=1-self.diagramSegments.selectedSegmentIndex;[self diagramMode:self.diagramSegments];return YES;}
 - (void)loadMap:(NSString *)file{
     self.fileName=file.lastPathComponent;
     NSData *data=[NSData dataWithContentsOfFile:[DGMapFolder() stringByAppendingPathComponent:self.fileName]];
@@ -141,9 +146,10 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return result;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?[self visibleEntries:section].count:3;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):3;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
     if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
+    if(section&&section!=self.diagramSection)return nil;
     return section==0?localize(@"dragon.gamepad.profile",nil):localize(section==1?@"controller_configurator.section.game_mappings":@"controller_configurator.section.menu_mappings",nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{
@@ -169,6 +175,11 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         }
         cell.textLabel.text=title;
         NSString *label=self.codeLabels[code]?:[code description]?:@"—";
+        NSMutableArray *actual=[NSMutableArray new];for(NSDictionary *entry in self.catalog)if([entry[@"code"] isEqual:code])[actual addObject:entry[@"name"]];
+        if(actual.count==1)label=[NSString stringWithFormat:@"%@ · %@",actual.firstObject,label];
+        else if(actual.count>1)label=[NSString stringWithFormat:@"%@ · %@",label,[actual componentsJoinedByString:@" / "]];
+        // Do not claim a mod action solely because its default key matches. 
+
         if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu")){
             cell.detailTextLabel.text=@"Dragon Menu";cell.accessoryType=UITableViewCellAccessoryNone;cell.selectionStyle=UITableViewCellSelectionStyleNone;
         }else cell.detailTextLabel.text=label;
@@ -250,7 +261,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSMutableDictionary *profile=PLProfiles.current.selectedProfile;
     if(profile){profile[@"defaultGamepadCtrl"]=file;[PLProfiles.current save];}
     else setPrefObject(@"control.default_gamepad_ctrl",file);
-    self.fileName=file;self.baseline=[self snapshot];[ControllerInput reset];[ControllerInput initKeycodeTable];[self.tableView reloadData];return YES;
+    self.fileName=file;self.baseline=[self snapshot];[ControllerInput reset];[ControllerInput initKeycodeTable];[self.tableView reloadData];self.title=@"Dragon Gamepad Studio ✓";return YES;
 }
 - (void)actionMenuSave{[self saveProfile];}
 - (void)dragonGamepadBack{[self exitButtonSelector];}

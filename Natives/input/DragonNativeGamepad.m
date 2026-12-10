@@ -3,6 +3,7 @@
 #import "../SurfaceViewController.h"
 #import "../LauncherPreferences.h"
 #import "../LauncherPrefContCfgViewController.h"
+#import "../LauncherNavigationController.h"
 
 enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
 @interface DragonNativeGamepad ()
@@ -17,6 +18,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
 @property(nonatomic) BOOL mouseMode;
 @property(nonatomic) CGPoint cursorPoint;
 @property(nonatomic,strong) UIImageView *cursor;
+@property(nonatomic,weak) UIViewController *front;
 @end
 @implementation DragonNativeGamepad
 - (instancetype)initWithWindow:(UIWindow *)window {
@@ -106,6 +108,44 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
     self.outline.frame=CGRectIntersection([view convertRect:view.bounds toView:self.window],self.window.bounds);
     [self.window bringSubviewToFront:self.outline];
 }
+- (UIViewController *)frontOf:(UIViewController *)scope {
+    if([scope isKindOfClass:UISplitViewController.class]){
+        UIViewController *detail=((UISplitViewController *)scope).viewControllers.lastObject;
+        if(detail)return [self frontOf:detail];
+    }
+    if([scope isKindOfClass:UINavigationController.class])return ((UINavigationController *)scope).topViewController?:scope;
+    return scope;
+}
+- (UIScrollView *)scrollIn:(UIView *)view {
+    if(!view||view.hidden||view.alpha<.05||!view.userInteractionEnabled)return nil;
+    if([view isKindOfClass:UIScrollView.class]){
+        UIScrollView *s=(id)view;
+        if(s.scrollEnabled&&s.contentSize.height+s.adjustedContentInset.top+s.adjustedContentInset.bottom>s.bounds.size.height+1&&[self visible:s])return s;
+    }
+    for(UIView *v in view.subviews){UIScrollView *s=[self scrollIn:v];if(s)return s;}return nil;
+}
+- (BOOL)scrollAmount:(CGFloat)amount {
+    UIScrollView *scroll=nil;
+    for(UIView *v=self.selected;v;v=v.superview)if([v isKindOfClass:UIScrollView.class]){scroll=(id)v;break;}
+    if(!scroll)scroll=[self scrollIn:self.front.view];
+    if(!scroll)return NO;
+    CGFloat low=-scroll.adjustedContentInset.top,high=MAX(low,scroll.contentSize.height-scroll.bounds.size.height+scroll.adjustedContentInset.bottom);
+    CGFloat next=MIN(high,MAX(low,scroll.contentOffset.y+amount));
+    if(fabs(next-scroll.contentOffset.y)<.1)return NO;
+    [scroll setContentOffset:CGPointMake(scroll.contentOffset.x,next) animated:NO];
+    if(self.selected&&![self visible:self.selected]){[self.outline removeFromSuperview];self.outline=nil;self.selected=nil;}
+    return YES;
+}
+- (BOOL)stepTabs:(NSInteger)direction {
+    UIViewController *front=self.front;
+    if([front respondsToSelector:@selector(dragonGamepadStepSection:)]) {
+        // Explicit, public app-owned selector for Studio/segmented pages.
+        BOOL (*step)(id,SEL,NSInteger)=(void *)[front methodForSelector:@selector(dragonGamepadStepSection:)];
+        if(step(front,@selector(dragonGamepadStepSection:),direction))return YES;
+    }
+    UINavigationController *nav=front.navigationController;
+    return [nav isKindOfClass:LauncherNavigationController.class]&&[(LauncherNavigationController *)nav dragonGamepadStepTab:direction];
+}
 - (BOOL)scroll:(NSInteger)direction {
     UIScrollView *scroll=nil;
     for(UIView *v=self.selected;v;v=v.superview)if([v isKindOfClass:UIScrollView.class]){scroll=(id)v;break;}
@@ -141,7 +181,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
         if([r isKindOfClass:UIViewController.class]&&((UIViewController *)r).navigationController)return ((UIViewController *)r).navigationController;
     }
     if([scope isKindOfClass:UINavigationController.class])return (id)scope;
-    return scope.navigationController;
+    return self.front.navigationController?:scope.navigationController;
 }
 - (BOOL)hasEditingView:(UIView *)view {
     if(view.isFirstResponder&&([view isKindOfClass:UITextField.class]||[view isKindOfClass:UITextView.class]))return YES;
@@ -181,9 +221,13 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128 };
     if(p.buttonA.pressed)held|=DNA;if(p.buttonB.pressed)held|=DNB;
     if(p.leftShoulder.pressed)held|=DNL;if(p.rightShoulder.pressed)held|=DNR;
     BOOL mouse=getPrefBool(@"control.dragon_native_mouse");
-    if(scope!=self.scope||controller!=self.controller||mouse!=self.mouseMode){[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
-    if(!self.armed){if(!held){self.armed=YES;self.previous=0;}return;}
+    UIViewController *front=[self frontOf:scope];
+    if(scope!=self.scope||front!=self.front||controller!=self.controller||mouse!=self.mouseMode){self.front=front;[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
+    float rightY=p.rightThumbstick.yAxis.value;
+    if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
+    if(edge&(DNL|DNR)){if([self stepTabs:(edge&DNR)?1:-1]){[self clear];self.armed=NO;return;}}
+    if(fabs(rightY)>.20)[self scrollAmount:-copysign((fabs(rightY)-.20)/.80*19,rightY)];
     if(mouse){
         if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
         if(!self.cursor){self.cursor=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MousePointer"]];self.cursor.userInteractionEnabled=NO;[self.window addSubview:self.cursor];}
