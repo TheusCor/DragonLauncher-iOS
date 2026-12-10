@@ -564,3 +564,11 @@
 "preference.detail.dragon_java_menu_selection" = "Direcional e A enviam setas e Enter. Nem todo menu Java reconhece seleção; analógico e RT continuam como mouse.";
 "dragon.gamepad.selection_mode" = "Modo Seleção (Java)";
 "dragon.gamepad.mouse_mode" = "Modo Mouse (Java)";
+
+"dragon.gamepad.dbc_preset" = "Perfil inicial Dragon Block C";
+"dragon.gamepad.dbc_detail" = "Aplicar e revisar antes de salvar";
+"dragon.gamepad.dbc_warning" = "Usa padrões JinGames e comandos reconhecidos. X carga/energia, B voo, Y inventário, ↑/↓ transformação, L3 Ctrl (segure junto de LT para técnica Ki), R3 turbo, View ficha. Mapa/waypoint só se reconhecidos; caso contrário mantém atribuições anteriores. Confira conflitos. Salvar cria uma cópia.";
+"dragon.gamepad.left_click" = "Clique esquerdo / atacar";
+"dragon.gamepad.right_click" = "Clique direito / interagir";
+"dragon.gamepad.middle_click" = "Clique do meio";
+"dragon.gamepad.unassigned" = "Não atribuído";

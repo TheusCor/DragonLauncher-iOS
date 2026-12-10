@@ -5,6 +5,7 @@
 #import "customcontrols/CustomControlsUtils.h"
 #import "input/ControllerInput.h"
 #import "input/DragonModBindings.h"
+#import "input/DragonXboxDiagram.h"
 #import "glfw_keycodes.h"
 #import "utils.h"
 #import "ios_uikit_bridge.h"
@@ -71,6 +72,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,strong) NSArray *catalog;
 @property(nonatomic,strong) NSArray *manual;
 @property(nonatomic,strong) NSDictionary *codeLabels;
+@property(nonatomic) NSInteger diagramSection;
 @end
 @implementation LauncherPrefContCfgViewController
 - (void)viewDidLoad{
@@ -88,8 +90,22 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     }
     NSNumber *shift=@(-GLFW_KEY_LEFT_SHIFT);NSString *shiftLabel=localize(@"dragon.gamepad.shift_toggle",nil);
     labels[shift]=shiftLabel;[entries addObject:@{@"name":shiftLabel,@"value":shift.stringValue,@"code":shift}];
+    NSDictionary *friendly=@{@(SPECIALBTN_MOUSEPRI):localize(@"dragon.gamepad.left_click",nil),@(SPECIALBTN_MOUSESEC):localize(@"dragon.gamepad.right_click",nil),@(SPECIALBTN_MOUSEMID):localize(@"dragon.gamepad.middle_click",nil),@0:localize(@"dragon.gamepad.unassigned",nil)};
+    for(NSNumber *key in friendly)labels[key]=friendly[key];
+    for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
+    self.diagramSection=1;
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,260)];
+    header.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+    UISegmentedControl *seg=[[UISegmentedControl alloc] initWithItems:@[localize(@"controller_configurator.section.game_mappings",nil),localize(@"controller_configurator.section.menu_mappings",nil)]];
+    seg.selectedSegmentIndex=0;seg.frame=CGRectMake(16,8,MAX(100,header.bounds.size.width-32),32);seg.autoresizingMask=UIViewAutoresizingFlexibleWidth;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
+    DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectMake(10,46,MAX(100,header.bounds.size.width-20),205)];diagram.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+    __weak typeof(self) owner=self;diagram.choose=^(NSInteger code){
+        typeof(self) strong=owner;if(!strong)return;
+        NSArray *list=[strong visibleEntries:strong.diagramSection];for(NSUInteger i=0;i<list.count;i++)if([list[i][@"gamepad_button"] integerValue]==code){[strong tableView:strong.tableView didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:strong.diagramSection]];break;}
+    };[header addSubview:diagram];self.tableView.tableHeaderView=header;
 }
+- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex+1;}
 - (void)loadMap:(NSString *)file{
     self.fileName=file.lastPathComponent;
     NSData *data=[NSData dataWithContentsOfFile:[DGMapFolder() stringByAppendingPathComponent:self.fileName]];
@@ -125,7 +141,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return result;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?[self visibleEntries:section].count:2;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?[self visibleEntries:section].count:3;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
     if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
     return section==0?localize(@"dragon.gamepad.profile",nil):localize(section==1?@"controller_configurator.section.game_mappings":@"controller_configurator.section.menu_mappings",nil);
@@ -142,8 +158,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         cell.detailTextLabel.text=nil;
         cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
     }else if(!path.section){
-        cell.textLabel.text=localize(path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
-        cell.detailTextLabel.text=path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
+        cell.textLabel.text=localize(path.row==2?@"dragon.gamepad.dbc_preset":path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
+        cell.detailTextLabel.text=path.row==2?localize(@"dragon.gamepad.dbc_detail",nil):path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
     }else{
         NSDictionary *entry=[self visibleEntries:path.section][path.row];NSNumber *code=entry[@"keycode"];
         NSString *title=DGButtonTitle(entry[@"gamepad_button"],entry[@"name"]);
@@ -162,13 +178,51 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     [tableView deselectRowAtIndexPath:path animated:NO];
     if(path.section==3){setPrefObject(@"control.controller_type",path.row?@"playstation":@"xbox");[self.tableView reloadData];return;}
-    if(!path.section){if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
+    if(!path.section){if(path.row==2)[self offerDBC];else if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
     NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
     if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
     picker.catalog=self.catalog;picker.manual=self.manual;__weak typeof(self) owner=self;
     picker.picked=^(NSNumber *code){entry[@"keycode"]=code;[owner.tableView reloadData];};
     [self.navigationController pushViewController:picker animated:YES];
+}
+- (NSNumber *)catalogKey:(NSArray<NSString *> *)terms fallback:(int)fallback{
+    NSMutableSet *matches=[NSMutableSet new];
+    for(NSDictionary *item in self.catalog){
+        NSString *name=[item[@"name"] lowercaseString];
+        for(NSString *term in terms)if([name isEqualToString:term]||[name hasSuffix:[@"." stringByAppendingString:term]]){[matches addObject:item[@"code"]];break;}
+    }
+    return matches.count==1?matches.anyObject:@(fallback);
+}
+- (void)setPresetButton:(int)button key:(NSNumber *)key section:(NSInteger)section{
+    for(NSMutableDictionary *entry in [self visibleEntries:section])if([entry[@"gamepad_button"] intValue]==button){entry[@"keycode"]=key;break;}
+}
+- (void)offerDBC{
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.gamepad.dbc_preset",nil) message:localize(@"dragon.gamepad.dbc_warning",nil) preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"Cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){[self applyDBC];}]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+- (void)applyDBC{
+    NSDictionary *game=@{
+        @(GLFW_GAMEPAD_BUTTON_A):[self catalogKey:@[@"jump"] fallback:GLFW_KEY_SPACE],
+        @(GLFW_GAMEPAD_BUTTON_B):[self catalogKey:@[@"fly",@"flight"] fallback:GLFW_KEY_F],
+        @(GLFW_GAMEPAD_BUTTON_X):[self catalogKey:@[@"charge",@"ki charge",@"release energy",@"energy release"] fallback:GLFW_KEY_C],
+        @(GLFW_GAMEPAD_BUTTON_Y):[self catalogKey:@[@"inventory"] fallback:GLFW_KEY_E],
+        @(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@(SPECIALBTN_MOUSEPRI),
+        @(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@(SPECIALBTN_SCROLLUP),@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@(SPECIALBTN_SCROLLDOWN),
+        @(GLFW_GAMEPAD_BUTTON_LEFT_THUMB):@(GLFW_KEY_LEFT_CONTROL),@(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB):[self catalogKey:@[@"turbo"] fallback:GLFW_KEY_R],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_UP):[self catalogKey:@[@"ascend",@"ascending"] fallback:GLFW_KEY_G],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_DOWN):[self catalogKey:@[@"descend"] fallback:GLFW_KEY_H],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_LEFT):[self catalogKey:@[@"open_map",@"world_map",@"open map",@"world map"] fallback:0],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT):[self catalogKey:@[@"waypoint",@"new_waypoint",@"new waypoint",@"waypoints"] fallback:0],
+        @(GLFW_GAMEPAD_BUTTON_BACK):[self catalogKey:@[@"character sheet",@"attributes",@"character_sheet"] fallback:GLFW_KEY_V],
+        @(GLFW_GAMEPAD_BUTTON_START):@(GLFW_KEY_ESCAPE)
+    };
+    for(NSNumber *b in game)if([game[b] intValue]!=0)[self setPresetButton:b.intValue key:game[b] section:1];
+    NSDictionary *menu=@{@(GLFW_GAMEPAD_BUTTON_A):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_B):@(GLFW_KEY_ESCAPE),@(GLFW_GAMEPAD_BUTTON_X):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@(SPECIALBTN_SCROLLUP),@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@(SPECIALBTN_SCROLLDOWN)};
+    for(NSNumber *b in menu)[self setPresetButton:b.intValue key:menu[b] section:2];
+    [self.tableView reloadData];
 }
 - (void)chooseFile{
     FileListViewController *vc=[FileListViewController new];vc.dragonReadOnly=YES;vc.listPath=DGMapFolder();__weak typeof(self) owner=self;

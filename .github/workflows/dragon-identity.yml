@@ -61,7 +61,7 @@ jobs:
           info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
-          info["CFBundleVersion"] = "37"
+          info["CFBundleVersion"] = "38"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -128,6 +128,7 @@ jobs:
           clang -std=c11 -Wall -Wextra -Werror tests/dragon_legacy_keys_test.c -o "$RUNNER_TEMP/dragon-legacy-keys-test"
           "$RUNNER_TEMP/dragon-legacy-keys-test"
           python3 tests/dragon_native_studio_test.py
+          python3 tests/dragon_build38_test.py
 
       - name: Build iOS IPA
         env:
@@ -156,7 +157,7 @@ jobs:
                   assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
-                  assert info["CFBundleVersion"] == "37"
+                  assert info["CFBundleVersion"] == "38"
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()

@@ -134,6 +134,7 @@ add_executable(AngelAuraAmethyst
 
   input/ControllerInput.m
   input/DragonNativeGamepad.m
+  input/DragonXboxDiagram.m
   input/DragonModBindings.m
   input/DragonGamepadMonitor.m
   input/GyroInput.m

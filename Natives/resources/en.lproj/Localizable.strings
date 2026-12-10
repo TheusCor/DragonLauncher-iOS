@@ -674,3 +674,11 @@
 "preference.detail.dragon_java_menu_selection" = "D-pad and A send arrows and Enter. Some Java menus lack focus support; stick and RT remain mouse.";
 "dragon.gamepad.selection_mode" = "Selection mode (Java)";
 "dragon.gamepad.mouse_mode" = "Mouse mode (Java)";
+
+"dragon.gamepad.dbc_preset" = "Dragon Block C starter profile";
+"dragon.gamepad.dbc_detail" = "Apply and review before saving";
+"dragon.gamepad.dbc_warning" = "Uses JinGames defaults and recognized bindings. X charge/energy, B flight, Y inventory, up/down transform, L3 Ctrl (hold with LT for Ki technique), R3 turbo, View sheet. Map/waypoint only if recognized; otherwise keeps prior assignments. Check conflicts. Save makes a copy.";
+"dragon.gamepad.left_click" = "Left click / attack";
+"dragon.gamepad.right_click" = "Right click / interact";
+"dragon.gamepad.middle_click" = "Middle click";
+"dragon.gamepad.unassigned" = "Unassigned";
