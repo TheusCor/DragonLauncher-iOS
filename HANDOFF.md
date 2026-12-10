@@ -183,3 +183,7 @@ Run Alpha 48637789525, job 149478768125, falhou em Install build dependencies: H
 
 ## Build 38 — segunda correção CI (10/12/2026)
 Run 48642470020, job 149495481775: brew unlink openssl@1.1 removeu 0 symlinks; conflito persistiu exatamente em /usr/local/bin/openssl -> /usr/local/opt/openssl@1.1/bin/openssl. Ajuste adicional: após unlink, verificar que o arquivo é symlink e que readlink corresponde exatamente ao alvo legado observado, removendo apenas esse link no runner descartável. Sem sobrescrever executáveis ou ignorar falhas de instalação. Código nativo inalterado, CI ainda pendente; testes/IPA não executados nas duas tentativas.
+
+
+## Build 38 — CI Alpha aprovado (10/12/2026)
+Commit 81c68430ce52c9cc45162c2fe46a398771769d2c; run 48645093313 concluído success. Dependências, testes automatizados, compilação e verificação de identidade aprovados. Full: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48645093313/artifacts/16455282119 (189634378 bytes, expira 17/12/2026 21:00:36 UTC); Slim: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/48645093313/artifacts/16455077562 (34318190 bytes, expira 17/12/2026 21:00:50 UTC). Development 48645092826 queued. Teste físico pendente: cursor Java restaurado, seleção Java experimental, mouse/foco nativo, Gamepad Studio pelo Guide, desenho interativo e preset DBC aplicado/salvo em cópia; verificar comandos reais e conflitos, mapa/waypoints, regressão HUD e Home. Vetor com profundidade, não 3D fotorrealista; camadas não implementadas. Nenhum código alterado neste registro.
