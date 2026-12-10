@@ -9,5 +9,6 @@
 + (void)tick;
 + (void)reset;
 + (BOOL)isShiftHeld;
++ (GCController *)activeControllerForMonitoring;
 
 @end

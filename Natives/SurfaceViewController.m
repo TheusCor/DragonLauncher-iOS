@@ -11,6 +11,7 @@
 #import "customcontrols/CustomControlsUtils.h"
 
 #import "input/ControllerInput.h"
+#import "input/DragonGamepadMonitor.h"
 #import "input/GyroInput.h"
 #import "input/KeyboardInput.h"
 
@@ -307,6 +308,8 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 
 @property(nonatomic) NSDictionary* metadata;
 @property(nonatomic, strong) DragonFloatingStick *floatingStick;
+@property(nonatomic, strong) DragonGamepadMonitor *dragonGamepadMonitor;
+@property(nonatomic) BOOL dragonMonitorEnabled;
 
 @property(nonatomic) TrackedTextField *inputTextField;
 @property(nonatomic) NSMutableArray* swipeableButtons;
@@ -361,10 +364,12 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     }
 
     // Perform Gamepad joystick ticking, while also controlling frame rate?
+    __weak SurfaceViewController *weakMonitorOwner = self;
     id tickInput = ^{
         [GyroInput tick];
         [ControlJoystick tickMenuCursor];
         [ControllerInput tick];
+        [weakMonitorOwner dragonTickGamepadMonitor];
     };
     CADisplayLink *displayLink = [CADisplayLink displayLinkWithTarget:tickInput selector:@selector(invoke)];
     if (@available(iOS 15.0, tvOS 15.0, *)) {
@@ -421,6 +426,8 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     }
 
     [self performSelector:@selector(setupCategory_Navigation)];
+    self.dragonGamepadMonitor = [[DragonGamepadMonitor alloc] initWithFrame:CGRectZero];
+    [self.view insertSubview:self.dragonGamepadMonitor aboveSubview:self.rootView];
 
     
     UIHoverGestureRecognizer *hoverGesture = [[NSClassFromString(@"UIHoverGestureRecognizer") alloc] initWithTarget:self action:@selector(surfaceOnHover:)];
@@ -574,6 +581,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     [self setNeedsUpdateOfPrefersPointerLocked];
 }
 - (void)viewWillDisappear:(BOOL)animated {
+    [self.dragonGamepadMonitor updateController:nil];
     [ControlJoystick resetMenuCursor];
     [ControllerInput reset];
     [self dragonCancelFloatingMovement];
@@ -632,6 +640,9 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 
 - (void)updatePreferenceChanges {
+    self.dragonMonitorEnabled = getPrefBool(@"control.dragon_gamepad_monitor");
+    [self dragonLayoutGamepadMonitor];
+    [self dragonTickGamepadMonitor];
     // Update UITextField auto correction
     if (getPrefBool(@"debug.debug_auto_correction")) {
         self.inputTextField.autocorrectionType = UITextAutocorrectionTypeDefault;
@@ -914,9 +925,24 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     }
 }
 
+- (void)dragonLayoutGamepadMonitor {
+    NSString *corner = getPrefObject(@"control.dragon_gamepad_monitor_corner");
+    [self.dragonGamepadMonitor layoutInBounds:self.view.bounds safeInsets:self.view.safeAreaInsets
+        corner:corner sizePercent:getPrefInt(@"control.dragon_gamepad_monitor_size")
+        opacityPercent:getPrefInt(@"control.dragon_gamepad_monitor_opacity")];
+}
+- (void)dragonTickGamepadMonitor {
+    if (!self.dragonGamepadMonitor) return;
+    BOOL visible = self.dragonMonitorEnabled && self.view.window &&
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+        !self.presentedViewController && self.menuView.hidden && !isControlModifiable;
+    GCController *controller = visible ? [ControllerInput activeControllerForMonitoring] : nil;
+    [self.dragonGamepadMonitor updateController:controller];
+}
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     [self layoutDragonMenu];
+    [self dragonLayoutGamepadMonitor];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator

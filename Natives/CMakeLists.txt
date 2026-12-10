@@ -133,6 +133,7 @@ add_executable(AngelAuraAmethyst
   installer/modpack/ModrinthAPI.m
 
   input/ControllerInput.m
+  input/DragonGamepadMonitor.m
   input/GyroInput.m
   input/KeyboardInput.m
 

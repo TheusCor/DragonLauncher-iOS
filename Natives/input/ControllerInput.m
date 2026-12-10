@@ -18,6 +18,10 @@ static CFTimeInterval lastFrameTime;
 
 @implementation ControllerInput
 
++ (GCController *)activeControllerForMonitoring {
+    return activeController;
+}
+
 + (void)initKeycodeTable {
     NSString *file=[PLProfiles resolveKeyForCurrentProfile:@"defaultGamepadCtrl"];
     if(![file isKindOfClass:NSString.class]||!file.length)file=@"default.json";

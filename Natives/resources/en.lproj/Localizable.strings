@@ -640,3 +640,13 @@
 "dragon.studio.global_style_hint" = "Changes all compatible buttons' style. Does not change bindings or positions.";
 "dragon.studio.disabled" = "Disabled";
 "dragon.studio.disable_mode" = "Disable profile";
+
+"preference.title.dragon_gamepad_monitor" = "Gamepad visual monitor";
+"preference.detail.dragon_gamepad_monitor" = "Physical controller diagnostic drawing visible in Minecraft and screen recordings. Does not change bindings or touch HUD.";
+"preference.title.dragon_gamepad_monitor_corner" = "Monitor position";
+"preference.title.dragon_gamepad_monitor_size" = "Monitor size (%)";
+"preference.title.dragon_gamepad_monitor_opacity" = "Monitor opacity (%)";
+"dragon.monitor.tr" = "Top right";
+"dragon.monitor.tl" = "Top left";
+"dragon.monitor.br" = "Bottom right";
+"dragon.monitor.bl" = "Bottom left";

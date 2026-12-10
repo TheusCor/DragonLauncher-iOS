@@ -266,6 +266,27 @@
                 @"canDismissWithSwipe": @NO,
                 @"class": LauncherPrefContCfgViewController.class
             },
+            @{@"key": @"dragon_gamepad_monitor",
+                @"icon": @"gamecontroller.fill", @"hasDetail": @YES,
+                @"type": self.typeSwitch, @"requestReload": @YES
+            },
+            @{@"key": @"dragon_gamepad_monitor_corner",
+                @"icon": @"square.dashed", @"type": self.typePickField,
+                @"pickKeys": @[@"tr", @"tl", @"br", @"bl"],
+                @"pickList": @[localize(@"dragon.monitor.tr", nil), localize(@"dragon.monitor.tl", nil),
+                    localize(@"dragon.monitor.br", nil), localize(@"dragon.monitor.bl", nil)],
+                @"enableCondition": ^BOOL(){ return getPrefBool(@"control.dragon_gamepad_monitor"); }
+            },
+            @{@"key": @"dragon_gamepad_monitor_size",
+                @"icon": @"arrow.up.left.and.arrow.down.right", @"type": self.typeSlider,
+                @"min": @(20), @"max": @(45),
+                @"enableCondition": ^BOOL(){ return getPrefBool(@"control.dragon_gamepad_monitor"); }
+            },
+            @{@"key": @"dragon_gamepad_monitor_opacity",
+                @"icon": @"circle.lefthalf.filled", @"type": self.typeSlider,
+                @"min": @(25), @"max": @(100),
+                @"enableCondition": ^BOOL(){ return getPrefBool(@"control.dragon_gamepad_monitor"); }
+            },
             @{@"key": @"hardware_hide",
                 @"icon": @"eye.slash",
                 @"hasDetail": @YES,
