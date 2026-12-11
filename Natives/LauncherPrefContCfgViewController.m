@@ -75,11 +75,16 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,strong) NSDictionary *codeLabels;
 @property(nonatomic) NSInteger diagramSection;
 @property(nonatomic,strong) UISegmentedControl *diagramSegments;
+@property(nonatomic,strong) DragonXboxDiagram *controllerDiagram;
+@property(nonatomic,strong) UIButton *diagramEye;
+@property(nonatomic,strong) UIButton *headerSave;
 @end
 @implementation LauncherPrefContCfgViewController
 - (void)viewDidLoad{
     [super viewDidLoad];self.title=@"Dragon Gamepad Studio";
     self.tableView=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
+    self.tableView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentAutomatic;
     DragonStyleTable(self.tableView,@"DragonBackdrop");
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(exitButtonSelector)];
@@ -98,18 +103,49 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
     self.diagramSection=1;
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,308)];
-    header.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(1,self.tableView.bounds.size.width),308)];
     UISegmentedControl *seg=[[UISegmentedControl alloc] initWithItems:@[localize(@"controller_configurator.section.game_mappings",nil),localize(@"controller_configurator.section.menu_mappings",nil)]];
-    self.diagramSegments=seg;seg.selectedSegmentIndex=0;seg.frame=CGRectMake(16,8,MAX(100,header.bounds.size.width-32),32);seg.autoresizingMask=UIViewAutoresizingFlexibleWidth;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
-    DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectMake(10,46,MAX(100,header.bounds.size.width-20),205)];diagram.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+    self.diagramSegments=seg;seg.selectedSegmentIndex=0;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
+    DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectZero];self.controllerDiagram=diagram;
+    diagram.markingsHidden=getPrefBool(@"control.dragon_gamepad_diagram_hidden");
+    UIButton *eye=[UIButton buttonWithType:UIButtonTypeSystem];self.diagramEye=eye;eye.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+    [eye addTarget:self action:@selector(toggleDiagramMarkings:) forControlEvents:UIControlEventTouchUpInside];[header addSubview:eye];[self refreshDiagramEye];
     __weak typeof(self) owner=self;diagram.choose=^(NSInteger code){
         typeof(self) strong=owner;if(!strong)return;
         NSArray *list=[strong visibleEntries:strong.diagramSection];for(NSUInteger i=0;i<list.count;i++)if([list[i][@"gamepad_button"] integerValue]==code){[strong tableView:strong.tableView didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:strong.diagramSection]];break;}
     };[header addSubview:diagram];
     UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:localize(@"dragon.gamepad.save_profile",nil) forState:UIControlStateNormal];
-    save.frame=CGRectMake(16,256,MAX(100,header.bounds.size.width-32),44);save.autoresizingMask=UIViewAutoresizingFlexibleWidth;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=10;
+    self.headerSave=save;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=10;
     [save addTarget:self action:@selector(actionMenuSave) forControlEvents:UIControlEventTouchUpInside];[header addSubview:save];self.tableView.tableHeaderView=header;
+    [self layoutStudioHeader];
+}
+- (void)viewDidLayoutSubviews{
+    [super viewDidLayoutSubviews];[self layoutStudioHeader];
+}
+- (void)layoutStudioHeader{
+    UIView *header=self.tableView.tableHeaderView;if(!header||!self.controllerDiagram)return;
+    CGRect bounds=self.tableView.bounds;UIEdgeInsets safe=self.tableView.safeAreaInsets;
+    CGFloat width=bounds.size.width;if(width<1)return;
+    CGFloat usable=MAX(1,width-safe.left-safe.right-24),content=MIN(usable,660),x=safe.left+12+(usable-content)/2;
+    CGFloat visible=MAX(100,bounds.size.height-self.tableView.adjustedContentInset.top-self.tableView.adjustedContentInset.bottom);
+    BOOL wide=width>bounds.size.height;
+    CGFloat diagramHeight=wide?MAX(90,MIN(190,visible-108)):MAX(140,MIN(280,content*.66));
+    CGFloat total=8+32+6+diagramHeight+8+42+10;
+    CGRect frame=CGRectMake(0,0,width,total);
+    if(fabs(header.frame.size.width-width)>.5||fabs(header.frame.size.height-total)>.5){header.frame=frame;self.tableView.tableHeaderView=header;}
+    self.diagramSegments.frame=CGRectMake(x,8,MAX(1,content-44),32);
+    self.diagramEye.frame=CGRectMake(x+content-40,4,40,40);
+    self.controllerDiagram.frame=CGRectMake(x,46,content,diagramHeight);
+    self.headerSave.frame=CGRectMake(x,54+diagramHeight,content,42);
+}
+- (void)refreshDiagramEye{
+    BOOL hidden=self.controllerDiagram.markingsHidden;
+    [self.diagramEye setImage:[UIImage systemImageNamed:hidden?@"eye.slash":@"eye"] forState:UIControlStateNormal];
+    self.diagramEye.accessibilityLabel=localize(hidden?@"dragon.gamepad.show_markings":@"dragon.gamepad.hide_markings",nil);
+}
+- (void)toggleDiagramMarkings:(UIButton *)sender{
+    (void)sender;self.controllerDiagram.markingsHidden=!self.controllerDiagram.markingsHidden;
+    setPrefBool(@"control.dragon_gamepad_diagram_hidden",self.controllerDiagram.markingsHidden);[self refreshDiagramEye];
 }
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
@@ -151,7 +187,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return result;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):3;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):4;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
     if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
     if(section&&section!=self.diagramSection)return nil;
@@ -168,6 +204,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);
         cell.detailTextLabel.text=nil;
         cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
+    }else if(!path.section&&path.row==3){
+        cell.textLabel.text=localize(@"dragon.gamepad.licenses",nil);cell.detailTextLabel.text=nil;
     }else if(!path.section){
         cell.textLabel.text=localize(path.row==2?@"dragon.gamepad.dbc_preset":path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
         cell.detailTextLabel.text=path.row==2?localize(@"dragon.gamepad.dbc_detail",nil):path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
@@ -194,7 +232,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     [tableView deselectRowAtIndexPath:path animated:NO];
     if(path.section==3){setPrefObject(@"control.controller_type",path.row?@"playstation":@"xbox");[self.tableView reloadData];return;}
-    if(!path.section){if(path.row==2)[self offerDBC];else if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
+    if(!path.section){if(path.row==3){[self showArtworkCredits];return;}if(path.row==2)[self offerDBC];else if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
     NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
     if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
@@ -212,6 +250,11 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (void)setPresetButton:(int)button key:(NSNumber *)key section:(NSInteger)section{
     for(NSMutableDictionary *entry in [self visibleEntries:section])if([entry[@"gamepad_button"] intValue]==button){entry[@"keycode"]=key;break;}
+}
+- (void)showArtworkCredits{
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:localize(@"dragon.gamepad.licenses",nil) message:@"Xbox Wireless Controller Carbon Black.jpg\nDer. Bellemer · CC BY-SA 4.0\nWikimedia Commons\nRecorte, transparência e composição: Dragon Launcher.\nhttps://creativecommons.org/licenses/by-sa/4.0/" preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"dragon.gamepad.photo_source",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://commons.wikimedia.org/wiki/File:Xbox_Wireless_Controller_Carbon_Black.jpg"] options:@{} completionHandler:nil];}]];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:alert animated:YES completion:nil];
 }
 - (void)offerDBC{
     UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.gamepad.dbc_preset",nil) message:localize(@"dragon.gamepad.dbc_warning",nil) preferredStyle:UIAlertControllerStyleAlert];

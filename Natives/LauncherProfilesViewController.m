@@ -1003,7 +1003,19 @@ static UIColor *DragonPanel(void) {
         [symbol.heightAnchor constraintEqualToAnchor:preview.heightAnchor multiplier:.94]
     ]];
     self.tableView.tableHeaderView = header;
-    [self updateControlMode];
+    [self updateControlMode];[self refreshGamepadStatus];
+    NSNotificationCenter *nc=NSNotificationCenter.defaultCenter;
+    [nc addObserver:self selector:@selector(dragonControllerChanged:) name:GCControllerDidConnectNotification object:nil];
+    [nc addObserver:self selector:@selector(dragonControllerChanged:) name:GCControllerDidDisconnectNotification object:nil];
+    [nc addObserver:self selector:@selector(dragonControllerChanged:) name:UIApplicationDidBecomeActiveNotification object:nil];
+}
+- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
+- (void)dragonControllerChanged:(NSNotification *)notification{
+    (void)notification;__weak typeof(self) owner=self;dispatch_async(dispatch_get_main_queue(),^{[owner refreshGamepadStatus];});
+}
+- (void)refreshGamepadStatus{
+    BOOL connected=NO;for(GCController *c in GCController.controllers)if(c.extendedGamepad){connected=YES;break;}
+    self.gamepadStatus.text=localize(connected?@"dragon.gamepad.connected":@"dragon.gamepad.disconnected",nil);self.gamepadStatus.textColor=connected?UIColor.systemGreenColor:UIColor.lightGrayColor;
 }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
@@ -1011,8 +1023,7 @@ static UIColor *DragonPanel(void) {
     [self updateControlMode];[self refreshGamepadSummary];[self.tableView reloadData];
 }
 - (void)refreshGamepadSummary {
-    BOOL connected=NO;for(GCController *c in GCController.controllers)if(c.extendedGamepad){connected=YES;break;}
-    self.gamepadStatus.text=localize(connected?@"dragon.gamepad.connected":@"dragon.gamepad.disconnected",nil);self.gamepadStatus.textColor=connected?UIColor.systemGreenColor:UIColor.lightGrayColor;
+    [self refreshGamepadStatus];
     self.gamepadProfile.text=[NSString stringWithFormat:@"%@: %@",localize(@"dragon.gamepad.profile",nil),PLProfiles.current.selectedProfileName?:@"Default"];
     NSString *file=[PLProfiles resolveKeyForCurrentProfile:@"defaultGamepadCtrl"]?:@"default.json";NSString *folder=[NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];
     id root=parseJSONFromFile([folder stringByAppendingPathComponent:file.lastPathComponent]);if(![root isKindOfClass:NSDictionary.class]||![root[@"mGameMappingList"] isKindOfClass:NSArray.class])root=parseJSONFromFile([folder stringByAppendingPathComponent:@"default.json"]);
@@ -1052,7 +1063,7 @@ static UIColor *DragonPanel(void) {
     return section?localize(@"dragon.gamepad.mapping_summary",nil):(self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil));
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return self.selectedMode==0?localize(@"dragon.touch_next",nil):section?@"Foto: Der. Bellemer / CC BY-SA 4.0 (Wikimedia Commons)":nil;
+    return self.selectedMode==0?localize(@"dragon.touch_next",nil):nil;
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if(indexPath.section){NSArray *entry=self.mappingSummary[indexPath.row];UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=entry[0];cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightBold];cell.textLabel.textColor=DragonGold();cell.detailTextLabel.text=entry[1];cell.detailTextLabel.numberOfLines=2;cell.backgroundColor=DragonPanel();cell.selectionStyle=UITableViewCellSelectionStyleNone;return cell;}
@@ -1108,6 +1119,7 @@ static UIColor *DragonPanel(void) {
         LauncherPrefContCfgViewController *editor = [LauncherPrefContCfgViewController new];
         editor.dragonOfferPresetOnAppear=indexPath.row==1;
         UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:editor];
+        nav.modalPresentationStyle=UIModalPresentationFullScreen;
         nav.modalInPresentation = YES;
         nav.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         [self presentViewController:nav animated:YES completion:nil];

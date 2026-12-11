@@ -606,3 +606,8 @@
 "dragon.gamepad.disabled_short" = "Desativado";
 
 "dragon.gamepad.mode_short" = "Modo";
+
+"dragon.gamepad.show_markings" = "Mostrar marcações";
+"dragon.gamepad.hide_markings" = "Ocultar marcações";
+"dragon.gamepad.licenses" = "Licenças e atribuições";
+"dragon.gamepad.photo_source" = "Fonte da fotografia";

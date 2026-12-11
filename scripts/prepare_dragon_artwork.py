@@ -219,7 +219,7 @@ try:
     crop=source.crop((round(.14*w),round(.12*h),round(.87*w),round(.81*h)))
     crop.thumbnail((1000,1000),Image.Resampling.LANCZOS)
     from dragon_xbox_artwork import controller_cutout, gamepad_hero
-    cutout=controller_cutout(crop)
+    cutout=controller_cutout(crop,trim_xbox_shadow=True)
     image_asset("DragonXboxPhoto",cutout,"xbox.png")
     image_asset("DragonGamepadHero",gamepad_hero(sunset),"hero.jpg")
     print("Licensed Xbox photograph prepared")

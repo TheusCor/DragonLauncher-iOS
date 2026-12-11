@@ -39,6 +39,7 @@
             @"dragon_gamepad_menu_chord": @YES,
             @"dragon_gamepad_quick_guide": @YES,
             @"dragon_gamepad_monitor": @YES,
+            @"dragon_gamepad_diagram_hidden": @NO,
             @"dragon_gamepad_monitor_corner": @"tr",
             @"dragon_gamepad_monitor_size": @(32),
             @"dragon_gamepad_monitor_opacity": @(85),
