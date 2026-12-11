@@ -28,3 +28,10 @@ static inline unsigned DragonLayerTarget(DragonLayerState *s){
     unsigned layer=s->held;s->used|=layer;return layer;
 }
 static inline int DragonLayerResolve(int base,int assigned){return assigned!=0?assigned:base;}
+
+// Supported held modifiers for one manually triggered compound action.
+static inline bool DragonLayerModifierValid(int key){
+    return key==GLFW_KEY_LEFT_CONTROL||key==GLFW_KEY_RIGHT_CONTROL||
+        key==GLFW_KEY_LEFT_SHIFT||key==GLFW_KEY_RIGHT_SHIFT||
+        key==GLFW_KEY_LEFT_ALT||key==GLFW_KEY_RIGHT_ALT;
+}
