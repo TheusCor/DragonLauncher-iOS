@@ -595,3 +595,12 @@
 "dragon.binding.back" = "Trás";
 "dragon.binding.left" = "Esquerda";
 "dragon.binding.right" = "Direita";
+
+"dragon.gamepad.connected" = "● Conectado";
+"dragon.gamepad.disconnected" = "○ Desconectado";
+"dragon.gamepad.mapping_summary" = "Resumo de mapeamento";
+"dragon.gamepad.studio_open" = "Configurar Gamepad Studio";
+"dragon.gamepad.navigation_mode" = "Modo Mouse / Seleção";
+"dragon.gamepad.select_short" = "Seleção";
+"dragon.gamepad.enabled_short" = "Ativado";
+"dragon.gamepad.disabled_short" = "Desativado";

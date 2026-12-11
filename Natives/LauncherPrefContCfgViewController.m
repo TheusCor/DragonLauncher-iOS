@@ -6,6 +6,7 @@
 #import "input/ControllerInput.h"
 #import "input/DragonModBindings.h"
 #import "input/DragonXboxDiagram.h"
+#import "DragonGlassStyle.h"
 #import "glfw_keycodes.h"
 #import "utils.h"
 #import "ios_uikit_bridge.h"
@@ -79,6 +80,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)viewDidLoad{
     [super viewDidLoad];self.title=@"Dragon Gamepad Studio";
     self.tableView=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    DragonStyleTable(self.tableView,@"DragonBackdrop");
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(exitButtonSelector)];
     self.catalog=DragonReadModBindings();
@@ -108,6 +110,9 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:localize(@"dragon.gamepad.save_profile",nil) forState:UIControlStateNormal];
     save.frame=CGRectMake(16,256,MAX(100,header.bounds.size.width-32),44);save.autoresizingMask=UIViewAutoresizingFlexibleWidth;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=10;
     [save addTarget:self action:@selector(actionMenuSave) forControlEvents:UIControlEventTouchUpInside];[header addSubview:save];self.tableView.tableHeaderView=header;
+}
+- (void)viewDidAppear:(BOOL)animated{
+    [super viewDidAppear:animated];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
 }
 - (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex+1;[self.tableView reloadData];}
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction{(void)direction;self.diagramSegments.selectedSegmentIndex=1-self.diagramSegments.selectedSegmentIndex;[self diagramMode:self.diagramSegments];return YES;}
@@ -157,7 +162,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"studio"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"studio"];
-    cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=2;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
+    cell.backgroundColor=DragonGlassCard();cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=2;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
     if(path.section==3){
         NSString *style=path.row?@"playstation":@"xbox";
         cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);

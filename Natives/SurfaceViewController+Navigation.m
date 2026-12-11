@@ -10,6 +10,7 @@
 #import "customcontrols/ControlJoystick.h"
 #import "customcontrols/CustomControlsUtils.h"
 #import "input/DragonModBindings.h"
+#import "input/DragonNavigationMode.h"
 #import "glfw_keycodes.h"
 
 // Read-only, reflects active mappings rather than a hard-coded DBC preset.
@@ -22,7 +23,7 @@
 @end
 @implementation DragonQuickGuideController
 - (void)viewDidLoad{
-    [super viewDidLoad];self.title=@"Dragon Quick Guide";self.gameplay=YES;self.catalog=DragonReadModBindings();
+    [super viewDidLoad];DragonStyleTable(self.tableView,@"DragonBackdrop");self.title=@"Dragon Quick Guide";self.gameplay=YES;self.catalog=DragonReadModBindings();
     NSMutableArray *names=[NSMutableArray new],*codes=[NSMutableArray new];initKeycodeTable(names,codes);
     NSMutableDictionary *labels=[NSMutableDictionary new];for(NSUInteger i=0;i<MIN(names.count,codes.count);i++)labels[codes[i]]=names[i];
     labels[@(SPECIALBTN_MOUSEPRI)]=localize(@"dragon.gamepad.left_click",nil);
@@ -91,19 +92,19 @@
     self.menuView.dataSource=self;
     self.menuView.delegate=self;
     self.menuView.hidden=YES;
-    self.menuView.backgroundColor=[UIColor colorWithRed:.10 green:.065 blue:.075 alpha:.97];
+    self.menuView.backgroundColor=[UIColor colorWithRed:.12 green:.065 blue:.09 alpha:.98];
     self.menuView.layer.cornerRadius=18;
     self.menuView.layer.cornerCurve=kCACornerCurveContinuous;
     self.menuView.layer.borderWidth=.6;
     self.menuView.layer.borderColor=[UIColor colorWithRed:.89 green:.72 blue:.53 alpha:.42].CGColor;
     self.menuView.clipsToBounds=YES;
-    self.menuView.rowHeight=48;
+    self.menuView.rowHeight=49;
     self.menuView.separatorColor=[UIColor colorWithWhite:1 alpha:.10];
     self.menuView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
     self.menuView.alwaysBounceVertical=NO;
     self.menuView.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
-    UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(0,0,200,38)];
-    title.text=@"DRAGON MENU";
+    UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(0,0,200,46)];
+    title.text=@"DRAGON GUIDE";
     title.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     title.textAlignment=NSTextAlignmentCenter;
     title.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
@@ -142,7 +143,7 @@
     UIEdgeInsets safe=self.view.safeAreaInsets;
     CGFloat width=MIN(286,MAX(172,(bounds.size.width-safe.left-safe.right)*.38));
     width=MIN(width,MAX(100,bounds.size.width-safe.left-safe.right-34));
-    CGFloat height=MIN(38+48*self.menuArray.count,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
+    CGFloat height=MIN(46+49*self.menuArray.count,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
     CGFloat y=safe.top+(bounds.size.height-safe.top-safe.bottom-height)/2;
     CGFloat x=open ? bounds.size.width-safe.right-width-30 : bounds.size.width+8;
     return CGRectMake(x,y,width,height);
@@ -327,13 +328,16 @@
     selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
     cell.selectedBackgroundView=selected;
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
-    NSInteger command=[@[@2,@4,@6,@7,@5,@3,@1,@0][indexPath.row] integerValue];
-    cell.textLabel.text=command==5?localize(getPrefBool(@"control.dragon_java_menu_selection")?@"dragon.gamepad.selection_mode":@"dragon.gamepad.mouse_mode",nil):localize(self.menuArray[command],nil);
-    if(command==7)cell.textLabel.text=[NSString stringWithFormat:@"Dragon Input · %@",getPrefBool(@"control.dragon_gamepad_monitor")?localize(@"dragon.gamepad.monitor_hide",nil):localize(@"dragon.gamepad.monitor_show",nil)];
+    NSInteger command=[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] integerValue];
+    cell.textLabel.text=command==5?localize(@"dragon.gamepad.navigation_mode",nil):command==2?@"HUD Studio":localize(self.menuArray[command],nil);
+    cell.detailTextLabel.text=command==5?(DragonNavigationIsSelection()?@"Mouse   ·   ✓ Seleção":@"✓ Mouse   ·   Seleção"):nil;
+    cell.detailTextLabel.textColor=[UIColor colorWithRed:.93 green:.75 blue:.59 alpha:1];
+    if(command==7){cell.textLabel.text=@"Dragon Input";cell.detailTextLabel.text=localize(getPrefBool(@"control.dragon_gamepad_monitor")?@"dragon.gamepad.enabled_short":@"dragon.gamepad.disabled_short",nil);}
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     cell.textLabel.numberOfLines=2;
     cell.textLabel.textColor=command==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
-    cell.backgroundColor=command==2?DragonGlassSelected():UIColor.clearColor;
+    cell.backgroundColor=[UIColor colorWithRed:.20 green:.10 blue:.14 alpha:.62];
+    cell.selectedBackgroundView.layer.cornerRadius=9;
     cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape",@"gamecontroller",@"cursorarrow",@"list.bullet.rectangle",@"eye"][command]];
     cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
@@ -343,7 +347,7 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
-    [self didSelectMenuItem:[@[@2,@4,@6,@7,@5,@3,@1,@0][indexPath.row] intValue]];
+    [self didSelectMenuItem:[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] intValue]];
 }
 
 - (void)didSelectMenuItem:(int)item {
@@ -372,14 +376,14 @@
         }
         case 5:
             [ControllerInput reset];
-            setPrefBool(@"control.dragon_java_menu_selection",!getPrefBool(@"control.dragon_java_menu_selection"));
+            DragonSetNavigationSelection(!DragonNavigationIsSelection());
             [self.menuView reloadData];
-            [self dragonSetMenuOpen:NO animated:NO];
+            [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
             break;
         case 6:[self dragonOpenQuickGuide];break;
         case 7:
             setPrefBool(@"control.dragon_gamepad_monitor",!getPrefBool(@"control.dragon_gamepad_monitor"));
-            [self.menuView reloadData];[self dragonSetMenuOpen:NO animated:NO];[self dragonRefreshMonitorVisibility];break;
+            [self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:4 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];break;
     }
 }
 

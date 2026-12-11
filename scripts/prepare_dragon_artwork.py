@@ -218,7 +218,12 @@ try:
     w,h=source.size
     crop=source.crop((round(.14*w),round(.12*h),round(.87*w),round(.81*h)))
     crop.thumbnail((1000,1000),Image.Resampling.LANCZOS)
-    image_asset("DragonXboxPhoto",crop,"xbox.jpg")
+    from dragon_xbox_artwork import controller_cutout, gamepad_hero
+    cutout=controller_cutout(crop)
+    image_asset("DragonXboxPhoto",cutout,"xbox.png")
+    image_asset("DragonGamepadHero",gamepad_hero(sunset,cutout),"hero.jpg")
     print("Licensed Xbox photograph prepared")
 except Exception as exc:
     print("::warning::Xbox photograph unavailable; using existing vector fallback: "+str(exc))
+    from dragon_xbox_artwork import gamepad_hero
+    image_asset("DragonGamepadHero",gamepad_hero(sunset),"hero.jpg")
