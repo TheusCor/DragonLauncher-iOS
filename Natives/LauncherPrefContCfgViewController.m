@@ -122,7 +122,7 @@ static NSDictionary *DGRecognizedAction(NSArray *catalog,NSArray *terms){
     NSString *label=localize(@"dragon.layers.inherit",nil);
     if([entry isKindOfClass:NSDictionary.class]){
         NSString *action=[entry[@"action"] isKindOfClass:NSString.class]?entry[@"action"]:nil;
-        NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):entry[@"keycode"];
+        NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):([entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:nil);
         if(action.length&&!code)label=[NSString stringWithFormat:@"%@ · %@",DragonBindingDisplayName(action),localize(@"dragon.layers.missing",nil)];
         else if(code){
             NSString *key=self.codeLabels[code]?:code.stringValue;
@@ -167,7 +167,7 @@ static NSDictionary *DGRecognizedAction(NSArray *catalog,NSArray *terms){
     if(path.section){
         NSInteger layer=path.row+1;cell.textLabel.text=DGLayerName(layer);cell.detailTextLabel.text=[NSString stringWithFormat:localize(@"dragon.layers.count",nil),(unsigned long)DGLayerMap(self.mapping,layer).count];cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
     }else if(path.row==0){
-        cell.textLabel.text=localize(@"dragon.layers.enable",nil);UISwitch *toggle=[UISwitch new];toggle.on=[self.mapping[@"dragonLayersEnabled"] boolValue];[toggle addTarget:self action:@selector(toggleLayers:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;
+        cell.textLabel.text=localize(@"dragon.layers.enable",nil);UISwitch *toggle=[UISwitch new];toggle.on=[self.mapping[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[self.mapping[@"dragonLayersEnabled"] boolValue];[toggle addTarget:self action:@selector(toggleLayers:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;
     }else{
         cell.textLabel.text=localize(@"dragon.layers.dbc",nil);cell.detailTextLabel.text=localize(@"dragon.layers.dbc_detail",nil);cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
     }return cell;
@@ -349,7 +349,7 @@ static NSDictionary *DGRecognizedAction(NSArray *catalog,NSArray *terms){
         cell.detailTextLabel.text=nil;
         cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
     }else if(!path.section&&path.row==3){
-        cell.textLabel.text=localize(@"dragon.layers.title",nil);cell.detailTextLabel.text=localize([self.mapping[@"dragonLayersEnabled"] boolValue]?@"dragon.layers.active":@"dragon.layers.inactive",nil);
+        cell.textLabel.text=localize(@"dragon.layers.title",nil);cell.detailTextLabel.text=localize(([self.mapping[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[self.mapping[@"dragonLayersEnabled"] boolValue])?@"dragon.layers.active":@"dragon.layers.inactive",nil);
     }else if(!path.section&&path.row==2){
         cell.textLabel.text=localize(@"dragon.gamepad.licenses",nil);cell.detailTextLabel.text=nil;
     }else if(!path.section){

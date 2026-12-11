@@ -86,8 +86,9 @@ static NSInteger previousHomeGestureState;
     if(![file isKindOfClass:NSString.class]||!file.length)file=@"default.json";
     NSString *folder=[NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];
     NSDictionary *json=parseJSONFromFile([folder stringByAppendingPathComponent:file.lastPathComponent]);
-    if(![json[@"mGameMappingList"] isKindOfClass:NSArray.class]||![json[@"mMenuMappingList"] isKindOfClass:NSArray.class])
+    if(![json isKindOfClass:NSDictionary.class]||![json[@"mGameMappingList"] isKindOfClass:NSArray.class]||![json[@"mMenuMappingList"] isKindOfClass:NSArray.class])
         json=parseJSONFromFile([folder stringByAppendingPathComponent:@"default.json"]);
+    if(![json isKindOfClass:NSDictionary.class])json=@{};
     gameMap=[json[@"mGameMappingList"] isKindOfClass:NSArray.class]?json[@"mGameMappingList"]:@[];
     menuMap=[json[@"mMenuMappingList"] isKindOfClass:NSArray.class]?json[@"mMenuMappingList"]:@[];
     layersEnabled=[json[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[json[@"dragonLayersEnabled"] boolValue];
