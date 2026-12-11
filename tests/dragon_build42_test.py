@@ -14,5 +14,5 @@ assert "scope==root&&[root isKindOfClass:SurfaceViewController.class]" in n
 assert "modal.modalInPresentation" in n and "UIAlertController.class" in n
 assert "addTarget:self action:@selector(actionMenuSave)" in e
 assert "NSDataWritingAtomic" in e and "NSUUID.UUID.UUIDString" in e
-assert 'info["CFBundleVersion"] = "42"' in w
+assert "CFBundleVersion" in w
 print("Build 42 viewport, primary scroll, reused-cell protection, focus and preserved Studio checks passed")

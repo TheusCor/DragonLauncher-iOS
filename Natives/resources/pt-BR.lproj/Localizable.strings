@@ -619,3 +619,20 @@
 "controller_configurator.section.controller_style" = "Estilo de controle";
 
 "controller_configurator.title.current" = "Mapeamento atual";
+
+"dragon.layers.title" = "Camadas de jogo";
+"dragon.layers.settings" = "Configuração";
+"dragon.layers.commands" = "Combinações";
+"dragon.layers.enable" = "Ativar camadas";
+"dragon.layers.active" = "Ativas · LB / RB / LB + RB";
+"dragon.layers.inactive" = "Desativadas · mapa atual preservado";
+"dragon.layers.count" = "%lu combinações configuradas";
+"dragon.layers.inherit" = "Herdar comando normal";
+"dragon.layers.inherit_help" = "Sem atribuição, usa o comando normal. Escolha uma ação da instância ou tecla manual. Home, View e Menu ficam reservados nesta revisão.";
+"dragon.layers.missing" = "Não encontrado · herda normal";
+"dragon.layers.shared_key" = "Tecla compartilhada";
+"dragon.layers.save_help" = "Volte ao Studio e use Salvar cópia neste perfil para aplicar. Nenhum mapa original será sobrescrito.";
+"dragon.layers.how" = "Segure LB, RB ou ambos antes de pressionar outro botão. Toque curto de até 320 ms mantém a ação normal do ombro. Segurar sem combinação não executa ação. Apenas durante o jogo, não em menus.";
+"dragon.layers.dbc" = "Sugestões Dragon Block C";
+"dragon.layers.dbc_detail" = "Preencher apenas ações reconhecidas e campos vazios";
+"dragon.layers.dbc_result" = "%lu adicionadas, %lu preservadas, %lu não reconhecidas. Revise as camadas, complete manualmente o que faltar e salve no Studio. Comandos existentes e mapa normal não foram alterados.";

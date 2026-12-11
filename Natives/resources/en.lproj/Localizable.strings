@@ -721,3 +721,20 @@
 "dragon.gamepad.hide_markings" = "Hide markings";
 "dragon.gamepad.licenses" = "Licenses and credits";
 "dragon.gamepad.photo_source" = "Photo source";
+
+"dragon.layers.title" = "Gameplay layers";
+"dragon.layers.settings" = "Settings";
+"dragon.layers.commands" = "Combinations";
+"dragon.layers.enable" = "Enable layers";
+"dragon.layers.active" = "Enabled · LB / RB / LB + RB";
+"dragon.layers.inactive" = "Disabled · existing map preserved";
+"dragon.layers.count" = "%lu configured combinations";
+"dragon.layers.inherit" = "Inherit base action";
+"dragon.layers.inherit_help" = "Unassigned combinations use the base action. Choose an instance binding or a manual key. Home, View and Menu remain reserved in this revision.";
+"dragon.layers.missing" = "Not found · inherits base";
+"dragon.layers.shared_key" = "Shared key";
+"dragon.layers.save_help" = "Return to Studio and save a copy to this profile to apply. Original maps are not overwritten.";
+"dragon.layers.how" = "Hold LB, RB or both before another button. A short tap up to 320 ms retains the base shoulder action. Holding without a combination does nothing. Gameplay only, not menus.";
+"dragon.layers.dbc" = "Dragon Block C suggestions";
+"dragon.layers.dbc_detail" = "Fill only recognized actions and empty slots";
+"dragon.layers.dbc_result" = "%lu added, %lu preserved, %lu not recognized. Review layers, fill gaps manually and save in Studio. Existing and base bindings are unchanged.";

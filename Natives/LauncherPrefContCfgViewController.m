@@ -6,6 +6,7 @@
 #import "input/ControllerInput.h"
 #import "input/DragonModBindings.h"
 #import "input/DragonXboxDiagram.h"
+#import "input/DragonGamepadLayers.h"
 #import "DragonGlassStyle.h"
 #import "glfw_keycodes.h"
 #import "utils.h"
@@ -33,6 +34,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,strong) NSArray<NSDictionary *> *shownCatalog;
 @property(nonatomic,strong) NSArray<NSDictionary *> *shownManual;
 @property(nonatomic,copy) void(^picked)(NSNumber *);
+@property(nonatomic,copy) void(^pickedEntry)(NSDictionary *,BOOL);
 @end
 @implementation DragonBindingPicker
 - (void)viewDidLoad{
@@ -61,8 +63,147 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=(path.section?self.shownManual:self.shownCatalog)[path.row];
-    if(self.picked)self.picked(entry[@"code"]);self.navigationItem.searchController.active=NO;
+    if(self.pickedEntry)self.pickedEntry(entry,path.section!=0);
+    else if(self.picked)self.picked(entry[@"code"]);self.navigationItem.searchController.active=NO;
     [self.navigationController popViewControllerAnimated:YES];
+}
+@end
+
+// Layer data is a separate, optional extension of the existing per-profile JSON.
+static NSDictionary *DGLayerMap(NSDictionary *root,NSInteger layer){
+    NSDictionary *all=[root[@"dragonLayers"] isKindOfClass:NSDictionary.class]?root[@"dragonLayers"]:@{};
+    id map=all[[@(layer) stringValue]];
+    return [map isKindOfClass:NSDictionary.class]?map:@{};
+}
+static void DGSetLayerEntry(NSMutableDictionary *root,NSInteger layer,NSNumber *button,NSDictionary *entry){
+    NSMutableDictionary *all=[root[@"dragonLayers"] isKindOfClass:NSDictionary.class]?[root[@"dragonLayers"] mutableCopy]:[NSMutableDictionary new];
+    NSMutableDictionary *map=[DGLayerMap(root,layer) mutableCopy];NSString *key=button.stringValue;
+    if(entry)map[key]=entry;else [map removeObjectForKey:key];
+    if(map.count)all[[@(layer) stringValue]]=map;else [all removeObjectForKey:[@(layer) stringValue]];
+    if(all.count)root[@"dragonLayers"]=all;else [root removeObjectForKey:@"dragonLayers"];
+}
+static NSString *DGLayerName(NSInteger layer){return layer==1?@"LB":layer==2?@"RB":@"LB + RB";}
+static NSString *DGNormalizeAction(NSString *name){
+    return [[[name lowercaseString] componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]] componentsJoinedByString:@""];
+}
+static NSDictionary *DGRecognizedAction(NSArray *catalog,NSArray *terms){
+    NSMutableDictionary *matches=[NSMutableDictionary new];
+    for(NSDictionary *entry in catalog){
+        NSString *name=entry[@"name"];if(![name isKindOfClass:NSString.class])continue;
+        NSString *full=DGNormalizeAction(name),*tail=DGNormalizeAction([name componentsSeparatedByString:@"."].lastObject);
+        for(NSString *term in terms){
+            NSString *normalized=DGNormalizeAction(term);
+            if([full isEqualToString:normalized]||[tail isEqualToString:normalized]){
+                if(DragonResolveModBinding(catalog,name))matches[name]=entry;break;
+            }
+        }
+    }
+    return matches.count==1?matches.allValues.firstObject:nil;
+}
+@interface DragonLayerPage : UITableViewController
+@property(nonatomic,strong) NSMutableDictionary *mapping;
+@property(nonatomic,strong) NSArray *catalog,*manual;
+@property(nonatomic,strong) NSDictionary *codeLabels;
+@property(nonatomic) NSInteger layer;
+@property(nonatomic,strong) NSArray *buttons;
+@end
+@implementation DragonLayerPage
+- (void)viewDidLoad{
+    [super viewDidLoad];self.title=DGLayerName(self.layer);DragonStyleTable(self.tableView,@"DragonBackdrop");
+    NSMutableArray *buttons=[NSMutableArray new];for(NSArray *b in DGButtons())if(DragonLayerSupports([b[1] intValue]))[buttons addObject:b];self.buttons=buttons;
+}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return self.buttons.count;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{return localize(@"dragon.layers.commands",nil);}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{return localize(@"dragon.layers.inherit_help",nil);}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"layer"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"layer"];
+    NSArray *button=self.buttons[path.row];cell.textLabel.text=[NSString stringWithFormat:@"%@ + %@",DGLayerName(self.layer),button[0]];
+    id entry=DGLayerMap(self.mapping,self.layer)[[button[1] stringValue]];
+    NSString *label=localize(@"dragon.layers.inherit",nil);
+    if([entry isKindOfClass:NSDictionary.class]){
+        NSString *action=[entry[@"action"] isKindOfClass:NSString.class]?entry[@"action"]:nil;
+        NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):entry[@"keycode"];
+        if(action.length&&!code)label=[NSString stringWithFormat:@"%@ · %@",DragonBindingDisplayName(action),localize(@"dragon.layers.missing",nil)];
+        else if(code){
+            NSString *key=self.codeLabels[code]?:code.stringValue;
+            label=action.length?[NSString stringWithFormat:@"%@ · %@",DragonBindingDisplayName(action),key]:key;
+            NSUInteger conflicts=0;for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])conflicts++;
+            if(conflicts>1)label=[label stringByAppendingFormat:@" · %@",localize(@"dragon.layers.shared_key",nil)];
+        }
+    }
+    cell.detailTextLabel.text=label;cell.detailTextLabel.numberOfLines=3;cell.textLabel.numberOfLines=2;
+    cell.backgroundColor=DragonGlassCard();cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;return cell;
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    [tableView deselectRowAtIndexPath:path animated:NO];NSNumber *button=self.buttons[path.row][1];
+    DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];picker.catalog=self.catalog;
+    NSMutableArray *manual=[NSMutableArray arrayWithObject:@{@"name":localize(@"dragon.layers.inherit",nil),@"value":@"0",@"code":@0}];
+    for(NSDictionary *entry in self.manual)if([entry[@"code"] intValue]!=0)[manual addObject:entry];
+    picker.manual=manual;__weak typeof(self) owner=self;
+    picker.pickedEntry=^(NSDictionary *entry,BOOL manualChoice){
+        typeof(self) strong=owner;if(!strong)return;
+        NSNumber *code=entry[@"code"];NSDictionary *binding=nil;
+        if(code.intValue!=0)binding=manualChoice?@{@"keycode":code}:@{@"keycode":code,@"action":entry[@"name"]};
+        DGSetLayerEntry(strong.mapping,strong.layer,button,binding);[strong.tableView reloadData];
+    };
+    [self.navigationController pushViewController:picker animated:YES];
+}
+@end
+@interface DragonLayerEditor : UITableViewController
+@property(nonatomic,strong) NSMutableDictionary *mapping;
+@property(nonatomic,strong) NSArray *catalog,*manual;
+@property(nonatomic,strong) NSDictionary *codeLabels;
+@end
+@implementation DragonLayerEditor
+- (void)viewDidLoad{[super viewDidLoad];self.title=localize(@"dragon.layers.title",nil);DragonStyleTable(self.tableView,@"DragonBackdrop");}
+- (void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self.tableView reloadData];}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 2;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section?3:2;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{return localize(section?@"dragon.layers.title":@"dragon.layers.settings",nil);}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{return localize(section?@"dragon.layers.save_help":@"dragon.layers.how",nil);}
+- (void)toggleLayers:(UISwitch *)sender{self.mapping[@"dragonLayersEnabled"]=@(sender.on);}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.backgroundColor=DragonGlassCard();cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=3;
+    if(path.section){
+        NSInteger layer=path.row+1;cell.textLabel.text=DGLayerName(layer);cell.detailTextLabel.text=[NSString stringWithFormat:localize(@"dragon.layers.count",nil),(unsigned long)DGLayerMap(self.mapping,layer).count];cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    }else if(path.row==0){
+        cell.textLabel.text=localize(@"dragon.layers.enable",nil);UISwitch *toggle=[UISwitch new];toggle.on=[self.mapping[@"dragonLayersEnabled"] boolValue];[toggle addTarget:self action:@selector(toggleLayers:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;
+    }else{
+        cell.textLabel.text=localize(@"dragon.layers.dbc",nil);cell.detailTextLabel.text=localize(@"dragon.layers.dbc_detail",nil);cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    }return cell;
+}
+- (void)seedDBC{
+    // Add only uniquely recognized live action names; leave all existing bindings untouched.
+    NSArray *spec=@[
+        @[@1,@(GLFW_GAMEPAD_BUTTON_X),@[@"charge",@"ki charge",@"charge energy",@"release energy",@"energy release"]],
+        @[@1,@(GLFW_GAMEPAD_BUTTON_Y),@[@"select technique",@"ki technique",@"technique selection",@"change technique",@"next technique"]],
+        @[@1,@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER),@[@"lock on",@"lockon",@"target lock"]],
+        @[@1,@(GLFW_GAMEPAD_BUTTON_B),@[@"turbo"]],
+        @[@2,@(GLFW_GAMEPAD_BUTTON_X),@[@"open map",@"world map",@"open_map",@"world_map"]],
+        @[@2,@(GLFW_GAMEPAD_BUTTON_Y),@[@"new waypoint",@"waypoint",@"waypoints"]],
+        @[@3,@(GLFW_GAMEPAD_BUTTON_X),@[@"action menu",@"action_menu"]],
+        @[@3,@(GLFW_GAMEPAD_BUTTON_Y),@[@"sagas",@"saga system",@"saga menu"]],
+        @[@3,@(GLFW_GAMEPAD_BUTTON_A),@[@"character sheet",@"attributes",@"character_sheet"]]
+    ];
+    NSUInteger added=0,missing=0,kept=0;
+    for(NSArray *s in spec){
+        NSInteger layer=[s[0] integerValue];NSNumber *button=s[1];
+        if(DGLayerMap(self.mapping,layer)[button.stringValue]){kept++;continue;}
+        NSDictionary *entry=DGRecognizedAction(self.catalog,s[2]);if(!entry){missing++;continue;}
+        DGSetLayerEntry(self.mapping,layer,button,@{@"keycode":entry[@"code"],@"action":entry[@"name"]});added++;
+    }
+    if(added)self.mapping[@"dragonLayersEnabled"]=@YES;
+    [self.tableView reloadData];
+    NSString *message=[NSString stringWithFormat:localize(@"dragon.layers.dbc_result",nil),(unsigned long)added,(unsigned long)kept,(unsigned long)missing];
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.layers.dbc",nil) message:message preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    [tableView deselectRowAtIndexPath:path animated:NO];
+    if(!path.section){if(path.row==1)[self seedDBC];return;}
+    DragonLayerPage *page=[[DragonLayerPage alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    page.mapping=self.mapping;page.catalog=self.catalog;page.manual=self.manual;page.codeLabels=self.codeLabels;page.layer=path.row+1;
+    [self.navigationController pushViewController:page animated:YES];
 }
 @end
 
@@ -151,7 +292,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     setPrefBool(@"control.dragon_gamepad_diagram_hidden",self.controllerDiagram.markingsHidden);[self refreshDiagramEye];
 }
 - (void)viewDidAppear:(BOOL)animated{
-    [super viewDidAppear:animated];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
+    [super viewDidAppear:animated];[self.tableView reloadData];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
 }
 - (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex+1;[self.tableView reloadData];}
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction{(void)direction;self.diagramSegments.selectedSegmentIndex=1-self.diagramSegments.selectedSegmentIndex;[self diagramMode:self.diagramSegments];return YES;}
@@ -190,7 +331,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return result;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):3;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):4;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
     if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
     if(section&&section!=self.diagramSection)return nil;
@@ -207,6 +348,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);
         cell.detailTextLabel.text=nil;
         cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
+    }else if(!path.section&&path.row==3){
+        cell.textLabel.text=localize(@"dragon.layers.title",nil);cell.detailTextLabel.text=localize([self.mapping[@"dragonLayersEnabled"] boolValue]?@"dragon.layers.active":@"dragon.layers.inactive",nil);
     }else if(!path.section&&path.row==2){
         cell.textLabel.text=localize(@"dragon.gamepad.licenses",nil);cell.detailTextLabel.text=nil;
     }else if(!path.section){
@@ -235,13 +378,17 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     [tableView deselectRowAtIndexPath:path animated:NO];
     if(path.section==3){setPrefObject(@"control.controller_type",path.row?@"playstation":@"xbox");[self.tableView reloadData];return;}
-    if(!path.section){if(path.row==2){[self showArtworkCredits];return;}if(path.row==1)[self offerDBC];else [self actionMenuLoad];return;}
+    if(!path.section){if(path.row==3){[self openLayers];return;}if(path.row==2){[self showArtworkCredits];return;}if(path.row==1)[self offerDBC];else [self actionMenuLoad];return;}
     NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
     if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
     picker.catalog=self.catalog;picker.manual=self.manual;__weak typeof(self) owner=self;
     picker.picked=^(NSNumber *code){entry[@"keycode"]=code;owner.title=@"Dragon Gamepad Studio";[owner.tableView reloadData];};
     [self.navigationController pushViewController:picker animated:YES];
+}
+- (void)openLayers{
+    DragonLayerEditor *editor=[[DragonLayerEditor alloc] initWithStyle:UITableViewStyleInsetGrouped];editor.mapping=self.mapping;editor.catalog=self.catalog;editor.manual=self.manual;editor.codeLabels=self.codeLabels;
+    [self.navigationController pushViewController:editor animated:YES];
 }
 - (NSNumber *)catalogKey:(NSArray<NSString *> *)terms fallback:(int)fallback{
     NSMutableSet *matches=[NSMutableSet new];
