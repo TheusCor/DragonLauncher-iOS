@@ -12,5 +12,7 @@ int main(void){
     assert(DragonLayerResolve(69,0)==69&&DragonLayerResolve(69,70)==70);
     assert(DragonLayerSupports(GLFW_GAMEPAD_BUTTON_A)&&DragonLayerSupports(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER));
     assert(!DragonLayerSupports(GLFW_GAMEPAD_BUTTON_GUIDE)&&!DragonLayerSupports(GLFW_GAMEPAD_BUTTON_BACK)&&!DragonLayerSupports(GLFW_GAMEPAD_BUTTON_START));
-    puts("Layer tap/hold, dual shoulders, inheritance and context reset passed");return 0;
+    assert(DragonLayerModifierValid(GLFW_KEY_LEFT_CONTROL)&&DragonLayerModifierValid(GLFW_KEY_LEFT_SHIFT)&&DragonLayerModifierValid(GLFW_KEY_LEFT_ALT));
+    assert(!DragonLayerModifierValid(GLFW_KEY_C)&&!DragonLayerModifierValid(-4));
+    puts("Layer tap/hold, dual shoulders, inheritance, modifier validation and context reset passed");return 0;
 }

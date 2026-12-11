@@ -675,9 +675,9 @@
 "dragon.gamepad.selection_mode" = "Selection mode (Java)";
 "dragon.gamepad.mouse_mode" = "Mouse mode (Java)";
 
-"dragon.gamepad.dbc_preset" = "Dragon Block C starter profile";
-"dragon.gamepad.dbc_detail" = "Apply and review before saving";
-"dragon.gamepad.dbc_warning" = "Uses JinGames defaults and recognized bindings. X charge/energy, B flight, Y inventory, up/down transform, L3 Ctrl (hold with LT for Ki technique), R3 turbo, View sheet. Map/waypoint only if recognized; otherwise keeps prior assignments. Check conflicts. Save makes a copy.";
+"dragon.gamepad.dbc_preset" = "Ready DBC profile";
+"dragon.gamepad.dbc_detail" = "Apply and save automatically";
+"dragon.gamepad.dbc_warning" = "Creates and activates a new DBC profile copy with X inventory, Y flight, RT attack, LT interact, Ki and exploration layers. Uses reference DBC HUD keys if an action is not recognized. The previous file remains available. Does not modify options.txt. Confirm to apply.";
 "dragon.gamepad.left_click" = "Left click / attack";
 "dragon.gamepad.right_click" = "Right click / interact";
 "dragon.gamepad.middle_click" = "Middle click";
@@ -735,6 +735,52 @@
 "dragon.layers.shared_key" = "Shared key";
 "dragon.layers.save_help" = "Return to Studio and save a copy to this profile to apply. Original maps are not overwritten.";
 "dragon.layers.how" = "Hold LB, RB or both before another button. A short tap up to 320 ms retains the base shoulder action. Holding without a combination does nothing. Gameplay only, not menus.";
-"dragon.layers.dbc" = "Dragon Block C suggestions";
-"dragon.layers.dbc_detail" = "Fill only recognized actions and empty slots";
+"dragon.layers.dbc" = "Fill DBC layers";
+"dragon.layers.dbc_detail" = "Fill empty slots with the DBC profile";
 "dragon.layers.dbc_result" = "%lu added, %lu preserved, %lu not recognized. Review layers, fill gaps manually and save in Studio. Existing and base bindings are unchanged.";
+
+"dragon.layers.dbc_result_r2" = "%lu combinations filled. Existing bindings preserved. Return to Studio and save a copy.";
+
+"dragon.dbc.apply" = "Apply profile";
+
+"dragon.dbc.ready" = "DBC profile applied";
+
+"dragon.dbc.ready_detail" = "Layers and base mapping are active in this copy. Test in game; the previous configuration remains available under Current mapping.";
+
+"dragon.dbc.charge" = "Charge Ki";
+
+"dragon.dbc.technique" = "Next Ki technique";
+
+"dragon.dbc.lock" = "Lock on";
+
+"dragon.dbc.fire" = "Fire Ki";
+
+"dragon.dbc.turbo" = "Turbo";
+
+"dragon.dbc.reduce" = "Reduce Ki";
+
+"dragon.dbc.transform" = "Transform";
+
+"dragon.dbc.descend" = "Descend form";
+
+"dragon.dbc.map" = "Map";
+
+"dragon.dbc.waypoint" = "Waypoint";
+
+"dragon.dbc.perspective" = "Perspective";
+
+"dragon.dbc.chat" = "Chat";
+
+"dragon.dbc.scouter" = "Scouter";
+
+"dragon.dbc.info" = "Info";
+
+"dragon.dbc.drop" = "Drop item";
+
+"dragon.dbc.actions" = "Action menu";
+
+"dragon.dbc.sagas" = "Sagas";
+
+"dragon.dbc.sheet" = "Character sheet";
+
+"dragon.dbc.extras" = "Extras";

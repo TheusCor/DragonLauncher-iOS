@@ -565,9 +565,9 @@
 "dragon.gamepad.selection_mode" = "Modo Seleção (Java)";
 "dragon.gamepad.mouse_mode" = "Modo Mouse (Java)";
 
-"dragon.gamepad.dbc_preset" = "Perfil inicial Dragon Block C";
-"dragon.gamepad.dbc_detail" = "Aplicar e revisar antes de salvar";
-"dragon.gamepad.dbc_warning" = "Usa padrões JinGames e comandos reconhecidos. X carga/energia, B voo, Y inventário, ↑/↓ transformação, L3 Ctrl (segure junto de LT para técnica Ki), R3 turbo, View ficha. Mapa/waypoint só se reconhecidos; caso contrário mantém atribuições anteriores. Confira conflitos. Salvar cria uma cópia.";
+"dragon.gamepad.dbc_preset" = "Perfil DBC pronto";
+"dragon.gamepad.dbc_detail" = "Aplicar e salvar automaticamente";
+"dragon.gamepad.dbc_warning" = "Cria e ativa uma nova cópia do perfil DBC, com X inventário, Y voo, RT ataque, LT interação, camadas de Ki e exploração. Usa as teclas do HUD DBC de referência quando a ação não for reconhecida. O arquivo anterior permanece disponível. Não modifica options.txt. Confirme para aplicar.";
 "dragon.gamepad.left_click" = "Clique esquerdo / atacar";
 "dragon.gamepad.right_click" = "Clique direito / interagir";
 "dragon.gamepad.middle_click" = "Clique do meio";
@@ -633,6 +633,52 @@
 "dragon.layers.shared_key" = "Tecla compartilhada";
 "dragon.layers.save_help" = "Volte ao Studio e use Salvar cópia neste perfil para aplicar. Nenhum mapa original será sobrescrito.";
 "dragon.layers.how" = "Segure LB, RB ou ambos antes de pressionar outro botão. Toque curto de até 320 ms mantém a ação normal do ombro. Segurar sem combinação não executa ação. Apenas durante o jogo, não em menus.";
-"dragon.layers.dbc" = "Sugestões Dragon Block C";
-"dragon.layers.dbc_detail" = "Preencher apenas ações reconhecidas e campos vazios";
+"dragon.layers.dbc" = "Preencher camadas DBC";
+"dragon.layers.dbc_detail" = "Completar campos vazios com o perfil DBC";
 "dragon.layers.dbc_result" = "%lu adicionadas, %lu preservadas, %lu não reconhecidas. Revise as camadas, complete manualmente o que faltar e salve no Studio. Comandos existentes e mapa normal não foram alterados.";
+
+"dragon.layers.dbc_result_r2" = "%lu combinações preenchidas. As existentes foram preservadas. Volte ao Studio e salve uma cópia.";
+
+"dragon.dbc.apply" = "Aplicar perfil";
+
+"dragon.dbc.ready" = "Perfil DBC aplicado";
+
+"dragon.dbc.ready_detail" = "As camadas e o mapa principal estão ativos nesta cópia. Entre no jogo e teste; a configuração anterior continua disponível em Mapeamento atual.";
+
+"dragon.dbc.charge" = "Carregar Ki";
+
+"dragon.dbc.technique" = "Próxima técnica Ki";
+
+"dragon.dbc.lock" = "Travar alvo";
+
+"dragon.dbc.fire" = "Disparar Ki";
+
+"dragon.dbc.turbo" = "Turbo";
+
+"dragon.dbc.reduce" = "Reduzir Ki";
+
+"dragon.dbc.transform" = "Transformar";
+
+"dragon.dbc.descend" = "Voltar forma";
+
+"dragon.dbc.map" = "Mapa";
+
+"dragon.dbc.waypoint" = "Waypoint";
+
+"dragon.dbc.perspective" = "Perspectiva";
+
+"dragon.dbc.chat" = "Chat";
+
+"dragon.dbc.scouter" = "Scouter";
+
+"dragon.dbc.info" = "Informações";
+
+"dragon.dbc.drop" = "Descartar item";
+
+"dragon.dbc.actions" = "Menu de ações";
+
+"dragon.dbc.sagas" = "Sagas";
+
+"dragon.dbc.sheet" = "Ficha";
+
+"dragon.dbc.extras" = "Extras";
