@@ -1,4 +1,5 @@
 #import "DragonNativeGamepad.h"
+#import <QuartzCore/QuartzCore.h>
 #import "ControllerInput.h"
 #import "../SurfaceViewController.h"
 #import "../LauncherPreferences.h"
@@ -377,7 +378,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         self.cursorPoint=CGPointMake(MAX(0,MIN(bounds.size.width-1,self.cursorPoint.x+dx*9)),MAX(0,MIN(bounds.size.height-1,self.cursorPoint.y-dy*9)));
         self.cursor.frame=CGRectMake(self.cursorPoint.x,self.cursorPoint.y,18,27);
         [self.window bringSubviewToFront:self.cursor];
-        if(edge&DNA){
+        if((edge&DNA)&&!scrolled){
             UIView *hit=[self.window hitTest:self.cursorPoint withEvent:nil];
             if(hit&&[hit isDescendantOfView:scope.view]){
                 for(UIView *v=hit;v&&v!=scope.view;v=v.superview){
