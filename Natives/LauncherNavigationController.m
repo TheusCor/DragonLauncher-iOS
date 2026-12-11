@@ -42,6 +42,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic) int profileSelectedAt;
 @property(nonatomic, strong) UIStackView *dragonTabStrip;
 @property(nonatomic, strong) UIVisualEffectView *dragonTabGlass;
+@property(nonatomic,strong) UIView *dragonControlsTabBackdrop;
 @property(nonatomic, strong) UIVisualEffectView *dragonSelectionGlass;
 @property(nonatomic) NSInteger dragonSelectionIndex;
 @property(nonatomic) CGRect dragonSelectionTarget;
@@ -423,6 +424,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         self.dragonInsetOwner = nil;
     }
     self.dragonTabGlass.hidden = !show;
+    self.dragonControlsTabBackdrop.hidden=YES;
     if (!show) {
         self.dragonDraggingSelection = NO;
         self.dragonSelectionGlass.hidden = YES;
@@ -472,6 +474,16 @@ static void *ProgressObserverContext = &ProgressObserverContext;
             if (button.accessibilityTraits != traits) button.accessibilityTraits = traits;
         }
         [self dragonMoveSelection:selected animated:!sizeChanged && self.view.window != nil];
+        // Visual backing on Controls only; no changes to tab routing or gestures.
+        if([root isKindOfClass:DragonControlsViewController.class]&&top==root){
+            if(!self.dragonControlsTabBackdrop){
+                UIView *backdrop=[UIView new];backdrop.userInteractionEnabled=NO;backdrop.accessibilityElementsHidden=YES;
+                backdrop.backgroundColor=[UIColor colorWithRed:.075 green:.040 blue:.055 alpha:1];self.dragonControlsTabBackdrop=backdrop;
+                [self.view insertSubview:backdrop belowSubview:self.dragonTabGlass];
+            }
+            self.dragonControlsTabBackdrop.frame=CGRectMake(0,CGRectGetMinY(frame)-3,CGRectGetWidth(self.view.bounds),MAX(0,bottom-CGRectGetMinY(frame)+3));
+            self.dragonControlsTabBackdrop.hidden=NO;[self.view insertSubview:self.dragonControlsTabBackdrop belowSubview:self.dragonTabGlass];
+        }
         [self.view bringSubviewToFront:self.dragonTabGlass];
     }
     self.dragonUpdatingChrome = NO;

@@ -87,7 +87,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     self.navigationItem.title=@"Dragon Gamepad Studio";
     self.tableView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentAutomatic;
     DragonStyleTable(self.tableView,@"DragonBackdrop");
-    self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
+    // Single focusable Save button in the header.
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(exitButtonSelector)];
     self.catalog=DragonReadModBindings();
     NSMutableArray *names=[NSMutableArray new],*values=[NSMutableArray new],*entries=[NSMutableArray new];
@@ -131,14 +131,14 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     CGFloat usable=MAX(1,width-safe.left-safe.right-24),content=MIN(usable,660),x=safe.left+12+(usable-content)/2;
     CGFloat visible=MAX(100,bounds.size.height-self.tableView.adjustedContentInset.top-self.tableView.adjustedContentInset.bottom);
     BOOL wide=width>bounds.size.height;
-    CGFloat diagramHeight=wide?MAX(90,MIN(190,visible-108)):MAX(140,MIN(280,content*.66));
-    CGFloat total=8+32+6+diagramHeight+8+42+10;
+    CGFloat diagramHeight=wide?MAX(112,MIN(230,visible-94)):MAX(150,MIN(300,content*.72));
+    CGFloat total=4+32+4+diagramHeight+6+40+8;
     CGRect frame=CGRectMake(0,0,width,total);
     if(fabs(header.frame.size.width-width)>.5||fabs(header.frame.size.height-total)>.5){header.frame=frame;self.tableView.tableHeaderView=header;}
-    self.diagramSegments.frame=CGRectMake(x,8,MAX(1,content-44),32);
-    self.diagramEye.frame=CGRectMake(x+content-40,4,40,40);
-    self.controllerDiagram.frame=CGRectMake(x,46,content,diagramHeight);
-    self.headerSave.frame=CGRectMake(x,54+diagramHeight,content,42);
+    self.diagramSegments.frame=CGRectMake(x,4,MAX(1,content-44),32);
+    self.diagramEye.frame=CGRectMake(x+content-40,0,40,40);
+    self.controllerDiagram.frame=CGRectMake(x,40,content,diagramHeight);
+    self.headerSave.frame=CGRectMake(x,46+diagramHeight,content,40);
 }
 - (void)refreshDiagramEye{
     BOOL hidden=self.controllerDiagram.markingsHidden;
@@ -173,7 +173,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
             if(!found)[list addObject:[@{@"name":b[0],@"gamepad_button":b[1],@"keycode":@0} mutableCopy]];
         }
     }
-    self.baseline=[self snapshot];[self.tableView reloadData];
+    self.baseline=[self snapshot];self.title=@"Dragon Gamepad Studio";[self.tableView reloadData];
 }
 - (NSDictionary *)snapshot{
     NSData *data=[NSJSONSerialization dataWithJSONObject:self.mapping options:0 error:nil];
@@ -190,7 +190,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return result;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 4;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):4;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section{return section==3?2:section?(section==self.diagramSection?[self visibleEntries:section].count:0):3;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section{
     if(section==3)return localize(@"controller_configurator.section.controller_style",nil);
     if(section&&section!=self.diagramSection)return nil;
@@ -207,11 +207,11 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);
         cell.detailTextLabel.text=nil;
         cell.accessoryType=[getPrefObject(@"control.controller_type") isEqualToString:style]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
-    }else if(!path.section&&path.row==3){
+    }else if(!path.section&&path.row==2){
         cell.textLabel.text=localize(@"dragon.gamepad.licenses",nil);cell.detailTextLabel.text=nil;
     }else if(!path.section){
-        cell.textLabel.text=localize(path.row==2?@"dragon.gamepad.dbc_preset":path.row?@"dragon.gamepad.save_profile":@"controller_configurator.title.current",nil);
-        cell.detailTextLabel.text=path.row==2?localize(@"dragon.gamepad.dbc_detail",nil):path.row?([PLProfiles.current selectedProfileName]?:@"Default"):self.fileName;
+        cell.textLabel.text=localize(path.row==1?@"dragon.gamepad.dbc_preset":@"controller_configurator.title.current",nil);
+        cell.detailTextLabel.text=path.row==1?localize(@"dragon.gamepad.dbc_detail",nil):self.fileName;
     }else{
         NSDictionary *entry=[self visibleEntries:path.section][path.row];NSNumber *code=entry[@"keycode"];
         NSString *title=DGButtonTitle(entry[@"gamepad_button"],entry[@"name"]);
@@ -235,12 +235,12 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     [tableView deselectRowAtIndexPath:path animated:NO];
     if(path.section==3){setPrefObject(@"control.controller_type",path.row?@"playstation":@"xbox");[self.tableView reloadData];return;}
-    if(!path.section){if(path.row==3){[self showArtworkCredits];return;}if(path.row==2)[self offerDBC];else if(path.row)[self actionMenuSave];else [self actionMenuLoad];return;}
+    if(!path.section){if(path.row==2){[self showArtworkCredits];return;}if(path.row==1)[self offerDBC];else [self actionMenuLoad];return;}
     NSMutableDictionary *entry=[self visibleEntries:path.section][path.row];
     if([entry[@"gamepad_button"] intValue]==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];
     picker.catalog=self.catalog;picker.manual=self.manual;__weak typeof(self) owner=self;
-    picker.picked=^(NSNumber *code){entry[@"keycode"]=code;[owner.tableView reloadData];};
+    picker.picked=^(NSNumber *code){entry[@"keycode"]=code;owner.title=@"Dragon Gamepad Studio";[owner.tableView reloadData];};
     [self.navigationController pushViewController:picker animated:YES];
 }
 - (NSNumber *)catalogKey:(NSArray<NSString *> *)terms fallback:(int)fallback{

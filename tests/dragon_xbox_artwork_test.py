@@ -32,3 +32,9 @@ rects=[tuple(map(float,match)) for match in re.findall(r"\{([.\d]+),([.\d]+),([.
 assert len(rects)==17 and len(set(rects))==17
 for x,y,w,h in rects: assert 0<=x-w/2<x+w/2<=1 and 0<=y-h/2<y+h/2<=1
 print("17 calibrated overlay positions within photo bounds")
+
+# No overlapping shoulder/face button hit areas in the calibrated photo.
+for i,j in ((0,2),(1,3),(3,10)):
+    x,y,w,h=rects[i];u,v,a,b=rects[j]
+    assert abs(x-u)>=(w+a)/2 or abs(y-v)>=(h+b)/2,(i,j)
+print("Shoulder and face-button hit areas do not overlap")

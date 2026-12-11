@@ -611,3 +611,11 @@
 "dragon.gamepad.hide_markings" = "Ocultar marcações";
 "dragon.gamepad.licenses" = "Licenças e atribuições";
 "dragon.gamepad.photo_source" = "Fonte da fotografia";
+
+"controller_configurator.section.game_mappings" = "Jogo";
+
+"controller_configurator.section.menu_mappings" = "Menus";
+
+"controller_configurator.section.controller_style" = "Estilo de controle";
+
+"controller_configurator.title.current" = "Mapeamento atual";
