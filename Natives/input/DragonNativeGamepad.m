@@ -4,6 +4,7 @@
 #import "../LauncherPreferences.h"
 #import "../LauncherPrefContCfgViewController.h"
 #import "../LauncherNavigationController.h"
+#import "DragonTabNavigation.h"
 
 @protocol DragonNativeSectionNavigation <NSObject>
 @optional
@@ -116,7 +117,12 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 }
 - (UIViewController *)frontOf:(UIViewController *)scope {
     if([scope isKindOfClass:UISplitViewController.class]){
-        UIViewController *detail=((UISplitViewController *)scope).viewControllers.lastObject;
+        UISplitViewController *split=(id)scope;
+        // The launcher detail is explicitly a LauncherNavigationController.
+        // Avoid relying on a split-column position across rotations.
+        for(UIViewController *column in split.viewControllers)
+            if([column isKindOfClass:LauncherNavigationController.class])return [self frontOf:column];
+        UIViewController *detail=split.viewControllers.lastObject;
         if(detail)return [self frontOf:detail];
     }
     if([scope isKindOfClass:UINavigationController.class])return ((UINavigationController *)scope).topViewController?:scope;
@@ -148,7 +154,11 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         // Explicit, public app-owned selector for Studio/segmented pages.
         if([(id<DragonNativeSectionNavigation>)front dragonGamepadStepSection:direction])return YES;
     }
-    UINavigationController *nav=front.navigationController;
+    UINavigationController *nav=[front isKindOfClass:UINavigationController.class]?(id)front:front.navigationController;
+    if(![nav isKindOfClass:LauncherNavigationController.class]&&[self.scope isKindOfClass:UISplitViewController.class]){
+        for(UIViewController *column in ((UISplitViewController *)self.scope).viewControllers)
+            if([column isKindOfClass:LauncherNavigationController.class]){nav=(id)column;break;}
+    }
     return [nav isKindOfClass:LauncherNavigationController.class]&&[(LauncherNavigationController *)nav dragonGamepadStepTab:direction];
 }
 - (BOOL)scroll:(NSInteger)direction {
@@ -234,7 +244,13 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
     if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[(id<DragonNativeSectionNavigation>)front dragonCloseQuickGuide];[self clear];self.armed=NO;return;}
-    if(edge&(DNL|DNR)){if([self stepTabs:(edge&DNR)?1:-1]){[self clear];self.armed=NO;return;}}
+    if(edge&(DNL|DNR)){
+        int direction=DragonTabShoulderDirection((edge&DNL)!=0,(edge&DNR)!=0,(held&DNL)!=0,(held&DNR)!=0);
+        if(!direction)return;
+        if([self stepTabs:direction]){[self clear];self.armed=NO;return;}
+        // Shoulders are page navigation, not vertical scroll. RS handles scroll.
+        return;
+    }
     if(fabs(rightY)>.20)[self scrollAmount:-copysign((fabs(rightY)-.20)/.80*19,rightY)];
     if(mouse){
         if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
@@ -245,13 +261,13 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         self.cursorPoint=CGPointMake(MAX(0,MIN(bounds.size.width-1,self.cursorPoint.x+dx*9)),MAX(0,MIN(bounds.size.height-1,self.cursorPoint.y-dy*9)));
         self.cursor.frame=CGRectMake(self.cursorPoint.x,self.cursorPoint.y,18,27);
         [self.window bringSubviewToFront:self.cursor];
-        if(edge&(DNA|DNL|DNR)){
+        if(edge&DNA){
             UIView *hit=[self.window hitTest:self.cursorPoint withEvent:nil];
             if(hit&&[hit isDescendantOfView:scope.view]){
                 for(UIView *v=hit;v&&v!=scope.view;v=v.superview){
                     if([self supportedControl:v]||[v isKindOfClass:UITableViewCell.class]){
                         self.selected=v;
-                        if(edge&DNA)[self activate:v];else [self scroll:(edge&DNR)?1:-1];
+                        [self activate:v];
                         break;
                     }
                 }
@@ -266,7 +282,6 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(![items containsObject:current])current=nil;
     if(!current){if(items.count)[self focus:items.firstObject];return;}
     if(edge&DNA){[self activate:current];return;}
-    if(edge&(DNL|DNR)){[self scroll:(edge&DNR)?1:-1];return;}
     if(!(edge&(DNUp|DNDown|DNLeft|DNRight)))return;
     if([current isKindOfClass:UISlider.class]&&(edge&(DNLeft|DNRight))){
         UISlider *slider=(id)current;float step=(slider.maximumValue-slider.minimumValue)/20;

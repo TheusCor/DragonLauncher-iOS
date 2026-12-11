@@ -7,6 +7,7 @@
 #import "JavaGUIViewController.h"
 #import "LauncherMenuViewController.h"
 #import "LauncherNavigationController.h"
+#import "input/DragonTabNavigation.h"
 #import "LauncherPreferences.h"
 #import "LauncherProfilesViewController.h"
 #import "DragonGlassStyle.h"
@@ -294,10 +295,24 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     [self dragonNavigateToTab:sender.tag];
 }
 
+- (NSInteger)dragonCurrentRootTab {
+    UIViewController *root=self.viewControllers.firstObject;
+    if([root isKindOfClass:DragonHomeViewController.class])return DragonTabHome;
+    if([root isKindOfClass:LauncherProfilesViewController.class])return DragonTabProfiles;
+    if([root isKindOfClass:DragonControlsViewController.class])return DragonTabControls;
+    if([root isKindOfClass:LauncherPreferencesViewController.class])return DragonTabSettings;
+    return -1;
+}
 - (BOOL)dragonGamepadStepTab:(NSInteger)direction {
-    if(self.dragonTabGlass.hidden||self.dragonSelectionIndex==NSNotFound||self.viewControllers.count!=1||self.presentedViewController||self.topViewController.presentedViewController)return NO;
-    NSInteger next=(self.dragonSelectionIndex+direction+4)%4;
-    [self dragonNavigateToTab:next];return YES;
+    // The sidebar deliberately preserves each tab's navigation stack.
+    // Match touch tab switching even when a settings/detail screen is open.
+    // The actual root, not the animated highlight, is the source of truth.
+    if(!self.isViewLoaded||!self.view.window||!self.dragonTabGlass||self.dragonTabGlass.hidden||
+        self.dragonDraggingSelection||self.presentedViewController||self.topViewController.presentedViewController)return NO;
+    NSInteger next=DragonTabStep((int)[self dragonCurrentRootTab],(int)direction);
+    if(next<0||next>=self.dragonTabs.count)return NO;
+    [self dragonNavigateToTab:next];
+    return [self dragonCurrentRootTab]==next;
 }
 - (void)dragonNavigateToTab:(NSInteger)index {
     if (index < 0 || index >= (NSInteger)self.dragonTabs.count ||
@@ -306,7 +321,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         return;
     }
     [self.view endEditing:YES];
-    NSInteger page = index == 3 ? 2 : index == 2 ? 4 : index;
+    NSInteger page = DragonTabSidebarPage((int)index);
+    if(page<0)return;
     LauncherMenuViewController *sidebar = sidebarViewController;
     [sidebar loadViewIfNeeded];
     [sidebar openDragonPage:page];
@@ -451,10 +467,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         UIEdgeInsets safe = self.dragonOriginalInsets;
         safe.bottom += height + 10;
         if (!UIEdgeInsetsEqualToEdgeInsets(top.additionalSafeAreaInsets, safe)) top.additionalSafeAreaInsets = safe;
-        NSInteger selected = [root isKindOfClass:DragonHomeViewController.class] ? 0 :
-            [root isKindOfClass:LauncherProfilesViewController.class] ? 1 :
-            [root isKindOfClass:LauncherPreferencesViewController.class] ? 3 :
-            [root isKindOfClass:DragonControlsViewController.class] ? 2 : -1;
+        NSInteger selected = [self dragonCurrentRootTab];
         UIColor *gold = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
         UIColor *red = UIColor.whiteColor;
         for (UIButton *button in self.dragonTabs) {

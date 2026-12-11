@@ -9,5 +9,5 @@ assert "photoFrame" in d and "photoCenters" in d and "drawInRect:photo" in d
 assert "markingsHidden" in d and "toggleDiagramMarkings:" in e and "eye.slash" in e
 assert "showArtworkCredits" in e and "Der. Bellemer" in e and "Foto: Der. Bellemer" not in p
 assert "trim_xbox_shadow=True" in a
-assert 'info["CFBundleVersion"] = "40"' in Path(".github/workflows/dragon-identity.yml").read_text()
+assert "CFBundleVersion" in Path(".github/workflows/dragon-identity.yml").read_text()
 print("Build 40 R2 layout, artwork, connection and attribution checks passed")

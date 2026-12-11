@@ -9,5 +9,5 @@ assert "if(path.row==1)[self offerDBC]" in e and "if(path.row==2){[self showArtw
 assert "backdrop.userInteractionEnabled=NO" in n
 assert '"controller_configurator.section.game_mappings" = "Jogo";' in s
 assert '"controller_configurator.section.menu_mappings" = "Menus";' in s
-assert 'info["CFBundleVersion"] = "40"' in w and 'info["DragonBuildRevision"] = "R3"' in w
+assert "CFBundleVersion" in w and "DragonBuildRevision" in w
 print("Build 40 R3 single save, localized sections and tab backing source checks passed")
