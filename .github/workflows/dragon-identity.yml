@@ -1,5 +1,5 @@
 name: Dragon Launcher - v0.3.0 Alpha
-run-name: Dragon Launcher - Build 41
+run-name: Dragon Launcher - Build 42
 
 on:
   workflow_dispatch:
@@ -79,7 +79,7 @@ jobs:
           info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
-          info["CFBundleVersion"] = "41"
+          info["CFBundleVersion"] = "42"
           info["DragonBuildRevision"] = "1"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
@@ -155,6 +155,9 @@ jobs:
           clang -std=c11 -Wall -Wextra -Werror tests/dragon_tab_navigation_test.c -o "$RUNNER_TEMP/dragon-tab-navigation-test"
           "$RUNNER_TEMP/dragon-tab-navigation-test"
           python3 tests/dragon_build41_test.py
+          clang -std=c11 -Wall -Wextra -Werror tests/dragon_native_focus_test.c -lm -o "$RUNNER_TEMP/dragon-native-focus-test"
+          "$RUNNER_TEMP/dragon-native-focus-test"
+          python3 tests/dragon_build42_test.py
           "$RUNNER_TEMP/dragon-artwork/bin/python" tests/dragon_xbox_artwork_test.py
 
       - name: Build iOS IPA
@@ -184,7 +187,7 @@ jobs:
                   assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
-                  assert info["CFBundleVersion"] == "41"
+                  assert info["CFBundleVersion"] == "42"
                   assert info["DragonBuildRevision"] == "1"
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info

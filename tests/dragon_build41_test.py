@@ -13,5 +13,5 @@ assert "DragonTabShoulderDirection" in d and "dragonGamepadStepSection:" in d
 assert "scope==root&&[root isKindOfClass:SurfaceViewController.class]" in d
 assert "if(edge&DNA)" in d and "scrollAmount:" in d
 assert '[self scroll:(edge&DNR)?1:-1]' not in d
-assert 'info["CFBundleVersion"] = "41"' in w
+assert "CFBundleVersion" in w
 print("Build 41 actual-root routing, preserved stacks, modal isolation and shoulder-only pages passed")

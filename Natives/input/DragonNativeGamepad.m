@@ -5,6 +5,7 @@
 #import "../LauncherPrefContCfgViewController.h"
 #import "../LauncherNavigationController.h"
 #import "DragonTabNavigation.h"
+#import "DragonNativeFocusMath.h"
 
 @protocol DragonNativeSectionNavigation <NSObject>
 @optional
@@ -26,6 +27,11 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 @property(nonatomic) CGPoint cursorPoint;
 @property(nonatomic,strong) UIImageView *cursor;
 @property(nonatomic,weak) UIViewController *front;
+@property(nonatomic,weak) UITableView *focusedTable;
+@property(nonatomic,copy) NSIndexPath *focusedPath;
+@property(nonatomic) unsigned repeatDirection;
+@property(nonatomic) CFTimeInterval repeatAt;
+@property(nonatomic) CFTimeInterval lastTick;
 @end
 @implementation DragonNativeGamepad
 - (instancetype)initWithWindow:(UIWindow *)window {
@@ -38,12 +44,14 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     self.link.preferredFramesPerSecond=30;
     [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
+- (void)clearFocus {
+    [self.outline removeFromSuperview];self.outline=nil;self.selected=nil;self.focusedTable=nil;self.focusedPath=nil;
+}
 - (void)clear {
-    [self.outline removeFromSuperview];self.outline=nil;self.selected=nil;
-    [self.cursor removeFromSuperview];self.cursor=nil;
+    [self clearFocus];[self.cursor removeFromSuperview];self.cursor=nil;self.repeatDirection=0;self.repeatAt=0;
 }
 - (void)stop {
-    [self.link invalidate];self.link=nil;[self clear];self.scope=nil;self.controller=nil;self.armed=NO;self.previous=0;
+    [self.link invalidate];self.link=nil;[self clear];self.scope=nil;self.controller=nil;self.armed=NO;self.previous=0;self.lastTick=0;
 }
 // Only the foremost native screen; never the Minecraft surface or Dragon Menu.
 - (UIViewController *)modalAbove:(UIViewController *)root {
@@ -68,17 +76,27 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if([scope isKindOfClass:UIAlertController.class]||scope.isBeingDismissed||scope.isBeingPresented)return nil;
     return scope;
 }
-- (BOOL)visible:(UIView *)view {
-    if(!view||view.window!=self.window||CGRectIsEmpty(view.bounds))return NO;
-    for(UIView *v=view;v;v=v.superview)if(v.hidden||v.alpha<.05||!v.userInteractionEnabled)return NO;
-    CGRect rect=[view convertRect:view.bounds toView:self.window];
-    CGRect shown=CGRectIntersection(rect,self.window.bounds);
+- (CGRect)visibleRect:(UIView *)view {
+    if(!view||view.window!=self.window||CGRectIsEmpty(view.bounds))return CGRectNull;
+    for(UIView *v=view;v;v=v.superview)if(v.hidden||v.alpha<.05||!v.userInteractionEnabled)return CGRectNull;
+    CGRect shown=CGRectIntersection([view convertRect:view.bounds toView:self.window],self.window.bounds);
     for(UIView *v=view.superview;v&&v!=self.window;v=v.superview)
-        if(v.clipsToBounds)shown=CGRectIntersection(shown,[v convertRect:v.bounds toView:self.window]);
+        if(v.clipsToBounds||[v isKindOfClass:UIScrollView.class])shown=CGRectIntersection(shown,[v convertRect:v.bounds toView:self.window]);
+    // The active controller owns the viewport. Respect its safe area, including
+    // the custom floating launcher bar, instead of highlighting behind it.
+    UIView *content=self.front.isViewLoaded?self.front.view:nil;
+    if(content&&(view==content||[view isDescendantOfView:content])){
+        CGRect safe=content.safeAreaLayoutGuide.layoutFrame;
+        if(!CGRectIsEmpty(safe))shown=CGRectIntersection(shown,[content convertRect:safe toView:self.window]);
+    }
+    return shown;
+}
+- (BOOL)visible:(UIView *)view {
+    CGRect shown=[self visibleRect:view];
     if(CGRectIsNull(shown)||shown.size.width<8||shown.size.height<8)return NO;
     CGPoint p=CGPointMake(CGRectGetMidX(shown),CGRectGetMidY(shown));
     UIView *hit=[self.window hitTest:p withEvent:nil];
-    return hit&&(hit==view||[hit isDescendantOfView:view]||[view isDescendantOfView:hit]);
+    return hit&&(hit==view||[hit isDescendantOfView:view]);
 }
 - (BOOL)supportedControl:(UIView *)view {
     if(![view isKindOfClass:UIControl.class]||!((UIControl *)view).enabled)return NO;
@@ -87,7 +105,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         if(@available(iOS 14.0,*))if(b.menu&&b.showsMenuAsPrimaryAction)return NO;
         return b.allTargets.count>0;
     }
-    return [view isKindOfClass:UISwitch.class]||[view isKindOfClass:UITextField.class]||[view isKindOfClass:UISlider.class];
+    return [view isKindOfClass:UISwitch.class]||[view isKindOfClass:UITextField.class]||[view isKindOfClass:UISlider.class]||[view isKindOfClass:UISegmentedControl.class];
 }
 - (void)collect:(UIView *)view into:(NSMutableArray<UIView *> *)items {
     if(!view||view.hidden||view.alpha<.05||!view.userInteractionEnabled||view==self.outline)return;
@@ -103,17 +121,63 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     for(UIView *p=v;p;p=p.superview)if([p isKindOfClass:UITableView.class])return (UITableView *)p;
     return nil;
 }
+- (UITableViewCell *)cellFor:(UIView *)v {
+    for(UIView *p=v;p;p=p.superview)if([p isKindOfClass:UITableViewCell.class])return (id)p;
+    return nil;
+}
+- (BOOL)validFocus {
+    UIView *v=self.selected;if(!v||![self visible:v])return NO;
+    if(self.focusedPath){
+        UITableViewCell *cell=[self cellFor:v];UITableView *table=[self tableFor:v];
+        if(!cell||!table||table!=self.focusedTable||![[table indexPathForCell:cell] isEqual:self.focusedPath])return NO;
+    }
+    return [self supportedControl:v]||([v isKindOfClass:UITableViewCell.class]&&((UITableViewCell *)v).selectionStyle!=UITableViewCellSelectionStyleNone);
+}
 - (void)focus:(UIView *)view {
-    self.selected=view;
-    if(!view){[self clear];return;}
+    if(!view||![self visible:view]){[self clearFocus];return;}
+    self.selected=view;self.focusedTable=[self tableFor:view];
+    UITableViewCell *cell=[self cellFor:view];
+    self.focusedPath=cell?[self.focusedTable indexPathForCell:cell]:nil;
     if(!self.outline){
         self.outline=[UIView new];self.outline.userInteractionEnabled=NO;self.outline.isAccessibilityElement=NO;
         self.outline.layer.borderWidth=2.5;self.outline.layer.cornerRadius=9;
         self.outline.layer.borderColor=[UIColor colorWithRed:1 green:.66 blue:.29 alpha:1].CGColor;
         [self.window addSubview:self.outline];
     }
-    self.outline.frame=CGRectIntersection([view convertRect:view.bounds toView:self.window],self.window.bounds);
+    self.outline.frame=[self visibleRect:view];
     [self.window bringSubviewToFront:self.outline];
+}
+- (NSArray<UIView *> *)focusItems {
+    NSMutableArray<UIView *> *items=[NSMutableArray new];
+    // Never include the launcher tab strip or a hidden split sidebar in
+    // content focus. LB/RB owns tab navigation; touch/mouse can still tap it.
+    [self collect:self.front.view into:items];
+    UINavigationController *nav=self.front.navigationController;
+    if(nav&&!nav.navigationBarHidden)[self collect:nav.navigationBar into:items];
+    if(nav&&!nav.toolbarHidden)[self collect:nav.toolbar into:items];
+    return items;
+}
+- (UIView *)nearestItem:(NSArray<UIView *> *)items anchor:(CGPoint)anchor inScroll:(UIScrollView *)scroll {
+    UIView *best=nil;CGFloat score=CGFLOAT_MAX;
+    for(UIView *v in items){
+        if(scroll&&v!=scroll&&![v isDescendantOfView:scroll])continue;
+        CGRect rect=[self visibleRect:v];if(CGRectIsNull(rect))continue;
+        CGFloat s=DragonFocusAnchorScore(CGRectGetMidX(rect)-anchor.x,CGRectGetMidY(rect)-anchor.y);
+        if(s<score){score=s;best=v;}
+    }
+    return best;
+}
+- (UIView *)firstContentItem:(NSArray<UIView *> *)items {
+    CGRect safe=[self visibleRect:self.front.view];
+    if(CGRectIsNull(safe))return items.firstObject;
+    UIView *best=nil;CGFloat score=CGFLOAT_MAX;
+    for(UIView *v in items){
+        if(v!=self.front.view&&![v isDescendantOfView:self.front.view])continue;
+        CGRect r=[self visibleRect:v];if(CGRectIsNull(r))continue;
+        CGFloat s=CGRectGetMinY(r)+.08*fabs(CGRectGetMinX(r)-CGRectGetMinX(safe));
+        if(s<score){score=s;best=v;}
+    }
+    return best?:items.firstObject;
 }
 - (UIViewController *)frontOf:(UIViewController *)scope {
     if([scope isKindOfClass:UISplitViewController.class]){
@@ -128,25 +192,58 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if([scope isKindOfClass:UINavigationController.class])return ((UINavigationController *)scope).topViewController?:scope;
     return scope;
 }
+- (BOOL)canScrollVertically:(UIScrollView *)s {
+    if(!s||!s.scrollEnabled||s.dragging||s.tracking||s.decelerating)return NO;
+    UIEdgeInsets inset=s.adjustedContentInset;
+    CGRect visible=[self visibleRect:s];
+    return !CGRectIsNull(visible)&&visible.size.height>16&&visible.size.width>16&&
+        DragonScrollHigh(s.contentSize.height,s.bounds.size.height,inset.top,inset.bottom)>DragonScrollLow(inset.top)+1;
+}
 - (UIScrollView *)scrollIn:(UIView *)view {
     if(!view||view.hidden||view.alpha<.05||!view.userInteractionEnabled)return nil;
-    if([view isKindOfClass:UIScrollView.class]){
-        UIScrollView *s=(id)view;
-        if(s.scrollEnabled&&s.contentSize.height+s.adjustedContentInset.top+s.adjustedContentInset.bottom>s.bounds.size.height+1&&[self visible:s])return s;
+    // Prefer the outer vertical page; a horizontal carousel cannot steal RS.
+    if([view isKindOfClass:UIScrollView.class]&&[self canScrollVertically:(id)view])return (id)view;
+    UIScrollView *best=nil;CGFloat area=0;
+    for(UIView *v in view.subviews){
+        UIScrollView *candidate=[self scrollIn:v];if(!candidate)continue;
+        CGRect r=[self visibleRect:candidate];CGFloat a=r.size.width*r.size.height;
+        if(a>area){area=a;best=candidate;}
     }
-    for(UIView *v in view.subviews){UIScrollView *s=[self scrollIn:v];if(s)return s;}return nil;
+    return best;
+}
+- (UIScrollView *)primaryScroll {
+    return [self scrollIn:self.front.view];
+}
+- (UIScrollView *)directionalScroll {
+    for(UIView *v=self.selected;v;v=v.superview)
+        if([v isKindOfClass:UIScrollView.class]&&[self canScrollVertically:(id)v]&&
+           (v==self.front.view||[v isDescendantOfView:self.front.view]))return (id)v;
+    return [self primaryScroll];
+}
+- (BOOL)moveScroll:(UIScrollView *)scroll amount:(CGFloat)amount refocus:(BOOL)refocus {
+    if(![self canScrollVertically:scroll])return NO;
+    UIEdgeInsets inset=scroll.adjustedContentInset;
+    CGFloat next=DragonScrollClamp(scroll.contentOffset.y+amount,scroll.contentSize.height,scroll.bounds.size.height,inset.top,inset.bottom);
+    if(fabs(next-scroll.contentOffset.y)<.05)return NO;
+    CGRect viewport=[self visibleRect:scroll];
+    BOOL hadFocus=[self validFocus];
+    CGRect old=hadFocus?[self visibleRect:self.selected]:viewport;
+    CGPoint anchor=CGPointMake(CGRectGetMidX(old),CGRectGetMidY(old));
+    [scroll setContentOffset:CGPointMake(scroll.contentOffset.x,next) animated:NO];
+    [scroll layoutIfNeeded];
+    if(self.mouseMode)return YES;
+    if(hadFocus&&[self validFocus]){
+        [self focus:self.selected];
+    }else if(hadFocus||refocus){
+        [self clearFocus];
+        UIView *target=[self nearestItem:[self focusItems] anchor:anchor inScroll:scroll];
+        if(target)[self focus:target];
+    }else if(self.selected){[self clearFocus];}
+    return YES;
 }
 - (BOOL)scrollAmount:(CGFloat)amount {
-    UIScrollView *scroll=nil;
-    for(UIView *v=self.selected;v;v=v.superview)if([v isKindOfClass:UIScrollView.class]){scroll=(id)v;break;}
-    if(!scroll)scroll=[self scrollIn:self.front.view];
-    if(!scroll)return NO;
-    CGFloat low=-scroll.adjustedContentInset.top,high=MAX(low,scroll.contentSize.height-scroll.bounds.size.height+scroll.adjustedContentInset.bottom);
-    CGFloat next=MIN(high,MAX(low,scroll.contentOffset.y+amount));
-    if(fabs(next-scroll.contentOffset.y)<.1)return NO;
-    [scroll setContentOffset:CGPointMake(scroll.contentOffset.x,next) animated:NO];
-    if(self.selected&&![self visible:self.selected]){[self.outline removeFromSuperview];self.outline=nil;self.selected=nil;}
-    return YES;
+    // RS always scrolls the current content page, independent of focus.
+    return [self moveScroll:[self primaryScroll] amount:amount refocus:NO];
 }
 - (BOOL)stepTabs:(NSInteger)direction {
     UIViewController *front=self.front;
@@ -162,20 +259,37 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     return [nav isKindOfClass:LauncherNavigationController.class]&&[(LauncherNavigationController *)nav dragonGamepadStepTab:direction];
 }
 - (BOOL)scroll:(NSInteger)direction {
-    UIScrollView *scroll=nil;
-    for(UIView *v=self.selected;v;v=v.superview)if([v isKindOfClass:UIScrollView.class]){scroll=(id)v;break;}
-    if(!scroll)scroll=[self scrollIn:self.front.view];
-    if(!scroll)return NO;
-    CGFloat low=-scroll.adjustedContentInset.top,high=MAX(low,scroll.contentSize.height-scroll.bounds.size.height+scroll.adjustedContentInset.bottom);
-    CGFloat next=MIN(high,MAX(low,scroll.contentOffset.y+direction*MAX(52,scroll.bounds.size.height*.65)));
-    if(fabs(next-scroll.contentOffset.y)<1)return NO;
-    [scroll setContentOffset:CGPointMake(scroll.contentOffset.x,next) animated:NO];
-    [self clear];return YES;
+    UIScrollView *scroll=[self directionalScroll];if(!scroll)return NO;
+    // A short step reveals the next rows rather than skipping a whole screen.
+    CGRect viewport=[self visibleRect:scroll];
+    CGFloat distance=MAX(44,MIN(100,viewport.size.height*.32));
+    BOOL moved=[self moveScroll:scroll amount:direction*distance refocus:YES];
+    if(moved){
+        NSArray *items=[self focusItems];CGRect r=[self visibleRect:scroll];
+        CGPoint anchor=CGPointMake(CGRectGetMidX(r),direction>0?CGRectGetMaxY(r)-18:CGRectGetMinY(r)+18);
+        UIView *candidate=[self nearestItem:items anchor:anchor inScroll:scroll];
+        if(candidate)[self focus:candidate];
+    }
+    return moved;
+}
+- (BOOL)stepSegment:(UISegmentedControl *)segment direction:(NSInteger)direction wrap:(BOOL)wrap {
+    NSInteger count=segment.numberOfSegments;if(count<=0||!segment.enabled)return NO;
+    NSInteger current=segment.selectedSegmentIndex;
+    for(NSInteger i=1;i<=count;i++){
+        NSInteger next=current+direction*i;
+        if(wrap)next=(next+count*2)%count;
+        else if(next<0||next>=count)return NO;
+        if(next==current||![segment isEnabledForSegmentAtIndex:next])continue;
+        segment.selectedSegmentIndex=next;[segment sendActionsForControlEvents:UIControlEventValueChanged];return YES;
+    }
+    return NO;
 }
 - (void)activate:(UIView *)v {
     if(![self visible:v])return;
     if([v isKindOfClass:UISwitch.class]){
         UISwitch *s=(id)v;if(s.enabled){[s setOn:!s.on animated:YES];[s sendActionsForControlEvents:UIControlEventValueChanged];}
+    }else if([v isKindOfClass:UISegmentedControl.class]){
+        [self stepSegment:(id)v direction:1 wrap:YES];
     }else if([v isKindOfClass:UITextField.class]){
         if(((UITextField *)v).enabled)[v becomeFirstResponder];
     }else if([v isKindOfClass:UIButton.class]&&[self supportedControl:v]){
@@ -217,6 +331,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         [modal dismissViewControllerAnimated:YES completion:nil];
 }
 - (void)tick {
+    CFTimeInterval now=CACurrentMediaTime();double elapsed=self.lastTick>0?now-self.lastTick:1.0/30;self.lastTick=now;
     if(UIApplication.sharedApplication.applicationState!=UIApplicationStateActive||!getPrefBool(@"control.dragon_native_gamepad")){
         [self clear];self.scope=nil;self.armed=NO;return;
     }
@@ -251,7 +366,8 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         // Shoulders are page navigation, not vertical scroll. RS handles scroll.
         return;
     }
-    if(fabs(rightY)>.20)[self scrollAmount:-copysign((fabs(rightY)-.20)/.80*19,rightY)];
+    CGFloat delta=DragonScrollDelta(rightY,elapsed);
+    BOOL scrolled=fabs(delta)>.05&&[self scrollAmount:delta];
     if(mouse){
         if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
         if(!self.cursor){self.cursor=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MousePointer"]];self.cursor.userInteractionEnabled=NO;[self.window addSubview:self.cursor];}
@@ -275,31 +391,50 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         }
         return;
     }
-    if(!edge){if(self.selected&&![self visible:self.selected])[self clear];else if(self.selected)[self focus:self.selected];return;}
     if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
-    NSMutableArray<UIView *> *items=[NSMutableArray new];[self collect:scope.view into:items];
+    unsigned directional=held&(DNUp|DNDown|DNLeft|DNRight);
+    // Repeat only a single directional input, never A/B or shoulders.
+    if(directional&&(directional&(directional-1))==0){
+        if(directional!=self.repeatDirection){self.repeatDirection=directional;self.repeatAt=now+.38;}
+        else if(now>=self.repeatAt){edge|=directional;self.repeatAt=now+.14;}
+    }else{self.repeatDirection=0;self.repeatAt=0;}
+    if(self.selected&&![self validFocus])[self clearFocus];
+    if(!edge){if(self.selected)[self focus:self.selected];return;}
+    if(!(edge&(DNA|DNUp|DNDown|DNLeft|DNRight)))return;
+    NSArray<UIView *> *items=[self focusItems];
     UIView *current=self.selected;
     if(![items containsObject:current])current=nil;
-    if(!current){if(items.count)[self focus:items.firstObject];return;}
-    if(edge&DNA){[self activate:current];return;}
+    if(!current){UIView *first=[self firstContentItem:items];if(first)[self focus:first];return;}
+    // Never confirm a newly moved target on the same tick as RS scroll.
+    if(edge&DNA){if(!scrolled&&[self validFocus])[self activate:current];return;}
     if(!(edge&(DNUp|DNDown|DNLeft|DNRight)))return;
+    if([current isKindOfClass:UISegmentedControl.class]&&(edge&(DNLeft|DNRight))){
+        if([self stepSegment:(id)current direction:(edge&DNRight)?1:-1 wrap:NO])return;
+    }
     if([current isKindOfClass:UISlider.class]&&(edge&(DNLeft|DNRight))){
         UISlider *slider=(id)current;float step=(slider.maximumValue-slider.minimumValue)/20;
         slider.value=MAX(slider.minimumValue,MIN(slider.maximumValue,slider.value+((edge&DNRight)?step:-step)));
         [slider sendActionsForControlEvents:UIControlEventValueChanged];return;
     }
-    CGRect rect=[current convertRect:current.bounds toView:self.window];
+    CGRect rect=[self visibleRect:current];
     CGPoint origin=CGPointMake(CGRectGetMidX(rect),CGRectGetMidY(rect));
     UIView *best=nil;CGFloat bestScore=CGFLOAT_MAX;
     BOOL vertical=(edge&(DNUp|DNDown))!=0;
     int sign=(edge&(DNDown|DNRight))?1:-1;
+    UIScrollView *page=vertical?[self directionalScroll]:nil;
+    BOOL insidePage=page&&[current isDescendantOfView:page];
+    UIView *outside=nil;CGFloat outsideScore=CGFLOAT_MAX;
     for(UIView *v in items){
-        if(v==current)continue;CGRect r=[v convertRect:v.bounds toView:self.window];
-        CGFloat dx=CGRectGetMidX(r)-origin.x,dy=CGRectGetMidY(r)-origin.y;
-        CGFloat along=(vertical?dy:dx)*sign,across=fabs(vertical?dx:dy);
-        if(along<4)continue;CGFloat score=along+across*2;
+        if(v==current)continue;CGRect r=[self visibleRect:v];if(CGRectIsNull(r))continue;
+        CGFloat score=DragonFocusScore(CGRectGetMidX(r)-origin.x,CGRectGetMidY(r)-origin.y,vertical,sign);
+        if(score<0)continue;
+        if(insidePage&&![v isDescendantOfView:page]){
+            if(score<outsideScore){outside=v;outsideScore=score;}continue;
+        }
         if(score<bestScore){best=v;bestScore=score;}
     }
-    if(best)[self focus:best];else if(vertical)[self scroll:sign];
+    if(best)[self focus:best];
+    else if(vertical&&[self scroll:sign])return;
+    else if(outside)[self focus:outside];
 }
 @end
