@@ -84,6 +84,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     [super viewDidLoad];self.title=@"Dragon Gamepad Studio";
     self.tableView=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
+    self.navigationItem.title=@"Dragon Gamepad Studio";
     self.tableView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentAutomatic;
     DragonStyleTable(self.tableView,@"DragonBackdrop");
     self.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSave target:self action:@selector(actionMenuSave)];
@@ -105,7 +106,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     self.diagramSection=1;
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(1,self.tableView.bounds.size.width),308)];
     UISegmentedControl *seg=[[UISegmentedControl alloc] initWithItems:@[localize(@"controller_configurator.section.game_mappings",nil),localize(@"controller_configurator.section.menu_mappings",nil)]];
-    self.diagramSegments=seg;seg.selectedSegmentIndex=0;[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
+    self.diagramSegments=seg;seg.selectedSegmentIndex=0;
+    [seg setTitleTextAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:12 weight:UIFontWeightMedium]} forState:UIControlStateNormal];[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
     DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectZero];self.controllerDiagram=diagram;
     diagram.markingsHidden=getPrefBool(@"control.dragon_gamepad_diagram_hidden");
     UIButton *eye=[UIButton buttonWithType:UIButtonTypeSystem];self.diagramEye=eye;eye.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
@@ -140,7 +142,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (void)refreshDiagramEye{
     BOOL hidden=self.controllerDiagram.markingsHidden;
-    [self.diagramEye setImage:[UIImage systemImageNamed:hidden?@"eye.slash":@"eye"] forState:UIControlStateNormal];
+    UIImageSymbolConfiguration *small=[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightMedium];
+    [self.diagramEye setImage:[UIImage systemImageNamed:hidden?@"eye.slash":@"eye" withConfiguration:small] forState:UIControlStateNormal];
     self.diagramEye.accessibilityLabel=localize(hidden?@"dragon.gamepad.show_markings":@"dragon.gamepad.hide_markings",nil);
 }
 - (void)toggleDiagramMarkings:(UIButton *)sender{

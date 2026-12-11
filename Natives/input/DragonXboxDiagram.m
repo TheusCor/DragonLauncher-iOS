@@ -49,7 +49,7 @@ static void DGShade(CGContextRef c,UIBezierPath *p,UIColor *a,UIColor *b,CGPoint
     [super layoutSubviews];
     // Normalized physical positions measured against the exact photograph in Build 40.
     // Trigger labels sit on the visible upper shoulder; rear trigger faces are not visible head-on.
-    const CGFloat photoCenters[][4]={{.28,.060,.10,.070},{.74,.060,.10,.070},{.22,.144,.10,.074},{.80,.144,.10,.074},{.268,.274,.128,.128},{.665,.552,.128,.128},{.403,.460,.066,.086},{.403,.627,.066,.086},{.345,.544,.066,.086},{.461,.544,.066,.086},{.794,.204,.070,.094},{.738,.312,.070,.094},{.867,.312,.070,.094},{.802,.420,.070,.094},{.459,.290,.064,.082},{.611,.290,.064,.082},{.536,.161,.075,.093}};
+    const CGFloat photoCenters[][4]={{.28,.078,.090,.060},{.74,.078,.090,.060},{.22,.156,.090,.064},{.80,.156,.090,.064},{.268,.274,.128,.128},{.665,.552,.128,.128},{.403,.460,.066,.086},{.403,.627,.066,.086},{.345,.544,.066,.086},{.461,.544,.066,.086},{.794,.204,.070,.094},{.738,.312,.070,.094},{.867,.312,.070,.094},{.802,.420,.070,.094},{.459,.290,.064,.082},{.611,.290,.064,.082},{.536,.161,.075,.093}};
     const CGFloat rects[][4]={{67,5,53,24},{240,5,53,24},{48,30,72,24},{240,30,72,24},{77,69,42,42},{190,114,42,42},{126,110,26,25},{126,156,26,25},{101,133,26,25},{151,133,26,25},{261,64,30,30},{234,92,30,30},{288,92,30,30},{261,120,30,30},{145,83,26,24},{190,83,26,24},{165,48,30,30}};
     CGFloat scale=MIN(self.bounds.size.width/360,self.bounds.size.height/200),ox=(self.bounds.size.width-360*scale)/2,oy=(self.bounds.size.height-200*scale)/2;
     CGRect photo=[self photoFrame];
@@ -59,7 +59,7 @@ static void DGShade(CGContextRef c,UIBezierPath *p,UIColor *a,UIColor *b,CGPoint
             const CGFloat *pos=photoCenters[i];CGFloat w=photo.size.width*pos[2],h=photo.size.height*pos[3];
             CGFloat x=photo.origin.x+photo.size.width*pos[0],y=photo.origin.y+photo.size.height*pos[1];
             b.frame=CGRectMake(x-w/2,y-h/2,w,h);b.backgroundColor=[UIColor colorWithWhite:0 alpha:.56];b.layer.borderColor=[UIColor colorWithWhite:1 alpha:.48].CGColor;b.layer.shadowOpacity=0;
-            b.titleLabel.font=[UIFont systemFontOfSize:MAX(7,MIN(12,h*.58)) weight:UIFontWeightSemibold];
+            b.titleLabel.font=[UIFont systemFontOfSize:MAX(7,MIN(12,h*.72)) weight:UIFontWeightSemibold];
         }else b.frame=CGRectMake(ox+rects[i][0]*scale,oy+rects[i][1]*scale,rects[i][2]*scale,rects[i][3]*scale);
         b.layer.cornerRadius=MIN(b.bounds.size.width,b.bounds.size.height)*.47;
     }
