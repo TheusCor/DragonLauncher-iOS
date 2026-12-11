@@ -55,3 +55,11 @@ NSString *DragonBindingDisplayName(NSString *name){
     NSDictionary *known=@{@"key.inventory":@"dragon.binding.inventory",@"key.jump":@"dragon.binding.jump",@"key.attack":@"dragon.binding.attack",@"key.use":@"dragon.binding.use",@"key.sneak":@"dragon.binding.sneak",@"key.sprint":@"dragon.binding.sprint",@"key.drop":@"dragon.binding.drop",@"key.chat":@"dragon.binding.chat",@"key.toggleperspective":@"dragon.binding.perspective",@"key.forward":@"dragon.binding.forward",@"key.back":@"dragon.binding.back",@"key.left":@"dragon.binding.left",@"key.right":@"dragon.binding.right"};
     NSString *key=known[name.lowercaseString];return key?localize(key,nil):name;
 }
+
+NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *action){
+    if(![action isKindOfClass:NSString.class]||!action.length)return nil;
+    NSMutableSet *keys=[NSMutableSet new];
+    for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class]&&[entry[@"name"] caseInsensitiveCompare:action]==NSOrderedSame&&[entry[@"code"] isKindOfClass:NSNumber.class])
+        [keys addObject:entry[@"code"]];
+    return keys.count==1?keys.anyObject:nil;
+}

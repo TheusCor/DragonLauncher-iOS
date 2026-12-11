@@ -6,10 +6,15 @@
 #include "../glfw_keycodes.h"
 #include "DragonGamepad.h"
 #include "DragonMenuChord.h"
+#include "DragonGamepadLayers.h"
+#import "DragonModBindings.h"
 
 // Main-queue gamepad state, separate from touch HUD and keyboard state.
 static GCController *activeController;
 static NSArray *gameMap,*menuMap;
+static BOOL layersEnabled;
+static NSDictionary *resolvedLayers;
+static DragonLayerState layerState;
 static NSMutableDictionary<NSNumber *,NSNumber *> *buttonBindings,*keyCounts;
 static NSMutableSet<NSNumber *> *physicalDown;
 static uint8_t movementMask;
@@ -85,6 +90,29 @@ static NSInteger previousHomeGestureState;
         json=parseJSONFromFile([folder stringByAppendingPathComponent:@"default.json"]);
     gameMap=[json[@"mGameMappingList"] isKindOfClass:NSArray.class]?json[@"mGameMappingList"]:@[];
     menuMap=[json[@"mMenuMappingList"] isKindOfClass:NSArray.class]?json[@"mMenuMappingList"]:@[];
+    layersEnabled=[json[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[json[@"dragonLayersEnabled"] boolValue];
+    NSMutableDictionary *resolved=[NSMutableDictionary new];
+    NSDictionary *layers=[json[@"dragonLayers"] isKindOfClass:NSDictionary.class]?json[@"dragonLayers"]:@{};
+    NSArray *catalog=layersEnabled?DragonReadModBindings():@[];
+    for(unsigned layer=1;layersEnabled&&layer<=3;layer++){
+        NSString *layerID=[NSString stringWithFormat:@"%u",layer];
+        NSDictionary *map=[layers[layerID] isKindOfClass:NSDictionary.class]?layers[layerID]:@{};
+        NSMutableDictionary *entries=[NSMutableDictionary new];
+        for(int button=0;button<=GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER;button++){
+            if(!DragonLayerSupports(button))continue;
+            id entry=map[[@(button) stringValue]];
+            if(![entry isKindOfClass:NSDictionary.class])continue;
+            NSNumber *key=nil;
+            if([entry[@"action"] isKindOfClass:NSString.class]&&[entry[@"action"] length])
+                key=DragonResolveModBinding(catalog,entry[@"action"]);
+            else if([entry[@"keycode"] isKindOfClass:NSNumber.class])key=entry[@"keycode"];
+            int k=key.intValue;
+            if((k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT)
+                entries[@(button)]=@(k);
+        }
+        resolved[@(layer)]=entries;
+    }
+    resolvedLayers=resolved;DragonLayerReset(&layerState);
 }
 + (NSArray *)dragonMappingForGameplay:(BOOL)gameplay {return [(gameplay?gameMap:menuMap) copy]?:@[];}
 + (BOOL)dragonTrainingMode{return trainingMode;}
@@ -131,6 +159,7 @@ static NSInteger previousHomeGestureState;
     for(NSNumber *key in keyCounts.allKeys)[self emitKey:key.intValue pressed:NO];
     [keyCounts removeAllObjects];[buttonBindings removeAllObjects];
     movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=0;
+    DragonLayerReset(&layerState);
     DragonMenuChordCancel(&centerChord);
     // Keep physicalDown until release: a key held across contexts must not trigger a different binding.
 }
@@ -176,7 +205,16 @@ static NSInteger previousHomeGestureState;
             else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_B&&vc.dragonMenuOpen)[self toggleNativeMenu];
             return;
         }
+        if(inputContext==1&&layersEnabled){
+            unsigned shoulder=DragonLayerShoulder(controllerKeycode);
+            if(shoulder){DragonLayerPress(&layerState,shoulder,CACurrentMediaTime());return;}
+        }
         int key=[self keyForButton:controllerKeycode];
+        if(inputContext==1&&layersEnabled){
+            unsigned layer=DragonLayerTarget(&layerState);
+            if(layer&&DragonLayerSupports(controllerKeycode))
+                key=DragonLayerResolve(key,[resolvedLayers[@(layer)][code] intValue]);
+        }
         // Java GUIs vary: keyboard selection is opt-in; analog cursor and RT click remain available.
         if(inputContext==2&&getPrefBool(@"control.dragon_java_menu_selection")){
             switch(controllerKeycode){
@@ -207,7 +245,17 @@ static NSInteger previousHomeGestureState;
         buttonBindings[code]=@(key);
         if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{
-        [physicalDown removeObject:code];NSNumber *binding=buttonBindings[code];
+        [physicalDown removeObject:code];
+        unsigned shoulder=DragonLayerShoulder(controllerKeycode);
+        if(inputContext==1&&layersEnabled&&shoulder){
+            if(DragonLayerRelease(&layerState,shoulder,CACurrentMediaTime())){
+                int key=[self keyForButton:controllerKeycode];
+                if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
+                else {[self holdKey:key pressed:YES];[self holdKey:key pressed:NO];}
+            }
+            return;
+        }
+        NSNumber *binding=buttonBindings[code];
         if(!binding)return;[buttonBindings removeObjectForKey:code];
         int key=binding.intValue;
         if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
