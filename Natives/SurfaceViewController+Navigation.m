@@ -108,7 +108,11 @@
     title.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     title.textAlignment=NSTextAlignmentCenter;
     title.textColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
-    self.menuView.tableHeaderView=title;
+    UIView *guideHeader=[[UIView alloc] initWithFrame:CGRectMake(0,0,200,46)];
+    UIImageView *logo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];logo.contentMode=UIViewContentModeScaleAspectFit;logo.translatesAutoresizingMaskIntoConstraints=NO;
+    title.translatesAutoresizingMaskIntoConstraints=NO;[guideHeader addSubview:logo];[guideHeader addSubview:title];
+    [NSLayoutConstraint activateConstraints:@[[logo.leadingAnchor constraintEqualToAnchor:guideHeader.leadingAnchor constant:14],[logo.centerYAnchor constraintEqualToAnchor:guideHeader.centerYAnchor],[logo.widthAnchor constraintEqualToConstant:30],[logo.heightAnchor constraintEqualToConstant:30],[title.leadingAnchor constraintEqualToAnchor:logo.trailingAnchor constant:8],[title.trailingAnchor constraintEqualToAnchor:guideHeader.trailingAnchor constant:-12],[title.centerYAnchor constraintEqualToAnchor:guideHeader.centerYAnchor]]];
+    self.menuView.tableHeaderView=guideHeader;
     [self.view addSubview:self.menuView];
 }
 - (void)setupCategory_Navigation {
@@ -330,7 +334,7 @@
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
     NSInteger command=[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=command==5?localize(@"dragon.gamepad.navigation_mode",nil):command==2?@"HUD Studio":localize(self.menuArray[command],nil);
-    cell.detailTextLabel.text=command==5?(DragonNavigationIsSelection()?@"Mouse   ·   ✓ Seleção":@"✓ Mouse   ·   Seleção"):nil;
+    cell.detailTextLabel.text=command==5?(DragonNavigationIsSelection()?localize(@"dragon.gamepad.select_short",nil):@"Mouse"):nil;
     cell.detailTextLabel.textColor=[UIColor colorWithRed:.93 green:.75 blue:.59 alpha:1];
     if(command==7){cell.textLabel.text=@"Dragon Input";cell.detailTextLabel.text=localize(getPrefBool(@"control.dragon_gamepad_monitor")?@"dragon.gamepad.enabled_short":@"dragon.gamepad.disabled_short",nil);}
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
@@ -340,7 +344,9 @@
     cell.selectedBackgroundView.layer.cornerRadius=9;
     cell.imageView.image=[UIImage systemImageNamed:@[@"power",@"doc.text",@"slider.horizontal.3",@"gearshape",@"gamecontroller",@"cursorarrow",@"list.bullet.rectangle",@"eye"][command]];
     cell.imageView.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
-    cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    cell.accessoryView=nil;cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    if(command==5){cell.textLabel.text=localize(@"dragon.gamepad.mode_short",nil);cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=DragonNavigationSegment(self,@selector(dragonGuideModeChanged:));}
+    if(command==7){UISwitch *toggle=[UISwitch new];toggle.on=getPrefBool(@"control.dragon_gamepad_monitor");toggle.onTintColor=[UIColor colorWithRed:.64 green:.12 blue:.22 alpha:1];[toggle addTarget:self action:@selector(dragonGuideMonitorChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=toggle;}
 
     return cell;
 }
@@ -350,6 +356,12 @@
     [self didSelectMenuItem:[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] intValue]];
 }
 
+- (void)dragonGuideModeChanged:(UISegmentedControl *)sender{
+    [ControllerInput reset];DragonSetNavigationSelection(sender.selectedSegmentIndex==1);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
+}
+- (void)dragonGuideMonitorChanged:(UISwitch *)sender{
+    setPrefBool(@"control.dragon_gamepad_monitor",sender.on);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:4 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];
+}
 - (void)didSelectMenuItem:(int)item {
     [self dragonCancelFloatingMovement];
     switch (item) {

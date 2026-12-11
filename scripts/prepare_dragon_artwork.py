@@ -221,7 +221,7 @@ try:
     from dragon_xbox_artwork import controller_cutout, gamepad_hero
     cutout=controller_cutout(crop)
     image_asset("DragonXboxPhoto",cutout,"xbox.png")
-    image_asset("DragonGamepadHero",gamepad_hero(sunset,cutout),"hero.jpg")
+    image_asset("DragonGamepadHero",gamepad_hero(sunset),"hero.jpg")
     print("Licensed Xbox photograph prepared")
 except Exception as exc:
     print("::warning::Xbox photograph unavailable; using existing vector fallback: "+str(exc))

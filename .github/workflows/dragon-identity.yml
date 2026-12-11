@@ -148,6 +148,7 @@ jobs:
           python3 tests/dragon_build38_test.py
           python3 tests/dragon_build39_test.py
           python3 tests/dragon_build40_test.py
+          "$RUNNER_TEMP/dragon-artwork/bin/python" tests/dragon_xbox_artwork_test.py
 
       - name: Build iOS IPA
         env:

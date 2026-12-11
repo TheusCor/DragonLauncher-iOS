@@ -714,3 +714,5 @@
 "dragon.gamepad.select_short" = "Selection";
 "dragon.gamepad.enabled_short" = "On";
 "dragon.gamepad.disabled_short" = "Off";
+
+"dragon.gamepad.mode_short" = "Mode";
