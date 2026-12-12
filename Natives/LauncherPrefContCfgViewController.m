@@ -181,8 +181,10 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
 // A single picker is used by the compact panel and the legacy layer list.
 static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArray *catalog,NSArray *keys,NSInteger layer,NSNumber *button,void(^changed)(void)){
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];picker.catalog=catalog;
-    NSMutableArray *manual=[NSMutableArray arrayWithObject:@{@"name":localize(@"dragon.layers.inherit",nil),@"value":@"0",@"code":@0},
-        @{@"name":localize(@"dragon.studio.no_action",nil),@"value":@"—",@"code":@(GLFW_KEY_UNKNOWN),@"disabled":@YES}];
+    NSMutableArray *manual=[@[
+        @{@"name":localize(@"dragon.layers.inherit",nil),@"value":@"0",@"code":@0},
+        @{@"name":localize(@"dragon.studio.no_action",nil),@"value":@"—",@"code":@(GLFW_KEY_UNKNOWN),@"disabled":@YES}
+    ] mutableCopy];
     for(NSDictionary *entry in keys)if([entry[@"code"] intValue]!=0&&[entry[@"code"] intValue]!=DragonGamepadKeyboard)[manual addObject:entry];
     for(NSArray *mod in @[@[@"Ctrl",@(GLFW_KEY_LEFT_CONTROL)],@[@"Shift",@(GLFW_KEY_LEFT_SHIFT)],@[@"Alt",@(GLFW_KEY_LEFT_ALT)]]){
         for(NSDictionary *entry in keys){
