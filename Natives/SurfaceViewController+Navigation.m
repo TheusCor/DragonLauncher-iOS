@@ -101,6 +101,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 - (NSString *)keyName:(NSNumber *)code{return self.labels[code]?:code.stringValue?:@"";}
 - (NSString *)actionName:(NSDictionary *)entry {
     if([entry[@"system"] isEqual:@"guide"])return @"Dragon Guide";
+    if([entry[@"system"] isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
     if([entry[@"system"] isEqual:@"shoulder"]&&self.page>=1&&self.page<=3)return localize(@"dragon.guide.modifier",nil);
     NSString *label=entry[@"label"];if(label.length)return localize(label,nil);
     NSString *action=entry[@"action"];if(action.length)return DragonBindingDisplayName(action);
@@ -140,7 +141,9 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     NSString *buttonName=@"";for(NSArray *spec in DGGuideButtons())if([spec[1] isEqual:code]){buttonName=spec[0];break;}
     self.detailTitle.text=[NSString stringWithFormat:@"%@ · %@",buttonName,[self actionName:entry]];
     NSMutableArray *parts=[NSMutableArray new];for(NSNumber *m in entry[@"modifiers"])[parts addObject:[self keyName:m]];
-    if([entry[@"system"] isEqual:@"guide"])[parts addObject:@"Dragon Guide"];else [parts addObject:[self keyName:entry[@"keycode"]]];
+    if([entry[@"system"] isEqual:@"guide"])[parts addObject:@"Dragon Guide"];
+    else if([entry[@"system"] isEqual:@"keyboard"])[parts addObject:localize(@"dragon.guide.keyboard",nil)];
+    else [parts addObject:[self keyName:entry[@"keycode"]]];
     NSString *detail=[parts componentsJoinedByString:@" + "];
     if([entry[@"unresolved"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.layers.missing",nil)];
     else if([entry[@"inherited"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.inherited",nil)];
@@ -149,6 +152,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
         NSMutableOrderedSet *actions=[NSMutableOrderedSet new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:entry[@"keycode"]])[actions addObject:DragonBindingDisplayName(item[@"name"])];
         if(actions.count>1)detail=[detail stringByAppendingFormat:@" · %@",[actions.array componentsJoinedByString:@" / "]];
     }
+    if([entry[@"holdAcrossMenu"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.hold_menu",nil)];
     self.detailText.text=detail;
     for(NSNumber *b in self.cards){
         UIButton *card=self.cards[b];BOOL selected=[b isEqual:code],changed=[self.entries[b][@"override"] boolValue];

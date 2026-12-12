@@ -985,6 +985,12 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
     return touch == nil || touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled;
 }
 
+- (void)dragonToggleGamepadKeyboard {
+    if(isGrabbing||self.presentedViewController||self.dragonMenuOpen)return;
+    [self dragonCancelFloatingMovement];
+    if(self.inputTextField.isFirstResponder){[self.inputTextField resignFirstResponder];self.inputTextField.alpha=1.0f;}
+    else {self.inputTextField.text=@" ";[self.inputTextField becomeFirstResponder];}
+}
 - (void)dragonRestoreGamepadCursor {
     if(isGrabbing||![ControllerInput activeControllerForMonitoring]||self.presentedViewController||self.dragonMenuOpen)return;
     virtualMouseEnabled=YES;

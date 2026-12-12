@@ -15,6 +15,8 @@ static NSArray *gameMap,*menuMap;
 static BOOL layersEnabled;
 static NSDictionary *resolvedLayers;
 static NSDictionary *guideLayerMetadata;
+static NSMutableSet<NSNumber *> *menuHoldButtons;
+static NSMutableDictionary<NSNumber *,NSNumber *> *pendingLeadActions;
 static NSString *loadedMapFile;
 static DragonLayerState layerState;
 static NSMutableDictionary<NSNumber *,NSNumber *> *buttonBindings,*keyCounts;
@@ -160,6 +162,12 @@ static int DragonMenuKey(int button,int key){
             NSMutableDictionary *info=[NSMutableDictionary new];
             if([entry[@"action"] isKindOfClass:NSString.class])info[@"action"]=entry[@"action"];
             if([entry[@"label"] isKindOfClass:NSString.class])info[@"label"]=entry[@"label"];
+            // R2 already used this exact preset label. Recognize that saved map
+            // without modifying it; a newly edited binding drops the old label.
+            BOOL retain=([entry[@"holdAcrossMenu"] isKindOfClass:NSNumber.class]&&[entry[@"holdAcrossMenu"] boolValue])||
+                [info[@"label"] isEqual:@"dragon.dbc.actions"];
+            if(retain&&k>0&&k<=GLFW_KEY_LAST&&!DragonLayerModifierValid(k)&&!layerModifiers[@(button)])info[@"holdAcrossMenu"]=@YES;
+            if([info[@"label"] isEqual:@"dragon.dbc.extras"]&&layerModifiers[@(button)])info[@"lead"]=@YES;
             layerMetadata[@(button)]=info.copy;
         }
         resolved[@(layer)]=entries;modifiers[@(layer)]=layerModifiers;metadata[@(layer)]=layerMetadata;
@@ -184,12 +192,14 @@ static int DragonMenuKey(int button,int key){
             if(metadata[@"action"])info[@"action"]=metadata[@"action"];
             if(metadata[@"label"])info[@"label"]=metadata[@"label"];
             info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];
+            if([metadata[@"holdAcrossMenu"] boolValue])info[@"holdAcrossMenu"]=@YES;
         }else{
             info[@"inherited"]=@YES;
             if(metadata)info[@"unresolved"]=@YES;
         }
     }
     if(!gameplay)key=DragonMenuKey((int)button,key);
+    if(!gameplay&&key==SPECIALBTN_KEYBOARD)info[@"system"]=@"keyboard";
     if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))info[@"system"]=@"guide";
     if(gameplay&&layersEnabled&&DragonLayerShoulder((int)button))info[@"system"]=@"shoulder";
     info[@"keycode"]=@(key);
@@ -218,7 +228,7 @@ static int DragonMenuKey(int button,int key){
         case SPECIALBTN_MOUSESEC: CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_RIGHT,pressed,mods);break;
         case SPECIALBTN_SCROLLUP: if(pressed)CallbackBridge_nativeSendScroll(0,1);break;
         case SPECIALBTN_SCROLLDOWN: if(pressed)CallbackBridge_nativeSendScroll(0,-1);break;
-        default: if(key>0&&key<=GLFW_KEY_LAST)CallbackBridge_nativeSendKey(key,0,pressed,mods);break;
+        default: if(key>0&&key<=GLFW_KEY_LAST)CallbackBridge_nativeSendKey(key,0,pressed,DragonLayerModifierValid(key)?0:mods);break;
     }
 }
 + (void)holdKey:(int)key pressed:(BOOL)pressed {
@@ -241,17 +251,34 @@ static int DragonMenuKey(int button,int key){
 + (BOOL)isShiftHeld {
     return [keyCounts[@(GLFW_KEY_LEFT_SHIFT)] unsignedIntValue] > 0;
 }
-+ (void)reset {
-    // Release action keys before modifiers, even during interruption.
++ (void)resetForContext:(int)next {
+    NSMutableDictionary *keep=[NSMutableDictionary new],*counts=[NSMutableDictionary new];
+    // Only a marked, already-emitted keyboard action survives gameplay -> Java GUI.
+    for(NSNumber *button in menuHoldButtons){
+        NSNumber *binding=buttonBindings[button];
+        if(DragonLayerMayRetain(inputContext,next,YES,[physicalDown containsObject:button],binding.intValue)&&
+           !pendingLeadActions[button]&&[keyCounts[binding] unsignedIntValue]){
+            keep[button]=binding;counts[binding]=@([counts[binding] unsignedIntValue]+1);
+        }
+    }
+    // Release action keys before modifiers, even during interruption. Never
+    // re-press a retained key: its original press remains in the Java game.
     NSArray *keys=keyCounts.allKeys;
-    for(NSNumber *key in keys)if(!DragonLayerModifierValid(key.intValue)){[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
+    for(NSNumber *key in keys)if(!DragonLayerModifierValid(key.intValue)){
+        unsigned retained=DragonLayerRetainedCount([keyCounts[key] unsignedIntValue],[counts[key] unsignedIntValue]);
+        if(retained)keyCounts[key]=@(retained);
+        else {[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
+    }
     for(NSNumber *key in keys)if(DragonLayerModifierValid(key.intValue)){[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
-    [keyCounts removeAllObjects];[buttonBindings removeAllObjects];[buttonModifiers removeAllObjects];
-    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=0;
+    [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];
+    [menuHoldButtons removeAllObjects];[menuHoldButtons addObjectsFromArray:keep.allKeys];
+    [pendingLeadActions removeAllObjects];
+    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=next;
     DragonLayerReset(&layerState);
     DragonMenuChordCancel(&centerChord);
     // Keep physicalDown until release: a key held across contexts must not trigger a different binding.
 }
++ (void)reset {[self resetForContext:0];}
 + (BOOL)syncContext {
     UIViewController *root=UIWindow.mainWindow.rootViewController;
     BOOL ready=activeController&&gameSurfaceVisible&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive&&
@@ -262,7 +289,7 @@ static int DragonMenuKey(int button,int key){
     [self refreshHomeCapture:ready];
     if(context!=inputContext){
         BOOL returning=inputContext==0&&context!=0;
-        [self reset];inputContext=context;
+        [self resetForContext:context];
         // Releases can occur while iOS owns the foreground. Reconcile the
         // center buttons from physical state instead of retaining stale latches.
         if(returning){
@@ -298,20 +325,29 @@ static int DragonMenuKey(int button,int key){
             unsigned shoulder=DragonLayerShoulder(controllerKeycode);
             if(shoulder){DragonLayerPress(&layerState,shoulder,CACurrentMediaTime());return;}
         }
-        int key=[self keyForButton:controllerKeycode];NSArray<NSNumber *> *modifiers=nil;
+        int key=[self keyForButton:controllerKeycode];NSArray<NSNumber *> *modifiers=nil;BOOL keepInMenu=NO,lead=NO;
         if(inputContext==1&&layersEnabled){
             unsigned layer=DragonLayerTarget(&layerState);
             if(layer&&DragonLayerSupports(controllerKeycode)){
                 NSNumber *assigned=resolvedLayers[@(layer)][code];
                 key=DragonLayerResolve(key,assigned.intValue);
-                if(assigned)modifiers=resolvedModifiers[@(layer)][code];
+                if(assigned){modifiers=resolvedModifiers[@(layer)][code];NSDictionary *metadata=guideLayerMetadata[@(layer)][code];
+                    keepInMenu=[metadata[@"holdAcrossMenu"] boolValue];lead=[metadata[@"lead"] boolValue];}
+
             }
         }
         if(inputContext==2)key=DragonMenuKey(controllerKeycode,key);
+        if(inputContext==2&&key==SPECIALBTN_KEYBOARD){
+            [self reset];[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonToggleGamepadKeyboard];return;
+        }
         if(key==GLFW_KEY_UNKNOWN)return;
         buttonBindings[code]=@(key);
+        if(keepInMenu)[menuHoldButtons addObject:code];
         if(modifiers.count){buttonModifiers[code]=modifiers;for(NSNumber *m in modifiers)[self holdKey:m.intValue pressed:YES];}
-        if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
+        // Extra inventory uses a held secondary-function key. Give the legacy
+        // client a tick to observe it before the inventory key is pressed.
+        if(lead&&modifiers.count)pendingLeadActions[code]=@(CACurrentMediaTime()+.075);
+        else if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{
         [physicalDown removeObject:code];
         unsigned shoulder=DragonLayerShoulder(controllerKeycode);
@@ -325,9 +361,12 @@ static int DragonMenuKey(int button,int key){
         }
         NSNumber *binding=buttonBindings[code];
         if(!binding)return;[buttonBindings removeObjectForKey:code];
-        int key=binding.intValue;
-        if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
-        else [self holdKey:key pressed:NO];
+        int key=binding.intValue;BOOL pending=pendingLeadActions[code]!=nil;
+        [pendingLeadActions removeObjectForKey:code];[menuHoldButtons removeObject:code];
+        if(!pending){
+            if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
+            else [self holdKey:key pressed:NO];
+        }
         NSArray *modifiers=buttonModifiers[code];[buttonModifiers removeObjectForKey:code];
         for(NSNumber *m in modifiers.reverseObjectEnumerator)[self holdKey:m.intValue pressed:NO];
     }
@@ -364,7 +403,7 @@ static int DragonMenuKey(int button,int key){
     GCExtendedGamepad *gamepad=controller.extendedGamepad;
     if(!gamepad||activeController==controller||activeController)return;
     activeController=controller;controller.handlerQueue=dispatch_get_main_queue();
-    buttonBindings=[NSMutableDictionary new];buttonModifiers=[NSMutableDictionary new];keyCounts=[NSMutableDictionary new];physicalDown=[NSMutableSet new];
+    buttonBindings=[NSMutableDictionary new];buttonModifiers=[NSMutableDictionary new];keyCounts=[NSMutableDictionary new];physicalDown=[NSMutableSet new];menuHoldButtons=[NSMutableSet new];pendingLeadActions=[NSMutableDictionary new];
     [self initKeycodeTable];[self reset];
     centerChord=(DragonMenuChord){0};
     [self reloadMenuPreferences];
@@ -435,6 +474,16 @@ static int DragonMenuKey(int button,int key){
     if(![self syncContext])return;
     if(centerChordEnabled)[self applyCenterActions:DragonMenuChordTick(&centerChord,CACurrentMediaTime())];
     if(inputContext!=1&&inputContext!=2)return;
+    if(inputContext==1&&pendingLeadActions.count){
+        CFTimeInterval now=CACurrentMediaTime();
+        for(NSNumber *button in pendingLeadActions.allKeys){
+            if(now<[pendingLeadActions[button] doubleValue])continue;
+            [pendingLeadActions removeObjectForKey:button];
+            if([physicalDown containsObject:button]&&buttonBindings[button])[self holdKey:[buttonBindings[button] intValue] pressed:YES];
+        }
+        // Pressing the inventory key may itself open a menu.
+        if(![self syncContext]||inputContext==3)return;
+    }
     if(inputContext==2)[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonRestoreGamepadCursor];
     GCExtendedGamepad *pad=activeController.extendedGamepad;if(!pad)return;
     float lx=pad.leftThumbstick.xAxis.value,ly=pad.leftThumbstick.yAxis.value;

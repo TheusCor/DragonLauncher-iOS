@@ -35,3 +35,12 @@ static inline bool DragonLayerModifierValid(int key){
         key==GLFW_KEY_LEFT_SHIFT||key==GLFW_KEY_RIGHT_SHIFT||
         key==GLFW_KEY_LEFT_ALT||key==GLFW_KEY_RIGHT_ALT;
 }
+
+// The sole permitted cross-context retention is a deliberately held
+// keyboard action opening a Java GUI; native menus and suspension always cancel.
+static inline bool DragonLayerMayRetain(int from,int to,bool requested,bool physicalHeld,int key){
+    return from==1&&to==2&&requested&&physicalHeld&&key>0&&key<=GLFW_KEY_LAST&&!DragonLayerModifierValid(key);
+}
+static inline unsigned DragonLayerRetainedCount(unsigned oldCount,unsigned wanted){
+    return oldCount<wanted?oldCount:wanted;
+}
