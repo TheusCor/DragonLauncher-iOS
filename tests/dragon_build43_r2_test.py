@@ -13,5 +13,5 @@ assert '@"dragon.dbc.extras",@(GLFW_KEY_E),@[ctrl]' in e
 assert 'GLFW_GAMEPAD_BUTTON_X):[self catalogKey:@[@"inventory"]' in e
 assert 'GLFW_GAMEPAD_BUTTON_Y):[self catalogKey:@[@"fly",@"flight",@"energy control/flight"]' in e
 assert 'NSDataWritingAtomic' in e and 'NSUUID.UUID.UUIDString' in e
-assert 'info["DragonBuildRevision"] = "R2"' in w
+assert "DragonBuildRevision" in w
 print("Build 43 R2 ready DBC preset, compound actions and safe copy checks passed")

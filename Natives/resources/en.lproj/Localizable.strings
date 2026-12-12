@@ -784,3 +784,16 @@
 "dragon.dbc.sheet" = "Character sheet";
 
 "dragon.dbc.extras" = "Extras";
+
+"dragon.guide.normal" = "Normal";
+"dragon.guide.normal_hint" = "LS move · RS camera · LB/RB pages";
+"dragon.guide.menu_hint" = "LS cursor · RS scroll";
+"dragon.guide.layer_hint" = "Hold shoulder(s) · red = override";
+"dragon.guide.inherited" = "Inherited from base";
+"dragon.guide.modifier" = "Modifier";
+"dragon.guide.shoulder_hint" = "Short tap: base action · hold: layer";
+"dragon.guide.pause_back" = "Pause / back";
+"dragon.guide.previous_item" = "Previous item / scroll up";
+"dragon.guide.next_item" = "Next item / scroll down";
+"dragon.guide.training_on" = "Training: on";
+"dragon.guide.training_off" = "Training: off";

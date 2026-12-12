@@ -1,5 +1,5 @@
 name: Dragon Launcher - v0.3.0 Alpha
-run-name: Dragon Launcher - Build 43 R2
+run-name: Dragon Launcher - Build 43 R3
 
 on:
   workflow_dispatch:
@@ -80,7 +80,7 @@ jobs:
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
           info["CFBundleVersion"] = "43"
-          info["DragonBuildRevision"] = "R2"
+          info["DragonBuildRevision"] = "R3"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -162,6 +162,9 @@ jobs:
           "$RUNNER_TEMP/dragon-layers-test"
           python3 tests/dragon_build43_test.py
           python3 tests/dragon_build43_r2_test.py
+          clang -std=c11 -Wall -Wextra -Werror tests/dragon_quick_guide_test.c -lm -o "$RUNNER_TEMP/dragon-quick-guide-test"
+          "$RUNNER_TEMP/dragon-quick-guide-test"
+          python3 tests/dragon_build43_r3_test.py
           "$RUNNER_TEMP/dragon-artwork/bin/python" tests/dragon_xbox_artwork_test.py
 
       - name: Build iOS IPA
@@ -192,7 +195,7 @@ jobs:
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
                   assert info["CFBundleVersion"] == "43"
-                  assert info["DragonBuildRevision"] == "R2"
+                  assert info["DragonBuildRevision"] == "R3"
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()

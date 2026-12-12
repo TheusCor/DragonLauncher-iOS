@@ -682,3 +682,16 @@
 "dragon.dbc.sheet" = "Ficha";
 
 "dragon.dbc.extras" = "Extras";
+
+"dragon.guide.normal" = "Normal";
+"dragon.guide.normal_hint" = "LS movimento · RS câmera · LB/RB abas";
+"dragon.guide.menu_hint" = "LS cursor · RS rolar";
+"dragon.guide.layer_hint" = "Segure o(s) ombro(s) · vermelho = combinação";
+"dragon.guide.inherited" = "Herdado do normal";
+"dragon.guide.modifier" = "Camada";
+"dragon.guide.shoulder_hint" = "Toque curto: ação normal · segure: camada";
+"dragon.guide.pause_back" = "Pausa / voltar";
+"dragon.guide.previous_item" = "Item anterior / rolar ↑";
+"dragon.guide.next_item" = "Próximo item / rolar ↓";
+"dragon.guide.training_on" = "Treino: ligado";
+"dragon.guide.training_off" = "Treino: desligado";
