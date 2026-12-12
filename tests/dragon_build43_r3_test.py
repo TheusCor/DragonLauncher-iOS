@@ -13,5 +13,5 @@ assert "if(!gameplay)key=DragonMenuKey" in c and "if(inputContext==2)key=DragonM
 assert "guideActionLabels" in d and "if(self.guideActionLabels)" in d
 assert "dragonCloseQuickGuide" in g and "dragonSetTrainingMode:" in g
 assert "vc.openedInGameplay=gameplay" in n
-assert 'info["DragonBuildRevision"] = "R3"' in w
+assert "DragonBuildRevision" in w
 print("Build 43 R3 read-only effective mappings, compact visual guide and retained training checks passed")

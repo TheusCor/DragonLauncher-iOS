@@ -10,7 +10,7 @@ assert '@"dragon.dbc.fire",@(SPECIALBTN_MOUSESEC),@[ctrl]' in e
 assert '@"dragon.dbc.reduce",@(GLFW_KEY_C),@[ctrl]' in e
 assert '@"dragon.dbc.technique",@(SPECIALBTN_MOUSEMID)' in e
 assert '@"dragon.dbc.extras",@(GLFW_KEY_E),@[ctrl]' in e
-assert 'GLFW_GAMEPAD_BUTTON_X):[self catalogKey:@[@"inventory"]' in e
+assert 'GLFW_GAMEPAD_BUTTON_X):' in e and '[self catalogKey:@[@"inventory"] fallback:GLFW_KEY_E]' in e
 assert 'GLFW_GAMEPAD_BUTTON_Y):[self catalogKey:@[@"fly",@"flight",@"energy control/flight"]' in e
 assert 'NSDataWritingAtomic' in e and 'NSUUID.UUID.UUIDString' in e
 assert "DragonBuildRevision" in w

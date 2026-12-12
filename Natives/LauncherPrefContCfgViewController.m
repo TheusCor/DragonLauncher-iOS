@@ -147,7 +147,8 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
             if([entry isKindOfClass:NSDictionary.class]&&[entry[@"label"] isEqual:old[1]])DGSetLayerEntry(mapping,2,old[0],nil);
         }
     }
-    NSDictionary *inventory=DGRecognizedAction(catalog,@[@"key.inventory",@"inventory"]);
+    NSNumber *vanillaInventory=DragonResolveModBinding(catalog,@"key.inventory");
+    NSDictionary *inventory=vanillaInventory?@{@"name":@"key.inventory",@"code":vanillaInventory}:DGRecognizedAction(catalog,@[@"inventory"]);
     NSDictionary *fn=DGRecognizedAction(catalog,@[@"2nd fn",@"2nd fn key",@"2nd function",@"2nd function key",@"second function",@"second function key"]);
     NSUInteger added=0;
     for(NSArray *s in spec){
@@ -389,7 +390,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 }
 - (NSString *)visualLayerName:(NSDictionary *)entry button:(NSNumber *)button{
     if(![entry isKindOfClass:NSDictionary.class])return [NSString stringWithFormat:@"%@ · %@",localize(@"dragon.guide.inherited",nil),[self visualBaseName:button section:1]];
-    if([entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
+    if([entry[@"disabled"] isKindOfClass:NSNumber.class]&&[entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
     NSString *action=[entry[@"action"] isKindOfClass:NSString.class]?entry[@"action"]:nil;
     NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):([entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:nil);
     if(action.length&&!code)return localize(@"dragon.layers.missing",nil);
@@ -424,6 +425,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     self.controllerDiagram.guideActionLabels=labels;self.controllerDiagram.guideHighlightedButtons=highlights;
     self.visualHint.text=localize(layer?@"dragon.studio.edit_layer_hint":@"dragon.studio.edit_hint",nil);
     [self.layerToggle setTitle:localize(enabled?@"dragon.studio.layers_on":@"dragon.studio.layers_off",nil) forState:UIControlStateNormal];
+    self.headerSave.titleLabel.adjustsFontSizeToFitWidth=YES;
     self.layerToggle.backgroundColor=enabled?[UIColor colorWithRed:.30 green:.17 blue:.13 alpha:1]:DragonGlassCard();
 }
 - (void)toggleVisualLayers{self.mapping[@"dragonLayersEnabled"]=@(![self visualLayersEnabled]);[self refreshVisualMap];[self.tableView reloadData];}
@@ -478,7 +480,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];[self refreshVisualMap];[self.tableView reloadData];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
 }
-- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex==4?2:1;[self refreshVisualMap];[self.tableView reloadData];}
+- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex==4?2:1;self.controllerDiagram.guideSelectedButton=nil;[self refreshVisualMap];[self.tableView reloadData];}
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction{self.diagramSegments.selectedSegmentIndex=DragonGuideStepPage((int)self.diagramSegments.selectedSegmentIndex,(int)direction,5);[self diagramMode:self.diagramSegments];return YES;}
 - (void)loadMap:(NSString *)file{
     self.fileName=file.lastPathComponent;
@@ -604,7 +606,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     NSDictionary *game=@{
         @(GLFW_GAMEPAD_BUTTON_A):[self catalogKey:@[@"jump"] fallback:GLFW_KEY_SPACE],
         @(GLFW_GAMEPAD_BUTTON_B):[self catalogKey:@[@"sneak"] fallback:GLFW_KEY_LEFT_SHIFT],
-        @(GLFW_GAMEPAD_BUTTON_X):[self catalogKey:@[@"inventory"] fallback:GLFW_KEY_E],
+        @(GLFW_GAMEPAD_BUTTON_X):(DragonResolveModBinding(self.catalog,@"key.inventory")?:[self catalogKey:@[@"inventory"] fallback:GLFW_KEY_E]),
         @(GLFW_GAMEPAD_BUTTON_Y):[self catalogKey:@[@"fly",@"flight",@"energy control/flight"] fallback:GLFW_KEY_F],
         @(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@(SPECIALBTN_MOUSEPRI),
         @(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@(SPECIALBTN_SCROLLUP),@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@(SPECIALBTN_SCROLLDOWN),

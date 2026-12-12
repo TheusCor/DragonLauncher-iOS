@@ -677,7 +677,7 @@
 
 "dragon.gamepad.dbc_preset" = "Ready DBC profile";
 "dragon.gamepad.dbc_detail" = "Apply and save automatically";
-"dragon.gamepad.dbc_warning" = "Creates and activates a new DBC profile copy with X inventory, Y flight, RT attack, LT interact, Ki and exploration layers. Uses reference DBC HUD keys if an action is not recognized. The previous file remains available. Does not modify options.txt. Confirm to apply.";
+"dragon.gamepad.dbc_warning" = "Creates and activates a new DBC copy: X inventory, Y flight, left drop, right perspective, Ki and exploration layers; Y in menus opens keyboard. Looks up inventory and 2nd Fn in the instance. Uses reference defaults when needed; unrecognized waypoint does nothing. Previous file remains available. Does not modify options.txt. Confirm to apply.";
 "dragon.gamepad.left_click" = "Left click / attack";
 "dragon.gamepad.right_click" = "Right click / interact";
 "dragon.gamepad.middle_click" = "Middle click";
@@ -745,7 +745,7 @@
 
 "dragon.dbc.ready" = "DBC profile applied";
 
-"dragon.dbc.ready_detail" = "Layers and base mapping are active in this copy. Test in game; the previous configuration remains available under Current mapping.";
+"dragon.dbc.ready_detail" = "Map and layers active. Hold LB+RB+X for actions and LB+RB+B for extras. Release when the menu opens (keep X held for the action menu). In menus, Y toggles the iOS keyboard. Previous configuration remains under Current mapping.";
 
 "dragon.dbc.charge" = "Charge Ki";
 
@@ -797,3 +797,13 @@
 "dragon.guide.next_item" = "Next item / scroll down";
 "dragon.guide.training_on" = "Training: on";
 "dragon.guide.training_off" = "Training: off";
+
+"dragon.guide.keyboard" = "iOS keyboard";
+"dragon.guide.hold_menu" = "Hold to keep open";
+"dragon.studio.hold_menu" = "Keep key held when Java menu opens (single key)";
+"dragon.studio.no_action" = "No action";
+"dragon.studio.reserved" = "Reserved";
+"dragon.studio.edit_hint" = "Select a button on the panel or controller to edit.";
+"dragon.studio.edit_layer_hint" = "Red: assigned combination. Select a button to edit.";
+"dragon.studio.layers_on" = "Layers: on";
+"dragon.studio.layers_off" = "Layers: off";

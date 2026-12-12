@@ -567,7 +567,7 @@
 
 "dragon.gamepad.dbc_preset" = "Perfil DBC pronto";
 "dragon.gamepad.dbc_detail" = "Aplicar e salvar automaticamente";
-"dragon.gamepad.dbc_warning" = "Cria e ativa uma nova cópia do perfil DBC, com X inventário, Y voo, RT ataque, LT interação, camadas de Ki e exploração. Usa as teclas do HUD DBC de referência quando a ação não for reconhecida. O arquivo anterior permanece disponível. Não modifica options.txt. Confirme para aplicar.";
+"dragon.gamepad.dbc_warning" = "Cria e ativa uma nova cópia DBC: X inventário, Y voo, ← descartar, → perspectiva, camadas de Ki e exploração; Y nos menus abre o teclado. Procura inventário e 2nd Fn da instância. Usa padrões de referência se necessário; waypoint sem ação se não reconhecido. O arquivo anterior permanece disponível. Não modifica options.txt. Confirme para aplicar.";
 "dragon.gamepad.left_click" = "Clique esquerdo / atacar";
 "dragon.gamepad.right_click" = "Clique direito / interagir";
 "dragon.gamepad.middle_click" = "Clique do meio";
@@ -643,7 +643,7 @@
 
 "dragon.dbc.ready" = "Perfil DBC aplicado";
 
-"dragon.dbc.ready_detail" = "As camadas e o mapa principal estão ativos nesta cópia. Entre no jogo e teste; a configuração anterior continua disponível em Mapeamento atual.";
+"dragon.dbc.ready_detail" = "Mapa e camadas ativos. Segure LB+RB+X para ações e LB+RB+B para extras. Solte após o menu abrir (mantenha X no menu de ações). Nos menus, Y alterna o teclado iOS. A configuração anterior continua disponível em Mapeamento atual.";
 
 "dragon.dbc.charge" = "Carregar Ki";
 
@@ -695,3 +695,13 @@
 "dragon.guide.next_item" = "Próximo item / rolar ↓";
 "dragon.guide.training_on" = "Treino: ligado";
 "dragon.guide.training_off" = "Treino: desligado";
+
+"dragon.guide.keyboard" = "Teclado iOS";
+"dragon.guide.hold_menu" = "Segure para manter aberto";
+"dragon.studio.hold_menu" = "Manter a tecla ao abrir menu Java (tecla simples)";
+"dragon.studio.no_action" = "Sem ação";
+"dragon.studio.reserved" = "Reservado";
+"dragon.studio.edit_hint" = "Selecione um botão no painel ou no controle para alterar.";
+"dragon.studio.edit_layer_hint" = "Vermelho: combinação própria. Escolha um botão para editar.";
+"dragon.studio.layers_on" = "Camadas: ligadas";
+"dragon.studio.layers_off" = "Camadas: desligadas";

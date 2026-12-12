@@ -167,7 +167,7 @@ static int DragonMenuKey(int button,int key){
                 }
                 if(valid.count&&!disabled)layerModifiers[@(button)]=valid.copy;
             }
-            // Keep only presentation metadata; execution still uses the resolved dictionaries above.
+            // Keep presentation metadata and explicit transition policy next to the resolved mapping.
             NSMutableDictionary *info=[NSMutableDictionary new];
             if([entry[@"action"] isKindOfClass:NSString.class])info[@"action"]=entry[@"action"];
             if([entry[@"label"] isKindOfClass:NSString.class])info[@"label"]=entry[@"label"];
@@ -502,6 +502,7 @@ static int DragonMenuKey(int button,int key){
             if(now<[pendingLeadActions[button] doubleValue])continue;
             [pendingLeadActions removeObjectForKey:button];
             if([physicalDown containsObject:button]&&buttonBindings[button])[self holdKey:[buttonBindings[button] intValue] pressed:YES];
+            if(!isGrabbing)break;
         }
         // Pressing the inventory key may itself open a menu.
         if(![self syncContext]||inputContext==3)return;
