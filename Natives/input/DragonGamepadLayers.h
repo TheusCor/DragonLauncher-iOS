@@ -3,6 +3,8 @@
 #include <math.h>
 #include "../glfw_keycodes.h"
 enum { DragonLayerLB=1, DragonLayerRB=2, DragonLayerBoth=3 };
+// Distinct from GLFW_KEY_UNKNOWN (-1) and the touch HUD's keyboard code.
+enum { DragonGamepadKeyboard=-1000 };
 typedef struct { unsigned held,used; double pressedAt[2]; } DragonLayerState;
 static inline void DragonLayerReset(DragonLayerState *s){*s=(DragonLayerState){0};}
 static inline unsigned DragonLayerShoulder(int button){

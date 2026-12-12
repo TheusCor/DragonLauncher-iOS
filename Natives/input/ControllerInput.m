@@ -148,6 +148,7 @@ static int DragonMenuKey(int button,int key){
             else if([entry[@"action"] isKindOfClass:NSString.class]&&[entry[@"action"] length])
                 key=DragonResolveModBinding(catalog,entry[@"action"]);
             else if([entry[@"keycode"] isKindOfClass:NSNumber.class])key=entry[@"keycode"];
+            if(!key&&[entry[@"label"] isEqual:@"dragon.dbc.waypoint"]){disabled=YES;key=@(GLFW_KEY_UNKNOWN);}
             int k=key.intValue;
             if(disabled||(k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT){
                 entries[@(button)]=@(k);
@@ -173,10 +174,11 @@ static int DragonMenuKey(int button,int key){
             if(disabled)info[@"disabled"]=@YES;
             // R2 already used this exact preset label. Recognize that saved map
             // without modifying it; a newly edited binding drops the old label.
+            BOOL extras=[info[@"label"] isEqual:@"dragon.dbc.extras"]&&layerModifiers[@(button)]!=nil;
             BOOL retain=([entry[@"holdAcrossMenu"] isKindOfClass:NSNumber.class]&&[entry[@"holdAcrossMenu"] boolValue])||
-                [info[@"label"] isEqual:@"dragon.dbc.actions"];
-            if(retain&&k>0&&k<=GLFW_KEY_LAST&&!DragonLayerModifierValid(k)&&!layerModifiers[@(button)])info[@"holdAcrossMenu"]=@YES;
-            if([info[@"label"] isEqual:@"dragon.dbc.extras"]&&layerModifiers[@(button)])info[@"lead"]=@YES;
+                [info[@"label"] isEqual:@"dragon.dbc.actions"]||extras;
+            if(retain&&k>0&&k<=GLFW_KEY_LAST&&!DragonLayerModifierValid(k)&&(!layerModifiers[@(button)]||extras))info[@"holdAcrossMenu"]=@YES;
+            if(extras)info[@"lead"]=@YES;
             layerMetadata[@(button)]=info.copy;
         }
         resolved[@(layer)]=entries;modifiers[@(layer)]=layerModifiers;metadata[@(layer)]=layerMetadata;
@@ -209,7 +211,7 @@ static int DragonMenuKey(int button,int key){
         }
     }
     if(!gameplay)key=DragonMenuKey((int)button,key);
-    if(!gameplay&&key==SPECIALBTN_KEYBOARD)info[@"system"]=@"keyboard";
+    if(!gameplay&&key==DragonGamepadKeyboard)info[@"system"]=@"keyboard";
     if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))info[@"system"]=@"guide";
     if(gameplay&&layersEnabled&&DragonLayerShoulder((int)button))info[@"system"]=@"shoulder";
     info[@"keycode"]=@(key);
@@ -262,13 +264,18 @@ static int DragonMenuKey(int button,int key){
     return [keyCounts[@(GLFW_KEY_LEFT_SHIFT)] unsignedIntValue] > 0;
 }
 + (void)resetForContext:(int)next {
-    NSMutableDictionary *keep=[NSMutableDictionary new],*counts=[NSMutableDictionary new];
+    NSMutableDictionary *keep=[NSMutableDictionary new],*counts=[NSMutableDictionary new],*keepModifiers=[NSMutableDictionary new];
     // Only a marked, already-emitted keyboard action survives gameplay -> Java GUI.
     for(NSNumber *button in menuHoldButtons){
         NSNumber *binding=buttonBindings[button];
         if(DragonLayerMayRetain(inputContext,next,YES,[physicalDown containsObject:button],binding.intValue)&&
            !pendingLeadActions[button]&&[keyCounts[binding] unsignedIntValue]){
             keep[button]=binding;counts[binding]=@([counts[binding] unsignedIntValue]+1);
+            NSArray *prefix=buttonModifiers[button];
+            if(prefix.count){
+                keepModifiers[button]=prefix;
+                for(NSNumber *key in prefix)counts[key]=@([counts[key] unsignedIntValue]+1);
+            }
         }
     }
     // Release action keys before modifiers, even during interruption. Never
@@ -285,7 +292,7 @@ static int DragonMenuKey(int button,int key){
         unsigned retained=DragonLayerRetainedCount([keyCounts[key] unsignedIntValue],[counts[key] unsignedIntValue]);
         if(retained)keyCounts[key]=@(retained);else {[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
     }
-    [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];
+    [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];[buttonModifiers addEntriesFromDictionary:keepModifiers];
     [menuHoldButtons removeAllObjects];[menuHoldButtons addObjectsFromArray:keep.allKeys];
     [pendingLeadActions removeAllObjects];
     movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=next;
@@ -352,7 +359,7 @@ static int DragonMenuKey(int button,int key){
             }
         }
         if(inputContext==2)key=DragonMenuKey(controllerKeycode,key);
-        if(inputContext==2&&key==SPECIALBTN_KEYBOARD){
+        if(inputContext==2&&key==DragonGamepadKeyboard){
             [self reset];[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonToggleGamepadKeyboard];return;
         }
         if(key==GLFW_KEY_UNKNOWN)return;
