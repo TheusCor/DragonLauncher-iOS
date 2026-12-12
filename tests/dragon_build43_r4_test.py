@@ -8,6 +8,10 @@ assert "DragonLayerMayRetain(inputContext,next" in c and "[self resetForContext:
 assert "[self resetForContext:0]" in c and "pendingLeadActions removeAllObjects" in c
 assert "buttonBindings addEntriesFromDictionary:keep" in c and "buttonModifiers addEntriesFromDictionary:keepModifiers" in c
 assert "DragonLayerRetainedCount" in c and "modifiers.reverseObjectEnumerator" in c
+assert "DragonLayerResolve(key,assigned!=nil,assigned.intValue)" in c
+assert "DragonLayerResolve(key,true,assigned.intValue)" in c
+assert "if(key==GLFW_KEY_UNKNOWN)return;" in c
+assert 'if(disabled)key=@(GLFW_KEY_UNKNOWN);' in c
 assert 'pendingLeadActions[code]=@(CACurrentMediaTime()+.075)' in c
 assert 'inputContext==2&&key==DragonGamepadKeyboard' in c and 'dragonToggleGamepadKeyboard' in s
 assert 'GLFW_GAMEPAD_BUTTON_DPAD_LEFT):[self catalogKey:@[@"drop"]' in e

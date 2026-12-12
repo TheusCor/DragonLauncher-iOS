@@ -3,7 +3,7 @@
 #include <math.h>
 #include "../glfw_keycodes.h"
 enum { DragonLayerLB=1, DragonLayerRB=2, DragonLayerBoth=3 };
-// Distinct from GLFW_KEY_UNKNOWN (-1) and the touch HUD's keyboard code.
+// Distinct from this fork's GLFW_KEY_UNKNOWN (0) and the touch HUD's keyboard code.
 enum { DragonGamepadKeyboard=-1000 };
 typedef struct { unsigned held,used; double pressedAt[2]; } DragonLayerState;
 static inline void DragonLayerReset(DragonLayerState *s){*s=(DragonLayerState){0};}
@@ -29,7 +29,9 @@ static inline bool DragonLayerRelease(DragonLayerState *s,unsigned bit,double no
 static inline unsigned DragonLayerTarget(DragonLayerState *s){
     unsigned layer=s->held;s->used|=layer;return layer;
 }
-static inline int DragonLayerResolve(int base,int assigned){return assigned!=0?assigned:base;}
+// A present override may explicitly disable an action with GLFW_KEY_UNKNOWN (0).
+// Only an absent override inherits the base key.
+static inline int DragonLayerResolve(int base,bool hasAssignment,int assigned){return hasAssignment?assigned:base;}
 
 // Supported held modifiers for one manually triggered compound action.
 static inline bool DragonLayerModifierValid(int key){

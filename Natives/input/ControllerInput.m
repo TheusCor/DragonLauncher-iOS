@@ -201,7 +201,7 @@ static int DragonMenuKey(int button,int key){
         NSNumber *assigned=resolvedLayers[@(page)][b];
         NSDictionary *metadata=guideLayerMetadata[@(page)][b];
         if(assigned){
-            key=assigned.intValue;info[@"override"]=@YES;
+            key=DragonLayerResolve(key,true,assigned.intValue);info[@"override"]=@YES;
             if(metadata[@"action"])info[@"action"]=metadata[@"action"];
             if(metadata[@"label"])info[@"label"]=metadata[@"label"];
             info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];
@@ -355,7 +355,7 @@ static int DragonMenuKey(int button,int key){
             unsigned layer=DragonLayerTarget(&layerState);
             if(layer&&DragonLayerSupports(controllerKeycode)){
                 NSNumber *assigned=resolvedLayers[@(layer)][code];
-                key=DragonLayerResolve(key,assigned.intValue);
+                key=DragonLayerResolve(key,assigned!=nil,assigned.intValue);
                 if(assigned){modifiers=resolvedModifiers[@(layer)][code];NSDictionary *metadata=guideLayerMetadata[@(layer)][code];
                     keepInMenu=[metadata[@"holdAcrossMenu"] boolValue];lead=[metadata[@"lead"] boolValue];}
 
