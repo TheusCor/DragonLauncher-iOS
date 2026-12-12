@@ -179,6 +179,8 @@ static int DragonMenuKey(int button,int key){
                 [info[@"label"] isEqual:@"dragon.dbc.actions"]||extras;
             if(retain&&k>0&&k<=GLFW_KEY_LAST&&!DragonLayerModifierValid(k)&&(!layerModifiers[@(button)]||extras))info[@"holdAcrossMenu"]=@YES;
             if(extras)info[@"lead"]=@YES;
+            if(layersEnabled&&([info[@"label"] isEqual:@"dragon.dbc.actions"]||[info[@"label"] isEqual:@"dragon.dbc.extras"]||[info[@"label"] isEqual:@"dragon.dbc.sagas"]||[info[@"label"] isEqual:@"dragon.dbc.waypoint"]))
+                NSLog(@"[DragonGamepad] DBC binding: %@ key=%d prefix=%@ hold=%d disabled=%d",info[@"label"],k,layerModifiers[@(button)]?:@[],[info[@"holdAcrossMenu"] boolValue],disabled);
             layerMetadata[@(button)]=info.copy;
         }
         resolved[@(layer)]=entries;modifiers[@(layer)]=layerModifiers;metadata[@(layer)]=layerMetadata;
@@ -292,6 +294,7 @@ static int DragonMenuKey(int button,int key){
         unsigned retained=DragonLayerRetainedCount([keyCounts[key] unsignedIntValue],[counts[key] unsignedIntValue]);
         if(retained)keyCounts[key]=@(retained);else {[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
     }
+    if(keep.count)NSLog(@"[DragonGamepad] Retained held Java menu binding(s): %@",keep);
     [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];[buttonModifiers addEntriesFromDictionary:keepModifiers];
     [menuHoldButtons removeAllObjects];[menuHoldButtons addObjectsFromArray:keep.allKeys];
     [pendingLeadActions removeAllObjects];

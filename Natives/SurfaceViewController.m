@@ -312,6 +312,7 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 @property(nonatomic) BOOL dragonMonitorEnabled;
 
 @property(nonatomic) TrackedTextField *inputTextField;
+@property(nonatomic) BOOL dragonGamepadKeyboardOpened;
 @property(nonatomic) NSMutableArray* swipeableButtons;
 @property(nonatomic) ControlButton* swipingButton;
 @property(nonatomic) UITouch *primaryTouch, *hotbarTouch;
@@ -775,6 +776,8 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 - (void)updateGrabState {
     [ControlJoystick resetMenuCursor];
     [self dragonCancelFloatingMovement];
+    // Close only a keyboard opened by the gamepad when gameplay resumes.
+    if(isGrabbing&&self.dragonGamepadKeyboardOpened){[self.inputTextField resignFirstResponder];self.dragonGamepadKeyboardOpened=NO;}
     // Update cursor position
     if (isGrabbing == JNI_TRUE) {
         CGFloat screenScale = self.surfaceView.layer.contentsScale;
@@ -988,8 +991,8 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 - (void)dragonToggleGamepadKeyboard {
     if(isGrabbing||self.presentedViewController||self.dragonMenuOpen)return;
     [self dragonCancelFloatingMovement];
-    if(self.inputTextField.isFirstResponder){[self.inputTextField resignFirstResponder];self.inputTextField.alpha=1.0f;}
-    else {self.inputTextField.text=@" ";[self.inputTextField becomeFirstResponder];}
+    if(self.inputTextField.isFirstResponder){[self.inputTextField resignFirstResponder];self.inputTextField.alpha=1.0f;self.dragonGamepadKeyboardOpened=NO;}
+    else {self.inputTextField.text=@" ";self.dragonGamepadKeyboardOpened=[self.inputTextField becomeFirstResponder];}
 }
 - (void)dragonRestoreGamepadCursor {
     if(isGrabbing||![ControllerInput activeControllerForMonitoring]||self.presentedViewController||self.dragonMenuOpen)return;
