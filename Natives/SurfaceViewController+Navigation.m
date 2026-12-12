@@ -103,7 +103,8 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     if([entry[@"system"] isEqual:@"guide"])return @"Dragon Guide";
     if([entry[@"system"] isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
     if([entry[@"system"] isEqual:@"shoulder"]&&self.page>=1&&self.page<=3)return localize(@"dragon.guide.modifier",nil);
-    NSString *label=entry[@"label"];if(label.length)return localize(label,nil);
+    NSString *label=entry[@"label"];if([entry[@"disabled"] boolValue])return label.length?[NSString stringWithFormat:@"%@ · %@",localize(label,nil),localize(@"dragon.gamepad.unassigned",nil)]:localize(@"dragon.gamepad.unassigned",nil);
+    if(label.length)return localize(label,nil);
     NSString *action=entry[@"action"];if(action.length)return DragonBindingDisplayName(action);
     NSNumber *code=entry[@"keycode"];
     if([code intValue]==GLFW_KEY_ESCAPE)return localize(@"dragon.guide.pause_back",nil);

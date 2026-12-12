@@ -143,11 +143,13 @@ static int DragonMenuKey(int button,int key){
             id entry=map[[@(button) stringValue]];
             if(![entry isKindOfClass:NSDictionary.class])continue;
             NSNumber *key=nil;
-            if([entry[@"action"] isKindOfClass:NSString.class]&&[entry[@"action"] length])
+            BOOL disabled=[entry[@"disabled"] isKindOfClass:NSNumber.class]&&[entry[@"disabled"] boolValue];
+            if(disabled)key=@(GLFW_KEY_UNKNOWN);
+            else if([entry[@"action"] isKindOfClass:NSString.class]&&[entry[@"action"] length])
                 key=DragonResolveModBinding(catalog,entry[@"action"]);
             else if([entry[@"keycode"] isKindOfClass:NSNumber.class])key=entry[@"keycode"];
             int k=key.intValue;
-            if((k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT){
+            if(disabled||(k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT){
                 entries[@(button)]=@(k);
                 NSMutableArray *valid=[NSMutableArray new];
                 if(k!=-GLFW_KEY_LEFT_SHIFT&&[entry[@"modifiers"] isKindOfClass:NSArray.class]){
@@ -156,12 +158,19 @@ static int DragonMenuKey(int button,int key){
                         if(valid.count==3)break;
                     }
                 }
-                if(valid.count)layerModifiers[@(button)]=valid.copy;
+                if(!disabled&&k!=-GLFW_KEY_LEFT_SHIFT&&[entry[@"prefixKeys"] isKindOfClass:NSArray.class]){
+                    for(id m in entry[@"prefixKeys"]){
+                        if(valid.count>=3)break;
+                        if([m isKindOfClass:NSNumber.class]&&DragonLayerPrefixValid([m intValue])&&[m intValue]!=k&&![valid containsObject:m])[valid addObject:m];
+                    }
+                }
+                if(valid.count&&!disabled)layerModifiers[@(button)]=valid.copy;
             }
             // Keep only presentation metadata; execution still uses the resolved dictionaries above.
             NSMutableDictionary *info=[NSMutableDictionary new];
             if([entry[@"action"] isKindOfClass:NSString.class])info[@"action"]=entry[@"action"];
             if([entry[@"label"] isKindOfClass:NSString.class])info[@"label"]=entry[@"label"];
+            if(disabled)info[@"disabled"]=@YES;
             // R2 already used this exact preset label. Recognize that saved map
             // without modifying it; a newly edited binding drops the old label.
             BOOL retain=([entry[@"holdAcrossMenu"] isKindOfClass:NSNumber.class]&&[entry[@"holdAcrossMenu"] boolValue])||
@@ -193,6 +202,7 @@ static int DragonMenuKey(int button,int key){
             if(metadata[@"label"])info[@"label"]=metadata[@"label"];
             info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];
             if([metadata[@"holdAcrossMenu"] boolValue])info[@"holdAcrossMenu"]=@YES;
+            if([metadata[@"disabled"] boolValue])info[@"disabled"]=@YES;
         }else{
             info[@"inherited"]=@YES;
             if(metadata)info[@"unresolved"]=@YES;
@@ -264,12 +274,17 @@ static int DragonMenuKey(int button,int key){
     // Release action keys before modifiers, even during interruption. Never
     // re-press a retained key: its original press remains in the Java game.
     NSArray *keys=keyCounts.allKeys;
-    for(NSNumber *key in keys)if(!DragonLayerModifierValid(key.intValue)){
+    NSMutableSet *prefixes=[NSMutableSet new];
+    for(NSArray *held in buttonModifiers.allValues)[prefixes addObjectsFromArray:held];
+    for(NSNumber *key in keys)if(!DragonLayerModifierValid(key.intValue)&&![prefixes containsObject:key]){
         unsigned retained=DragonLayerRetainedCount([keyCounts[key] unsignedIntValue],[counts[key] unsignedIntValue]);
         if(retained)keyCounts[key]=@(retained);
         else {[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
     }
-    for(NSNumber *key in keys)if(DragonLayerModifierValid(key.intValue)){[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
+    for(NSNumber *key in keys)if(DragonLayerModifierValid(key.intValue)||[prefixes containsObject:key]){
+        unsigned retained=DragonLayerRetainedCount([keyCounts[key] unsignedIntValue],[counts[key] unsignedIntValue]);
+        if(retained)keyCounts[key]=@(retained);else {[keyCounts removeObjectForKey:key];[self emitKey:key.intValue pressed:NO];}
+    }
     [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];
     [menuHoldButtons removeAllObjects];[menuHoldButtons addObjectsFromArray:keep.allKeys];
     [pendingLeadActions removeAllObjects];

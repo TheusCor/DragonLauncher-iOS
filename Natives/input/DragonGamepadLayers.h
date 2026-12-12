@@ -41,6 +41,7 @@ static inline bool DragonLayerModifierValid(int key){
 static inline bool DragonLayerMayRetain(int from,int to,bool requested,bool physicalHeld,int key){
     return from==1&&to==2&&requested&&physicalHeld&&key>0&&key<=GLFW_KEY_LAST&&!DragonLayerModifierValid(key);
 }
+static inline bool DragonLayerPrefixValid(int key){return key>=GLFW_KEY_SPACE&&key<=GLFW_KEY_LAST;}
 static inline unsigned DragonLayerRetainedCount(unsigned oldCount,unsigned wanted){
     return oldCount<wanted?oldCount:wanted;
 }

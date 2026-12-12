@@ -115,26 +115,48 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
         @[@1,@(GLFW_GAMEPAD_BUTTON_DPAD_UP),@"dragon.dbc.transform",@(GLFW_KEY_G),@[],@[@"ascend",@"ascending",@"transform"]],
         @[@1,@(GLFW_GAMEPAD_BUTTON_DPAD_DOWN),@"dragon.dbc.descend",@(GLFW_KEY_H),@[],@[@"descend",@"descend form"]],
         @[@2,@(GLFW_GAMEPAD_BUTTON_X),@"dragon.dbc.map",@(GLFW_KEY_M),@[],@[@"open map",@"world map",@"open_map",@"world_map"]],
-        @[@2,@(GLFW_GAMEPAD_BUTTON_Y),@"dragon.dbc.waypoint",@0,@[],@[@"new waypoint",@"waypoint",@"waypoints"]],
-        @[@2,@(GLFW_GAMEPAD_BUTTON_A),@"dragon.dbc.perspective",@(GLFW_KEY_F5),@[],@[@"toggleperspective"]],
+        @[@2,@(GLFW_GAMEPAD_BUTTON_Y),@"dragon.dbc.waypoint",@0,@[],@[@"new waypoint",@"new_waypoint",@"gui.xaero_new_waypoint",@"xaero_new_waypoint",@"key.xaero.new_waypoint"]],
         @[@2,@(GLFW_GAMEPAD_BUTTON_B),@"dragon.dbc.chat",@(GLFW_KEY_T),@[],@[@"chat"]],
         @[@2,@(GLFW_GAMEPAD_BUTTON_DPAD_UP),@"dragon.dbc.scouter",@(GLFW_KEY_F4),@[],@[@"scouter",@"ki sense"]],
         @[@2,@(GLFW_GAMEPAD_BUTTON_DPAD_DOWN),@"dragon.dbc.info",@(GLFW_KEY_K),@[],@[@"info panel"]],
-        @[@2,@(GLFW_GAMEPAD_BUTTON_DPAD_LEFT),@"dragon.dbc.drop",@(GLFW_KEY_Q),@[],@[@"drop"]],
         @[@3,@(GLFW_GAMEPAD_BUTTON_X),@"dragon.dbc.actions",@(GLFW_KEY_X),@[],@[@"action menu",@"action_menu"]],
-        @[@3,@(GLFW_GAMEPAD_BUTTON_Y),@"dragon.dbc.sagas",@(GLFW_KEY_L),@[],@[@"sagas",@"saga system",@"saga menu"]],
+        @[@3,@(GLFW_GAMEPAD_BUTTON_Y),@"dragon.dbc.sagas",@(GLFW_KEY_L),@[],@[@"sagas",@"saga system",@"saga menu",@"mission system",@"mission system screen",@"story system",@"story system screen"]],
         @[@3,@(GLFW_GAMEPAD_BUTTON_A),@"dragon.dbc.sheet",@(GLFW_KEY_V),@[],@[@"character sheet",@"attributes",@"character_sheet"]],
         @[@3,@(GLFW_GAMEPAD_BUTTON_B),@"dragon.dbc.extras",@(GLFW_KEY_E),@[ctrl],@[]]
     ];
+    // Retire the old preset duplicates only; never delete unrelated custom layer bindings.
+    if(replace){
+        for(NSArray *old in @[@[@(GLFW_GAMEPAD_BUTTON_A),@"dragon.dbc.perspective"],@[@(GLFW_GAMEPAD_BUTTON_DPAD_LEFT),@"dragon.dbc.drop"]]){
+            NSDictionary *entry=DGLayerMap(mapping,2)[[old[0] stringValue]];
+            if([entry isKindOfClass:NSDictionary.class]&&[entry[@"label"] isEqual:old[1]])DGSetLayerEntry(mapping,2,old[0],nil);
+        }
+    }
+    NSDictionary *inventory=DGRecognizedAction(catalog,@[@"key.inventory",@"inventory"]);
+    NSDictionary *fn=DGRecognizedAction(catalog,@[@"2nd fn",@"2nd fn key",@"2nd function",@"2nd function key",@"second function",@"second function key"]);
     NSUInteger added=0;
     for(NSArray *s in spec){
         NSInteger layer=[s[0] integerValue];NSNumber *button=s[1];
         if(!replace&&DGLayerMap(mapping,layer)[button.stringValue])continue;
+        NSString *label=s[2];
         NSDictionary *recognized=DGRecognizedAction(catalog,s[5]);
-        NSNumber *code=recognized[@"code"]?:s[3];if(!code.intValue)continue;
-        NSMutableDictionary *binding=[@{@"keycode":code,@"label":s[2]} mutableCopy];
+        if([label isEqual:@"dragon.dbc.waypoint"]&&!recognized)
+            recognized=DGRecognizedAction(catalog,@[@"waypoint",@"waypoints",@"open waypoint menu",@"waypoint menu",@"gui.xaero_waypoints",@"xaero_waypoints"]);
+        if([label isEqual:@"dragon.dbc.extras"])recognized=inventory;
+        NSNumber *code=recognized[@"code"]?:s[3];
+        // Never turn an unrecognized waypoint combination into the normal Y/flight action.
+        if(!code.intValue){
+            if([label isEqual:@"dragon.dbc.waypoint"])DGSetLayerEntry(mapping,layer,button,@{@"keycode":@0,@"label":label,@"disabled":@YES});
+            continue;
+        }
+        NSMutableDictionary *binding=[@{@"keycode":code,@"label":label} mutableCopy];
         if(recognized)binding[@"action"]=recognized[@"name"];
         if([s[4] count])binding[@"modifiers"]=s[4];
+        if([label isEqual:@"dragon.dbc.actions"])binding[@"holdAcrossMenu"]=@YES;
+        if([label isEqual:@"dragon.dbc.extras"]&&DragonLayerPrefixValid([fn[@"code"] intValue])&&![fn[@"code"] isEqual:code]){
+            [binding removeObjectForKey:@"modifiers"];
+            if(DragonLayerModifierValid([fn[@"code"] intValue]))binding[@"modifiers"]=@[fn[@"code"]];
+            else binding[@"prefixKeys"]=@[fn[@"code"]];
+        }
         DGSetLayerEntry(mapping,layer,button,binding);added++;
     }
     mapping[@"dragonLayersEnabled"]=@YES;return added;
@@ -159,7 +181,8 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
     NSArray *button=self.buttons[path.row];cell.textLabel.text=[NSString stringWithFormat:@"%@ + %@",DGLayerName(self.layer),button[0]];
     id entry=DGLayerMap(self.mapping,self.layer)[[button[1] stringValue]];
     NSString *label=localize(@"dragon.layers.inherit",nil);
-    if([entry isKindOfClass:NSDictionary.class]){
+    if([entry isKindOfClass:NSDictionary.class]&&[entry[@"disabled"] boolValue])label=localize(@"dragon.gamepad.unassigned",nil);
+    else if([entry isKindOfClass:NSDictionary.class]){
         NSString *action=[entry[@"action"] isKindOfClass:NSString.class]?entry[@"action"]:nil;
         NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):([entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:nil);
         if(action.length&&!code)label=[NSString stringWithFormat:@"%@ · %@",DragonBindingDisplayName(action),localize(@"dragon.layers.missing",nil)];
@@ -169,6 +192,8 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
             NSMutableArray *parts=[NSMutableArray new];
             if([entry[@"modifiers"] isKindOfClass:NSArray.class])for(id m in entry[@"modifiers"])
                 if([m isKindOfClass:NSNumber.class]&&DragonLayerModifierValid([m intValue]))[parts addObject:self.codeLabels[m]?:[m stringValue]];
+            if([entry[@"prefixKeys"] isKindOfClass:NSArray.class])for(id m in entry[@"prefixKeys"])
+                if([m isKindOfClass:NSNumber.class]&&DragonLayerPrefixValid([m intValue]))[parts addObject:self.codeLabels[m]?:[m stringValue]];
             [parts addObject:key];NSString *chord=[parts componentsJoinedByString:@" + "];
             label=presetLabel.length?[NSString stringWithFormat:@"%@ · %@",presetLabel,chord]:action.length?[NSString stringWithFormat:@"%@ · %@",DragonBindingDisplayName(action),chord]:chord;
             NSUInteger conflicts=0;for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])conflicts++;
@@ -182,12 +207,12 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
     [tableView deselectRowAtIndexPath:path animated:NO];NSNumber *button=self.buttons[path.row][1];
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];picker.catalog=self.catalog;
     NSMutableArray *manual=[NSMutableArray arrayWithObject:@{@"name":localize(@"dragon.layers.inherit",nil),@"value":@"0",@"code":@0}];
-    for(NSDictionary *entry in self.manual)if([entry[@"code"] intValue]!=0)[manual addObject:entry];
+    for(NSDictionary *entry in self.manual)if([entry[@"code"] intValue]!=0&&[entry[@"code"] intValue]!=SPECIALBTN_KEYBOARD)[manual addObject:entry];
     // Universal compound choices: one modifier plus any supported action key.
     for(NSArray *mod in @[@[@"Ctrl",@(GLFW_KEY_LEFT_CONTROL)],@[@"Shift",@(GLFW_KEY_LEFT_SHIFT)],@[@"Alt",@(GLFW_KEY_LEFT_ALT)]]){
         for(NSDictionary *entry in self.manual){
             NSNumber *code=entry[@"code"];int k=code.intValue;
-            if(k==0||k==-GLFW_KEY_LEFT_SHIFT||DragonLayerModifierValid(k))continue;
+            if(k==0||k==SPECIALBTN_KEYBOARD||k==-GLFW_KEY_LEFT_SHIFT||DragonLayerModifierValid(k))continue;
             NSString *name=[NSString stringWithFormat:@"%@ + %@",mod[0],entry[@"name"]];
             [manual addObject:@{@"name":name,@"value":name,@"code":code,@"modifiers":@[mod[1]]}];
         }
@@ -274,12 +299,12 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
     NSMutableDictionary *labels=[NSMutableDictionary new];initKeycodeTable(names,values);
     for(NSUInteger i=0;i<MIN(names.count,values.count);i++){
         int key=[values[i] intValue];
-        if(key!=0&&!(key>0&&key<=GLFW_KEY_LAST)&&key!=SPECIALBTN_MOUSEPRI&&key!=SPECIALBTN_MOUSESEC&&key!=SPECIALBTN_MOUSEMID&&key!=SPECIALBTN_SCROLLUP&&key!=SPECIALBTN_SCROLLDOWN)continue;
+        if(key!=0&&key!=SPECIALBTN_KEYBOARD&&!(key>0&&key<=GLFW_KEY_LAST)&&key!=SPECIALBTN_MOUSEPRI&&key!=SPECIALBTN_MOUSESEC&&key!=SPECIALBTN_MOUSEMID&&key!=SPECIALBTN_SCROLLUP&&key!=SPECIALBTN_SCROLLDOWN)continue;
         labels[values[i]]=names[i];[entries addObject:@{@"name":names[i],@"value":[values[i] stringValue],@"code":values[i]}];
     }
     NSNumber *shift=@(-GLFW_KEY_LEFT_SHIFT);NSString *shiftLabel=localize(@"dragon.gamepad.shift_toggle",nil);
     labels[shift]=shiftLabel;[entries addObject:@{@"name":shiftLabel,@"value":shift.stringValue,@"code":shift}];
-    NSDictionary *friendly=@{@(SPECIALBTN_MOUSEPRI):localize(@"dragon.gamepad.left_click",nil),@(SPECIALBTN_MOUSESEC):localize(@"dragon.gamepad.right_click",nil),@(SPECIALBTN_MOUSEMID):localize(@"dragon.gamepad.middle_click",nil),@0:localize(@"dragon.gamepad.unassigned",nil)};
+    NSDictionary *friendly=@{@(SPECIALBTN_MOUSEPRI):localize(@"dragon.gamepad.left_click",nil),@(SPECIALBTN_MOUSESEC):localize(@"dragon.gamepad.right_click",nil),@(SPECIALBTN_MOUSEMID):localize(@"dragon.gamepad.middle_click",nil),@(SPECIALBTN_KEYBOARD):localize(@"dragon.guide.keyboard",nil),@0:localize(@"dragon.gamepad.unassigned",nil)};
     for(NSNumber *key in friendly)labels[key]=friendly[key];
     for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
@@ -462,13 +487,13 @@ static NSUInteger DGFillDBC(NSMutableDictionary *mapping,NSArray *catalog,BOOL r
         @(GLFW_GAMEPAD_BUTTON_LEFT_THUMB):@(GLFW_KEY_LEFT_CONTROL),@(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB):[self catalogKey:@[@"turbo"] fallback:GLFW_KEY_R],
         @(GLFW_GAMEPAD_BUTTON_DPAD_UP):[self catalogKey:@[@"ascend",@"ascending"] fallback:GLFW_KEY_G],
         @(GLFW_GAMEPAD_BUTTON_DPAD_DOWN):[self catalogKey:@[@"descend"] fallback:GLFW_KEY_H],
-        @(GLFW_GAMEPAD_BUTTON_DPAD_LEFT):[self catalogKey:@[@"charge",@"ki charge",@"release energy",@"energy release"] fallback:GLFW_KEY_C],
-        @(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT):[self catalogKey:@[@"lock on",@"lockon",@"target lock"] fallback:GLFW_KEY_Z],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_LEFT):[self catalogKey:@[@"drop"] fallback:GLFW_KEY_Q],
+        @(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT):[self catalogKey:@[@"toggleperspective"] fallback:GLFW_KEY_F5],
         @(GLFW_GAMEPAD_BUTTON_BACK):[self catalogKey:@[@"character sheet",@"attributes",@"character_sheet"] fallback:GLFW_KEY_V],
         @(GLFW_GAMEPAD_BUTTON_START):@(GLFW_KEY_ESCAPE)
     };
     for(NSNumber *b in game)if([game[b] intValue]!=0)[self setPresetButton:b.intValue key:game[b] section:1];
-    NSDictionary *menu=@{@(GLFW_GAMEPAD_BUTTON_A):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_B):@(GLFW_KEY_ESCAPE),@(GLFW_GAMEPAD_BUTTON_X):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@(SPECIALBTN_SCROLLUP),@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@(SPECIALBTN_SCROLLDOWN)};
+    NSDictionary *menu=@{@(GLFW_GAMEPAD_BUTTON_A):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_B):@(GLFW_KEY_ESCAPE),@(GLFW_GAMEPAD_BUTTON_X):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER):@(SPECIALBTN_MOUSEPRI),@(GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER):@(SPECIALBTN_MOUSESEC),@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER):@(SPECIALBTN_SCROLLUP),@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER):@(SPECIALBTN_SCROLLDOWN),@(GLFW_GAMEPAD_BUTTON_Y):@(SPECIALBTN_KEYBOARD)};
     for(NSNumber *b in menu)[self setPresetButton:b.intValue key:menu[b] section:2];
     DGFillDBC(self.mapping,self.catalog,YES);
     [self.tableView reloadData];
