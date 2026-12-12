@@ -35,6 +35,9 @@ static void DGShade(CGContextRef c,UIBezierPath *p,UIColor *a,UIColor *b,CGPoint
     }return self;
 }
 - (void)pick:(UIButton *)sender{if(self.choose)self.choose(sender.tag);}
+- (void)setGuideSelectedButton:(NSNumber *)value{_guideSelectedButton=[value copy];[self setNeedsLayout];}
+- (void)setGuideHighlightedButtons:(NSSet<NSNumber *> *)value{_guideHighlightedButtons=[value copy];[self setNeedsLayout];}
+- (void)setGuideActionLabels:(NSDictionary<NSNumber *,NSString *> *)value{_guideActionLabels=[value copy];[self setNeedsLayout];}
 - (void)setMarkingsHidden:(BOOL)hidden{
     _markingsHidden=hidden;for(UIButton *button in self.buttons){button.hidden=hidden;button.accessibilityElementsHidden=hidden;}
 }
@@ -62,6 +65,13 @@ static void DGShade(CGContextRef c,UIBezierPath *p,UIColor *a,UIColor *b,CGPoint
             b.titleLabel.font=[UIFont systemFontOfSize:MAX(6,MIN(12,h*.69)) weight:UIFontWeightSemibold];
         }else b.frame=CGRectMake(ox+rects[i][0]*scale,oy+rects[i][1]*scale,rects[i][2]*scale,rects[i][3]*scale);
         b.layer.cornerRadius=MIN(b.bounds.size.width,b.bounds.size.height)*.47;
+        if(self.guideActionLabels){
+            NSNumber *code=@(b.tag);BOOL selected=[self.guideSelectedButton isEqual:code],highlight=[self.guideHighlightedButtons containsObject:code];
+            b.accessibilityLabel=[NSString stringWithFormat:@"%@: %@",[b titleForState:UIControlStateNormal],self.guideActionLabels[code]?:@""];
+            b.layer.borderColor=(selected?[UIColor colorWithRed:1 green:.72 blue:.36 alpha:1]:highlight?[UIColor colorWithRed:.93 green:.33 blue:.40 alpha:1]:[UIColor colorWithWhite:1 alpha:.40]).CGColor;
+            b.layer.borderWidth=selected?2:highlight?1.5:.8;
+            b.backgroundColor=selected?[UIColor colorWithRed:.46 green:.23 blue:.10 alpha:.92]:highlight?[UIColor colorWithRed:.42 green:.09 blue:.15 alpha:.92]:[UIColor colorWithWhite:0 alpha:.46];
+        }
     }
 }
 - (void)drawRect:(CGRect)rect{

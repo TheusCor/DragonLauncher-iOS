@@ -14,6 +14,8 @@ static GCController *activeController;
 static NSArray *gameMap,*menuMap;
 static BOOL layersEnabled;
 static NSDictionary *resolvedLayers;
+static NSDictionary *guideLayerMetadata;
+static NSString *loadedMapFile;
 static DragonLayerState layerState;
 static NSMutableDictionary<NSNumber *,NSNumber *> *buttonBindings,*keyCounts;
 static NSMutableDictionary<NSNumber *,NSArray<NSNumber *> *> *buttonModifiers;
@@ -28,6 +30,37 @@ static BOOL homeShortcutEnabled, centerChordEnabled, gameSurfaceVisible;
 static DragonMenuChord centerChord;
 static GCControllerButtonInput *claimedHome;
 static NSInteger previousHomeGestureState;
+
+// Single source of truth for the actual Java-menu key overrides and the visual guide.
+static int DragonMenuKey(int button,int key){
+        // Java GUIs vary: keyboard selection is opt-in; analog cursor and RT click remain available.
+        if(getPrefBool(@"control.dragon_java_menu_selection")){
+            switch(button){
+                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_DPAD_UP;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_DPAD_DOWN;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_DPAD_LEFT;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_DPAD_RIGHT;break;
+                case GLFW_GAMEPAD_BUTTON_A:key=GLFW_KEY_ENTER;break;
+                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
+                case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
+                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
+                default:break;
+            }
+        }
+        if(trainingMode){
+            switch(button){
+                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_W;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_S;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_A;break;
+                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_D;break;
+                case GLFW_GAMEPAD_BUTTON_A:case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
+                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
+                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
+                default:break;
+            }
+        }
+    return key;
+}
 
 @implementation ControllerInput
 
@@ -88,19 +121,21 @@ static NSInteger previousHomeGestureState;
     if(![file isKindOfClass:NSString.class]||!file.length)file=@"default.json";
     NSString *folder=[NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];
     NSDictionary *json=parseJSONFromFile([folder stringByAppendingPathComponent:file.lastPathComponent]);
-    if(![json isKindOfClass:NSDictionary.class]||![json[@"mGameMappingList"] isKindOfClass:NSArray.class]||![json[@"mMenuMappingList"] isKindOfClass:NSArray.class])
-        json=parseJSONFromFile([folder stringByAppendingPathComponent:@"default.json"]);
+    if(![json isKindOfClass:NSDictionary.class]||![json[@"mGameMappingList"] isKindOfClass:NSArray.class]||![json[@"mMenuMappingList"] isKindOfClass:NSArray.class]){
+        file=@"default.json";json=parseJSONFromFile([folder stringByAppendingPathComponent:file]);
+    }
+    loadedMapFile=file.lastPathComponent;
     if(![json isKindOfClass:NSDictionary.class])json=@{};
     gameMap=[json[@"mGameMappingList"] isKindOfClass:NSArray.class]?json[@"mGameMappingList"]:@[];
     menuMap=[json[@"mMenuMappingList"] isKindOfClass:NSArray.class]?json[@"mMenuMappingList"]:@[];
     layersEnabled=[json[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[json[@"dragonLayersEnabled"] boolValue];
-    NSMutableDictionary *resolved=[NSMutableDictionary new],*modifiers=[NSMutableDictionary new];
+    NSMutableDictionary *resolved=[NSMutableDictionary new],*modifiers=[NSMutableDictionary new],*metadata=[NSMutableDictionary new];
     NSDictionary *layers=[json[@"dragonLayers"] isKindOfClass:NSDictionary.class]?json[@"dragonLayers"]:@{};
     NSArray *catalog=layersEnabled?DragonReadModBindings():@[];
     for(unsigned layer=1;layersEnabled&&layer<=3;layer++){
         NSString *layerID=[NSString stringWithFormat:@"%u",layer];
         NSDictionary *map=[layers[layerID] isKindOfClass:NSDictionary.class]?layers[layerID]:@{};
-        NSMutableDictionary *entries=[NSMutableDictionary new],*layerModifiers=[NSMutableDictionary new];
+        NSMutableDictionary *entries=[NSMutableDictionary new],*layerModifiers=[NSMutableDictionary new],*layerMetadata=[NSMutableDictionary new];
         for(int button=0;button<=GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER;button++){
             if(!DragonLayerSupports(button))continue;
             id entry=map[[@(button) stringValue]];
@@ -121,12 +156,45 @@ static NSInteger previousHomeGestureState;
                 }
                 if(valid.count)layerModifiers[@(button)]=valid.copy;
             }
+            // Keep only presentation metadata; execution still uses the resolved dictionaries above.
+            NSMutableDictionary *info=[NSMutableDictionary new];
+            if([entry[@"action"] isKindOfClass:NSString.class])info[@"action"]=entry[@"action"];
+            if([entry[@"label"] isKindOfClass:NSString.class])info[@"label"]=entry[@"label"];
+            layerMetadata[@(button)]=info.copy;
         }
-        resolved[@(layer)]=entries;modifiers[@(layer)]=layerModifiers;
+        resolved[@(layer)]=entries;modifiers[@(layer)]=layerModifiers;metadata[@(layer)]=layerMetadata;
     }
-    resolvedLayers=resolved;resolvedModifiers=modifiers;DragonLayerReset(&layerState);
+    resolvedLayers=resolved;resolvedModifiers=modifiers;guideLayerMetadata=metadata;DragonLayerReset(&layerState);
 }
 + (NSArray *)dragonMappingForGameplay:(BOOL)gameplay {return [(gameplay?gameMap:menuMap) copy]?:@[];}
++ (BOOL)dragonLayersEnabled{return layersEnabled;}
++ (NSString *)dragonLoadedMapName{return loadedMapFile?:@"default.json";}
++ (NSDictionary *)dragonGuideBindingForButton:(NSInteger)button page:(NSInteger)page {
+    BOOL gameplay=page!=4;NSNumber *b=@(button);int key=GLFW_KEY_UNKNOWN;
+    for(id entry in [self dragonMappingForGameplay:gameplay]){
+        if([entry isKindOfClass:NSDictionary.class]&&[entry[@"gamepad_button"] isKindOfClass:NSNumber.class]&&[entry[@"keycode"] isKindOfClass:NSNumber.class]&&[entry[@"gamepad_button"] isEqual:b])
+            key=[entry[@"keycode"] intValue];
+    }
+    NSMutableDictionary *info=[NSMutableDictionary new];
+    if(gameplay&&page>=1&&page<=3&&layersEnabled&&DragonLayerSupports((int)button)){
+        NSNumber *assigned=resolvedLayers[@(page)][b];
+        NSDictionary *metadata=guideLayerMetadata[@(page)][b];
+        if(assigned){
+            key=assigned.intValue;info[@"override"]=@YES;
+            if(metadata[@"action"])info[@"action"]=metadata[@"action"];
+            if(metadata[@"label"])info[@"label"]=metadata[@"label"];
+            info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];
+        }else{
+            info[@"inherited"]=@YES;
+            if(metadata)info[@"unresolved"]=@YES;
+        }
+    }
+    if(!gameplay)key=DragonMenuKey((int)button,key);
+    if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))info[@"system"]=@"guide";
+    if(gameplay&&layersEnabled&&DragonLayerShoulder((int)button))info[@"system"]=@"shoulder";
+    info[@"keycode"]=@(key);
+    return info.copy;
+}
 + (BOOL)dragonTrainingMode{return trainingMode;}
 + (void)dragonSetTrainingMode:(BOOL)enabled{[self reset];trainingMode=enabled;}
 + (int)keyForButton:(int)code {
@@ -239,32 +307,7 @@ static NSInteger previousHomeGestureState;
                 if(assigned)modifiers=resolvedModifiers[@(layer)][code];
             }
         }
-        // Java GUIs vary: keyboard selection is opt-in; analog cursor and RT click remain available.
-        if(inputContext==2&&getPrefBool(@"control.dragon_java_menu_selection")){
-            switch(controllerKeycode){
-                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_DPAD_UP;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_DPAD_DOWN;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_DPAD_LEFT;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_DPAD_RIGHT;break;
-                case GLFW_GAMEPAD_BUTTON_A:key=GLFW_KEY_ENTER;break;
-                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
-                case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
-                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
-                default:break;
-            }
-        }
-        if(inputContext==2&&trainingMode){
-            switch(controllerKeycode){
-                case GLFW_GAMEPAD_BUTTON_DPAD_UP:key=GLFW_KEY_W;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_DOWN:key=GLFW_KEY_S;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_LEFT:key=GLFW_KEY_A;break;
-                case GLFW_GAMEPAD_BUTTON_DPAD_RIGHT:key=GLFW_KEY_D;break;
-                case GLFW_GAMEPAD_BUTTON_A:case GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER:key=SPECIALBTN_MOUSEPRI;break;
-                case GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER:key=SPECIALBTN_MOUSESEC;break;
-                case GLFW_GAMEPAD_BUTTON_B:key=GLFW_KEY_ESCAPE;break;
-                default:break;
-            }
-        }
+        if(inputContext==2)key=DragonMenuKey(controllerKeycode,key);
         if(key==GLFW_KEY_UNKNOWN)return;
         buttonBindings[code]=@(key);
         if(modifiers.count){buttonModifiers[code]=modifiers;for(NSNumber *m in modifiers)[self holdKey:m.intValue pressed:YES];}
