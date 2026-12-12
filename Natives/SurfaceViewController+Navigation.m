@@ -74,7 +74,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     self.segments.selectedSegmentIndex=self.openedInGameplay?0:self.pages.count-1;
     [self.segments addTarget:self action:@selector(changeSection:) forControlEvents:UIControlEventValueChanged];[self.view addSubview:self.segments];
     self.profileLabel=DGGuideLabel(11,UIFontWeightMedium);self.profileLabel.textColor=DGGuideGold();self.profileLabel.lineBreakMode=NSLineBreakByTruncatingMiddle;
-    NSString *profile=[PLProfiles.current.selectedProfile[@"name"] isKindOfClass:NSString.class]?PLProfiles.current.selectedProfile[@"name"]:nil;
+    NSString *profile=[PLProfiles.current selectedProfileName];
     self.profileLabel.text=[NSString stringWithFormat:@"%@ · %@",profile.length?profile:localize(@"dragon.gamepad.profile",nil),[ControllerInput dragonLoadedMapName]];
     self.profileLabel.accessibilityLabel=self.profileLabel.text;[self.view addSubview:self.profileLabel];
     self.hintLabel=DGGuideLabel(11,UIFontWeightMedium);self.hintLabel.textColor=[UIColor colorWithWhite:.78 alpha:1];self.hintLabel.textAlignment=NSTextAlignmentCenter;self.hintLabel.numberOfLines=2;[self.view addSubview:self.hintLabel];
@@ -106,6 +106,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     NSString *action=entry[@"action"];if(action.length)return DragonBindingDisplayName(action);
     NSNumber *code=entry[@"keycode"];
     if([code intValue]==GLFW_KEY_ESCAPE)return localize(@"dragon.guide.pause_back",nil);
+    if(self.page==4)return [self keyName:code];
     NSMutableOrderedSet *actions=[NSMutableOrderedSet new];
     for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[actions addObject:DragonBindingDisplayName(item[@"name"])];
     if(actions.count==1)return actions.firstObject;
@@ -144,7 +145,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     if([entry[@"unresolved"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.layers.missing",nil)];
     else if([entry[@"inherited"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.inherited",nil)];
     else if([entry[@"system"] isEqual:@"shoulder"])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.shoulder_hint",nil)];
-    if(!entry[@"action"]&&!entry[@"label"]&&!entry[@"system"]){
+    if(self.page!=4&&!entry[@"action"]&&!entry[@"label"]&&!entry[@"system"]){
         NSMutableOrderedSet *actions=[NSMutableOrderedSet new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:entry[@"keycode"]])[actions addObject:DragonBindingDisplayName(item[@"name"])];
         if(actions.count>1)detail=[detail stringByAppendingFormat:@" · %@",[actions.array componentsJoinedByString:@" / "]];
     }
