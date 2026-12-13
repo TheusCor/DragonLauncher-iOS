@@ -12,6 +12,10 @@ static inline double DragonGamepadLookGain(double x,double y){
     double t=(fmin(m,1)-DRAGON_GAMEPAD_DEADZONE)/(1-DRAGON_GAMEPAD_DEADZONE);
     return t*t;
 }
+// Preserve full-stick speed; allow finer crafting-slot placement at low deflection.
+static inline double DragonGamepadMenuGain(double x,double y){
+    double gain=DragonGamepadLookGain(x,y);return gain*sqrt(gain);
+}
 static inline double DragonGamepadDeltaScale(double now,double last){
     if(!isfinite(now)||!isfinite(last)||last<=0||now<=last)return 0;
     return fmin(3,(now-last)*60);

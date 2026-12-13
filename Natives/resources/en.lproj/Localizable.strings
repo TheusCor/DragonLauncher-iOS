@@ -798,7 +798,7 @@
 "dragon.guide.training_on" = "Training: on";
 "dragon.guide.training_off" = "Training: off";
 
-"dragon.guide.keyboard" = "iOS keyboard";
+"dragon.guide.keyboard" = "Dragon Keyboard";
 "dragon.guide.hold_menu" = "Hold to keep open";
 "dragon.studio.hold_menu" = "Keep key held when Java menu opens (single key)";
 "dragon.studio.no_action" = "No action";
@@ -807,3 +807,7 @@
 "dragon.studio.edit_layer_hint" = "Red: assigned combination. Select a button to edit.";
 "dragon.studio.layers_on" = "Layers: on";
 "dragon.studio.layers_off" = "Layers: off";
+
+"dragon.r5.edit_copy" = "Edit & save copy";
+"dragon.r5.space" = "Space";
+"dragon.r5.close" = "Close";

@@ -696,7 +696,7 @@
 "dragon.guide.training_on" = "Treino: ligado";
 "dragon.guide.training_off" = "Treino: desligado";
 
-"dragon.guide.keyboard" = "Teclado iOS";
+"dragon.guide.keyboard" = "Teclado Dragon";
 "dragon.guide.hold_menu" = "Segure para manter aberto";
 "dragon.studio.hold_menu" = "Manter a tecla ao abrir menu Java (tecla simples)";
 "dragon.studio.no_action" = "Sem ação";
@@ -705,3 +705,7 @@
 "dragon.studio.edit_layer_hint" = "Vermelho: combinação própria. Escolha um botão para editar.";
 "dragon.studio.layers_on" = "Camadas: ligadas";
 "dragon.studio.layers_off" = "Camadas: desligadas";
+
+"dragon.r5.edit_copy" = "Editar e salvar cópia";
+"dragon.r5.space" = "Espaço";
+"dragon.r5.close" = "Fechar";

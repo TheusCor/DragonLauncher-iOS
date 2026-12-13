@@ -12,6 +12,7 @@
 @optional
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction;
 - (void)dragonCloseQuickGuide;
+- (BOOL)dragonGamepadForceSelection;
 @end
 
 enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, DNQuick=256, DNQuickMenu=512 };
@@ -322,10 +323,10 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 - (void)back:(UIViewController *)scope {
     if([self hasEditingView:scope.view]){[scope.view endEditing:YES];return;}
     UINavigationController *nav=[self navigationFor:self.selected scope:scope];
-    if(nav.viewControllers.count>1){[nav popViewControllerAnimated:YES];return;}
     if([nav.topViewController isKindOfClass:LauncherPrefContCfgViewController.class]){
         [(LauncherPrefContCfgViewController *)nav.topViewController dragonGamepadBack];return;
     }
+    if(nav.viewControllers.count>1){[nav popViewControllerAnimated:YES];return;}
     // Never bypass save/discard prompts or modalInPresentation.
     UIViewController *modal=nav?:scope;
     if(modal.presentingViewController&&!modal.modalInPresentation&&![modal isKindOfClass:UIAlertController.class])
@@ -353,8 +354,9 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(p.buttonA.pressed)held|=DNA;if(p.buttonB.pressed)held|=DNB;
     if(p.leftShoulder.pressed)held|=DNL;if(p.rightShoulder.pressed)held|=DNR;
     if(p.buttonOptions.pressed)held|=DNQuick;if(p.buttonMenu.pressed)held|=DNQuickMenu;
-    BOOL mouse=getPrefBool(@"control.dragon_native_mouse");
     UIViewController *front=[self frontOf:scope];
+    BOOL forced=[front respondsToSelector:@selector(dragonGamepadForceSelection)]&&[(id<DragonNativeSectionNavigation>)front dragonGamepadForceSelection];
+    BOOL mouse=getPrefBool(@"control.dragon_native_mouse");if(forced)mouse=NO;
     if(scope!=self.scope||front!=self.front||controller!=self.controller||mouse!=self.mouseMode){self.front=front;[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
     float rightY=p.rightThumbstick.yAxis.value;
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}

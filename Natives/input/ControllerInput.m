@@ -523,7 +523,7 @@ static int DragonMenuKey(int button,int key){
     [self updateMovement:inputContext==1?DragonGamepadMovement(lx,ly):0];
     if(inputContext==2&&fabs(ry)>.55&&now-lastMenuScroll>=.14){CallbackBridge_nativeSendScroll(0,ry>0?1:-1);lastMenuScroll=now;}
     double x=inputContext==1?rx:lx,y=inputContext==1?ry:ly;
-    double gain=DragonGamepadLookGain(x,y);
+    double gain=inputContext==2?DragonGamepadMenuGain(x,y):DragonGamepadLookGain(x,y);
     if(gain>0&&scale>0){
         SurfaceViewController *vc=(id)UIWindow.mainWindow.rootViewController;
         [vc sendTouchPoint:CGPointMake(x*gain*18*scale,-y*gain*18*scale) withEvent:ACTION_MOVE_MOTION];

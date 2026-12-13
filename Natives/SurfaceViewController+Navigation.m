@@ -13,6 +13,7 @@
 #import "input/DragonNavigationMode.h"
 #import "input/DragonXboxDiagram.h"
 #import "input/DragonQuickGuideLayout.h"
+#import "input/DragonGamepadLayers.h"
 #import "glfw_keycodes.h"
 
 // Read-only guide: effective runtime bindings, not a second editable profile.
@@ -39,7 +40,8 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 @property(nonatomic,strong) DragonXboxDiagram *diagram;
 @property(nonatomic,strong) UILabel *profileLabel,*hintLabel,*detailTitle,*detailText;
 @property(nonatomic,strong) UIView *detailPanel;
-@property(nonatomic,strong) UIButton *trainingButton,*closeButton;
+@property(nonatomic,strong) UIButton *trainingButton,*closeButton,*editButton,*settingsButton;
+@property(nonatomic,strong) LauncherPrefContCfgViewController *quickEditor;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *,UIButton *> *cards;
 @property(nonatomic,strong) NSNumber *selectedButton;
 @property(nonatomic) BOOL openedInGameplay;
@@ -52,7 +54,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     [button addTarget:self action:selector forControlEvents:UIControlEventTouchUpInside];return button;
 }
 - (void)viewDidLoad{
-    [super viewDidLoad];self.title=@"Quick Guide";self.view.backgroundColor=[UIColor colorWithRed:.065 green:.035 blue:.04 alpha:1];
+    [super viewDidLoad];self.title=@"Dragon Gamepad Studio";self.view.backgroundColor=[UIColor colorWithRed:.065 green:.035 blue:.04 alpha:1];
     self.catalog=DragonReadModBindings();
     NSMutableArray *names=[NSMutableArray new],*codes=[NSMutableArray new];initKeycodeTable(names,codes);
     NSMutableDictionary *labels=[NSMutableDictionary new];for(NSUInteger i=0;i<MIN(names.count,codes.count);i++)labels[codes[i]]=names[i];
@@ -92,6 +94,8 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     self.detailTitle=DGGuideLabel(13,UIFontWeightSemibold);self.detailTitle.textColor=DGGuideGold();
     self.detailText=DGGuideLabel(11,UIFontWeightRegular);self.detailText.numberOfLines=2;self.detailText.lineBreakMode=NSLineBreakByTruncatingTail;
     [self.detailPanel addSubview:self.detailTitle];[self.detailPanel addSubview:self.detailText];
+    self.editButton=[self guideButton:localize(@"dragon.r5.edit_copy",nil) selector:@selector(editSelectedCommand)];[self.detailPanel addSubview:self.editButton];
+    self.settingsButton=[self guideButton:localize(@"Settings",nil) selector:@selector(openAdvancedStudio)];[self.view addSubview:self.settingsButton];
     self.trainingButton=[self guideButton:localize(@"dragon.gamepad.training",nil) selector:@selector(toggleTraining)];[self.view addSubview:self.trainingButton];
     self.closeButton=[self guideButton:localize(@"dragon.gamepad.close_guide",nil) selector:@selector(dragonCloseQuickGuide)];[self.view addSubview:self.closeButton];
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(dragonCloseQuickGuide)];
@@ -137,6 +141,30 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     [self selectCode:target];[self.view setNeedsLayout];
 }
 - (void)selectCard:(UIButton *)button{[self selectCode:@(button.tag)];}
+- (void)editSelectedCommand{
+    if(!self.selectedButton)return;
+    LauncherPrefContCfgViewController *editor=[LauncherPrefContCfgViewController new];self.quickEditor=editor;
+    __weak typeof(self) owner=self;
+    UIViewController *picker=[editor dragonPickerForButton:self.selectedButton page:self.page changed:^{
+        // The explicit Edit & save copy action is the user's save consent.
+        [owner.quickEditor dragonSaveDraft];
+    }];
+    if(picker)[self.navigationController pushViewController:picker animated:YES];else self.quickEditor=nil;
+}
+- (void)openAdvancedStudio{
+    LauncherPrefContCfgViewController *vc=[LauncherPrefContCfgViewController new];
+    [self.navigationController pushViewController:vc animated:YES];
+}
+- (void)viewDidAppear:(BOOL)animated{
+    [super viewDidAppear:animated];self.quickEditor=nil;
+    NSArray *pages=[ControllerInput dragonLayersEnabled]?@[@0,@1,@2,@3,@4]:@[@0,@4];
+    if(![pages isEqual:self.pages]){NSInteger old=self.page;self.pages=pages;[self.segments removeAllSegments];
+        NSArray *titles=pages.count==5?@[localize(@"dragon.guide.normal",nil),@"LB",@"RB",@"LB+RB",localize(@"controller_configurator.section.menu_mappings",nil)]:@[localize(@"dragon.guide.normal",nil),localize(@"controller_configurator.section.menu_mappings",nil)];
+        for(NSUInteger i=0;i<titles.count;i++)[self.segments insertSegmentWithTitle:titles[i] atIndex:i animated:NO];
+        NSUInteger index=[pages indexOfObject:@(old)];self.segments.selectedSegmentIndex=index==NSNotFound?0:index;
+    }
+    self.catalog=DragonReadModBindings();self.profileLabel.text=[NSString stringWithFormat:@"%@ · %@",[PLProfiles.current selectedProfileName]?:@"",[ControllerInput dragonLoadedMapName]];self.profileLabel.accessibilityLabel=self.profileLabel.text;[self refreshRows];
+}
 - (void)selectCode:(NSNumber *)code{
     NSDictionary *entry=self.entries[code];if(!entry)return;self.selectedButton=code;self.diagram.guideSelectedButton=code;
     NSString *buttonName=@"";for(NSArray *spec in DGGuideButtons())if([spec[1] isEqual:code]){buttonName=spec[0];break;}
@@ -155,6 +183,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     }
     if([entry[@"holdAcrossMenu"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.hold_menu",nil)];
     self.detailText.text=detail;
+    self.editButton.enabled=!(self.page>=1&&self.page<=3&&!DragonLayerSupports(code.intValue))&&![entry[@"system"] isEqual:@"guide"];
     for(NSNumber *b in self.cards){
         UIButton *card=self.cards[b];BOOL selected=[b isEqual:code],changed=[self.entries[b][@"override"] boolValue];
         card.backgroundColor=selected?[UIColor colorWithRed:.39 green:.22 blue:.14 alpha:1]:changed?[UIColor colorWithRed:.33 green:.10 blue:.16 alpha:1]:DragonGlassCard();
@@ -185,15 +214,18 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     }
     CGFloat detailY=bodyY+layout.bodyHeight+layout.gap;
     self.detailPanel.frame=CGRectMake(x,detailY,w,layout.detail);
-    self.detailTitle.frame=CGRectMake(8,2,w-16,layout.detail*.44);
-    self.detailText.frame=CGRectMake(8,layout.detail*.44,w-16,layout.detail*.53);
+    CGFloat editWidth=MIN(190,MAX(100,w*.27));
+    self.detailTitle.frame=CGRectMake(8,2,w-editWidth-20,layout.detail*.44);
+    self.detailText.frame=CGRectMake(8,layout.detail*.44,w-editWidth-20,layout.detail*.53);
+    self.editButton.frame=CGRectMake(w-editWidth-4,3,editWidth,MAX(1,layout.detail-6));
     CGFloat footerY=detailY+layout.detail+layout.gap;
-    self.hintLabel.frame=CGRectMake(x,footerY,w*.58,layout.footer);
+    self.settingsButton.frame=CGRectMake(x,footerY,w*.23-3,layout.footer);
+    self.hintLabel.frame=CGRectMake(x+w*.23,footerY,w*.37,layout.footer);
     self.closeButton.frame=CGRectMake(x+w*.60,footerY,w*.40,layout.footer);
     if(!self.trainingButton.hidden){
-        self.hintLabel.frame=CGRectMake(x,footerY,w*.38,layout.footer);
-        self.trainingButton.frame=CGRectMake(x+w*.39,footerY,w*.32-3,layout.footer);
-        self.closeButton.frame=CGRectMake(x+w*.72,footerY,w*.28,layout.footer);
+        self.hintLabel.frame=CGRectMake(x+w*.23,footerY,w*.22,layout.footer);
+        self.trainingButton.frame=CGRectMake(x+w*.45,footerY,w*.29-3,layout.footer);
+        self.closeButton.frame=CGRectMake(x+w*.74,footerY,w*.26,layout.footer);
     }
 }
 @end
@@ -278,7 +310,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     UIEdgeInsets safe=self.view.safeAreaInsets;
     CGFloat width=MIN(286,MAX(172,(bounds.size.width-safe.left-safe.right)*.38));
     width=MIN(width,MAX(100,bounds.size.width-safe.left-safe.right-34));
-    CGFloat height=MIN(46+49*self.menuArray.count,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
+    CGFloat height=MIN(46+49*7,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
     CGFloat y=safe.top+(bounds.size.height-safe.top-safe.bottom-height)/2;
     CGFloat x=open ? bounds.size.width-safe.right-width-30 : bounds.size.width+8;
     return CGRectMake(x,y,width,height);
@@ -420,7 +452,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     if(!self.dragonMenuOpen||self.presentedViewController||!self.menuArray.count)return;
     NSIndexPath *selection=self.menuView.indexPathForSelectedRow;
     NSInteger row=selection?selection.row+direction:0;
-    NSInteger count=(NSInteger)self.menuArray.count;
+    NSInteger count=7;
     row=MAX(0,MIN(count-1,row));
     [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]
         animated:NO scrollPosition:UITableViewScrollPositionMiddle];
@@ -449,7 +481,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return self.menuArray.count;
+    return 7;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -463,7 +495,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
     cell.selectedBackgroundView=selected;
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
-    NSInteger command=[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] integerValue];
+    NSInteger command=[@[@2,@4,@5,@7,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=command==5?localize(@"dragon.gamepad.navigation_mode",nil):command==2?@"HUD Studio":localize(self.menuArray[command],nil);
     cell.detailTextLabel.text=command==5?(DragonNavigationIsSelection()?localize(@"dragon.gamepad.select_short",nil):@"Mouse"):nil;
     cell.detailTextLabel.textColor=[UIColor colorWithRed:.93 green:.75 blue:.59 alpha:1];
@@ -484,14 +516,14 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
-    [self didSelectMenuItem:[@[@2,@4,@6,@5,@7,@3,@1,@0][indexPath.row] intValue]];
+    [self didSelectMenuItem:[@[@2,@4,@5,@7,@3,@1,@0][indexPath.row] intValue]];
 }
 
 - (void)dragonGuideModeChanged:(UISegmentedControl *)sender{
-    [ControllerInput reset];DragonSetNavigationSelection(sender.selectedSegmentIndex==1);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
+    [ControllerInput reset];DragonSetNavigationSelection(sender.selectedSegmentIndex==1);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:2 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
 }
 - (void)dragonGuideMonitorChanged:(UISwitch *)sender{
-    setPrefBool(@"control.dragon_gamepad_monitor",sender.on);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:4 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];
+    setPrefBool(@"control.dragon_gamepad_monitor",sender.on);[self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];
 }
 - (void)didSelectMenuItem:(int)item {
     [self dragonCancelFloatingMovement];
@@ -509,24 +541,17 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
         case 3:
             [self actionOpenPreferences];
             break;
-        case 4:{
-            [self dragonSetMenuOpen:NO animated:NO];
-            LauncherPrefContCfgViewController *vc=[LauncherPrefContCfgViewController new];
-            UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:vc];
-            nav.modalPresentationStyle=UIModalPresentationOverFullScreen;nav.modalInPresentation=YES;
-            [self presentViewController:nav animated:YES completion:nil];
-            break;
-        }
+        case 4:[self dragonOpenQuickGuide];break;
         case 5:
             [ControllerInput reset];
             DragonSetNavigationSelection(!DragonNavigationIsSelection());
             [self.menuView reloadData];
-            [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
+            [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:2 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
             break;
         case 6:[self dragonOpenQuickGuide];break;
         case 7:
             setPrefBool(@"control.dragon_gamepad_monitor",!getPrefBool(@"control.dragon_gamepad_monitor"));
-            [self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:4 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];break;
+            [self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];[self dragonRefreshMonitorVisibility];break;
     }
 }
 
