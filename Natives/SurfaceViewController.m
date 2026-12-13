@@ -304,10 +304,12 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 }
 
 // Gamepad-only keyboard; never activates the iOS input accessory or resizes Java.
+extern bool isUseStackQueueCall;
 @interface DragonGamepadKeyboardController : UIViewController
 @property(nonatomic,strong) UIView *panel;
 @property(nonatomic,strong) UIStackView *rows;
-@property(nonatomic) BOOL upper,symbols;
+@property(nonatomic) BOOL upper;
+@property(nonatomic) NSInteger keyPage;
 @end
 @implementation DragonGamepadKeyboardController
 - (BOOL)dragonGamepadForceSelection{return YES;}
@@ -325,12 +327,12 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 - (void)rebuildKeys{
     [self.rows removeFromSuperview];self.rows=[[UIStackView alloc] initWithFrame:CGRectInset(self.panel.bounds,5,5)];
     self.rows.axis=UILayoutConstraintAxisVertical;self.rows.distribution=UIStackViewDistributionFillEqually;self.rows.spacing=4;[self.panel addSubview:self.rows];
-    NSArray *letters=self.symbols?@[@"1234567890",@"!@#$%&*()-",@"_+=/:;,.?"]:(self.upper?@[@"QWERTYUIOP",@"ASDFGHJKL",@"ZXCVBNMÇ"]:@[@"qwertyuiop",@"asdfghjkl",@"zxcvbnmç"]);
+    NSArray *letters=self.keyPage==1?@[@"1234567890",@"!@#$%&*()-",@"_+=/:;,.?"]:self.keyPage==2?(self.upper?@[@"ÁÀÂÃÉÊÍÓÔÕ",@"ÚÜÇÑÄËÏÖ",@"\"'<>[]{}\\|"]:@[@"áàâãéêíóôõ",@"úüçñäëïö",@"\"'<>[]{}\\|"]):(self.upper?@[@"QWERTYUIOP",@"ASDFGHJKL",@"ZXCVBNMÇ"]:@[@"qwertyuiop",@"asdfghjkl",@"zxcvbnmç"]);
     for(NSString *line in letters){
         NSMutableArray *keys=[NSMutableArray new];for(NSUInteger i=0;i<line.length;i++)[keys addObject:[line substringWithRange:NSMakeRange(i,1)]];
         [self addRow:keys];
     }
-    [self addRow:@[self.symbols?@"ABC":@"123",@"Shift",localize(@"dragon.r5.space",nil),@"⌫",@"Enter",localize(@"dragon.r5.close",nil)]];
+    [self addRow:@[self.keyPage==0?@"123":self.keyPage==1?@"ÁÉÍ":@"ABC",@"Shift",localize(@"dragon.r5.space",nil),@"⌫",@"Enter",localize(@"dragon.r5.close",nil)]];
     [self.view setNeedsLayout];
 }
 - (void)addRow:(NSArray<NSString *> *)keys{
@@ -345,15 +347,18 @@ static BOOL DragonIsSimpleMovementButton(ControlButton *button) {
 - (void)pressKeyboardKey:(UIButton *)sender{
     NSString *key=[sender titleForState:UIControlStateNormal];
     if([key isEqual:localize(@"dragon.r5.close",nil)]||isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
-    if([key isEqual:@"123"]||[key isEqual:@"ABC"]){self.symbols=!self.symbols;[self rebuildKeys];return;}
-    if([key isEqual:@"Shift"]){self.upper=!self.upper;self.symbols=NO;[self rebuildKeys];return;}
+    if([key isEqual:@"123"]||[key isEqual:@"ÁÉÍ"]||[key isEqual:@"ABC"]){self.keyPage=(self.keyPage+1)%3;[self rebuildKeys];return;}
+    if([key isEqual:@"Shift"]){self.upper=!self.upper;[self rebuildKeys];return;}
     if([key isEqual:@"⌫"]||[key isEqual:@"Enter"]){
         int code=[key isEqual:@"⌫"]?GLFW_KEY_BACKSPACE:GLFW_KEY_ENTER;
-        CallbackBridge_nativeSendKey(code,0,GLFW_PRESS,0);CallbackBridge_nativeSendKey(code,0,GLFW_RELEASE,0);
+        CallbackBridge_nativeSendKey(code,0,1,0);CallbackBridge_nativeSendKey(code,0,0,0);
         if(code==GLFW_KEY_ENTER)[self dismissViewControllerAnimated:YES completion:nil];return;
     }
     if([key isEqual:localize(@"dragon.r5.space",nil)])key=@" ";
-    if(key.length==1)CallbackBridge_nativeSendChar((jchar)[key characterAtIndex:0]);
+    if(key.length==1){jchar ch=(jchar)[key characterAtIndex:0];
+        // Match TrackedTextField for legacy stack-queue and modern bridge paths.
+        if(isUseStackQueueCall)CallbackBridge_nativeSendCharMods(ch,0);else CallbackBridge_nativeSendChar(ch);
+    }
 }
 @end
 

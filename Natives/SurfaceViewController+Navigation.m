@@ -153,10 +153,12 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 }
 - (void)openAdvancedStudio{
     LauncherPrefContCfgViewController *vc=[LauncherPrefContCfgViewController new];
+    self.navigationController.interactivePopGestureRecognizer.enabled=NO;
     [self.navigationController pushViewController:vc animated:YES];
 }
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];self.quickEditor=nil;
+    self.navigationController.interactivePopGestureRecognizer.enabled=YES;
     NSArray *pages=[ControllerInput dragonLayersEnabled]?@[@0,@1,@2,@3,@4]:@[@0,@4];
     if(![pages isEqual:self.pages]){NSInteger old=self.page;self.pages=pages;[self.segments removeAllSegments];
         NSArray *titles=pages.count==5?@[localize(@"dragon.guide.normal",nil),@"LB",@"RB",@"LB+RB",localize(@"controller_configurator.section.menu_mappings",nil)]:@[localize(@"dragon.guide.normal",nil),localize(@"controller_configurator.section.menu_mappings",nil)];
