@@ -27,7 +27,9 @@ static uint8_t movementMask;
 static BOOL shiftToggle,needsNeutral;
 static int inputContext;
 static CFTimeInterval lastFrameTime, lastMenuScroll;
-static BOOL trainingMode;
+static BOOL trainingMode,slotMode;
+static int slotDirection=-1;
+static CFTimeInterval slotRepeatAt;
 static BOOL homeShortcutEnabled, centerChordEnabled, gameSurfaceVisible;
 static DragonMenuChord centerChord;
 static GCControllerButtonInput *claimedHome;
@@ -61,8 +63,11 @@ static int DragonMenuKey(int button,int key){
                 default:break;
             }
         }
+    // Otherwise unassigned menu L3 can toggle the temporary slot mode.
+    if(!trainingMode&&button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB&&key==GLFW_KEY_UNKNOWN)key=DragonGamepadSlots;
     return key;
 }
+static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_DPAD_UP||button==GLFW_GAMEPAD_BUTTON_DPAD_DOWN||button==GLFW_GAMEPAD_BUTTON_DPAD_LEFT||button==GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;}
 
 @implementation ControllerInput
 
@@ -214,6 +219,7 @@ static int DragonMenuKey(int button,int key){
     }
     if(!gameplay)key=DragonMenuKey((int)button,key);
     if(!gameplay&&key==DragonGamepadKeyboard)info[@"system"]=@"keyboard";
+    if(!gameplay&&key==DragonGamepadSlots)info[@"system"]=@"slots";
     if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))info[@"system"]=@"guide";
     if(gameplay&&layersEnabled&&DragonLayerShoulder((int)button))info[@"system"]=@"shoulder";
     info[@"keycode"]=@(key);
@@ -265,7 +271,15 @@ static int DragonMenuKey(int button,int key){
 + (BOOL)isShiftHeld {
     return [keyCounts[@(GLFW_KEY_LEFT_SHIFT)] unsignedIntValue] > 0;
 }
++ (void)stepSlot:(int)button {
+    UIViewController *root=UIWindow.mainWindow.rootViewController;if(![root isKindOfClass:SurfaceViewController.class])return;
+    int dx=button==GLFW_GAMEPAD_BUTTON_DPAD_RIGHT?1:button==GLFW_GAMEPAD_BUTTON_DPAD_LEFT?-1:0;
+    int dy=button==GLFW_GAMEPAD_BUTTON_DPAD_DOWN?1:button==GLFW_GAMEPAD_BUTTON_DPAD_UP?-1:0;
+    [(SurfaceViewController *)root dragonStepSlotX:dx y:dy];
+}
 + (void)resetForContext:(int)next {
+    if(slotMode){UIViewController *root=UIWindow.mainWindow.rootViewController;if([root isKindOfClass:SurfaceViewController.class])[(SurfaceViewController *)root dragonSetSlotMode:NO];}
+    slotMode=NO;slotDirection=-1;slotRepeatAt=0;
     NSMutableDictionary *keep=[NSMutableDictionary new],*counts=[NSMutableDictionary new],*keepModifiers=[NSMutableDictionary new];
     // Only a marked, already-emitted keyboard action survives gameplay -> Java GUI.
     for(NSNumber *button in menuHoldButtons){
@@ -362,6 +376,14 @@ static int DragonMenuKey(int button,int key){
             }
         }
         if(inputContext==2)key=DragonMenuKey(controllerKeycode,key);
+        if(inputContext==2&&!trainingMode&&key==DragonGamepadSlots){
+            slotMode=!slotMode;slotDirection=-1;slotRepeatAt=0;
+            [(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonSetSlotMode:slotMode];return;
+        }
+        if(inputContext==2&&slotMode&&DragonSlotDirection(controllerKeycode)){
+            slotDirection=controllerKeycode;slotRepeatAt=CACurrentMediaTime()+.38;[self stepSlot:controllerKeycode];return;
+        }
+        if(inputContext==2&&slotMode&&controllerKeycode==GLFW_GAMEPAD_BUTTON_A)key=SPECIALBTN_MOUSEPRI;
         if(inputContext==2&&key==DragonGamepadKeyboard){
             [self reset];[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonToggleGamepadKeyboard];return;
         }
@@ -375,6 +397,7 @@ static int DragonMenuKey(int button,int key){
         else if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{
         [physicalDown removeObject:code];
+        if(controllerKeycode==slotDirection){slotDirection=-1;slotRepeatAt=0;}
         unsigned shoulder=DragonLayerShoulder(controllerKeycode);
         if(inputContext==1&&layersEnabled&&shoulder){
             if(DragonLayerRelease(&layerState,shoulder,CACurrentMediaTime())){
@@ -511,6 +534,9 @@ static int DragonMenuKey(int button,int key){
         if(![self syncContext]||inputContext==3)return;
     }
     if(inputContext==2)[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonRestoreGamepadCursor];
+    if(inputContext==2&&slotMode&&slotDirection>=0&&[physicalDown containsObject:@(slotDirection)]&&CACurrentMediaTime()>=slotRepeatAt){
+        slotRepeatAt=CACurrentMediaTime()+.14;[self stepSlot:slotDirection];
+    }
     GCExtendedGamepad *pad=activeController.extendedGamepad;if(!pad)return;
     float lx=pad.leftThumbstick.xAxis.value,ly=pad.leftThumbstick.yAxis.value;
     float rx=pad.rightThumbstick.xAxis.value,ry=pad.rightThumbstick.yAxis.value;

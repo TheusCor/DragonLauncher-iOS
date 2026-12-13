@@ -7,15 +7,17 @@
 #import "../LauncherNavigationController.h"
 #import "DragonTabNavigation.h"
 #import "DragonNativeFocusMath.h"
+#import "../glfw_keycodes.h"
 
 @protocol DragonNativeSectionNavigation <NSObject>
 @optional
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction;
 - (void)dragonCloseQuickGuide;
 - (BOOL)dragonGamepadForceSelection;
+- (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view;
 @end
 
-enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, DNQuick=256, DNQuickMenu=512 };
+enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, DNQuick=256, DNQuickMenu=512, DNX=1024, DNY=2048, DNL3=4096 };
 @interface DragonNativeGamepad ()
 @property(nonatomic,weak) UIWindow *window;
 @property(nonatomic,strong) CADisplayLink *link;
@@ -355,6 +357,8 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(p.leftShoulder.pressed)held|=DNL;if(p.rightShoulder.pressed)held|=DNR;
     if(p.buttonOptions.pressed)held|=DNQuick;if(p.buttonMenu.pressed)held|=DNQuickMenu;
     UIViewController *front=[self frontOf:scope];
+    BOOL shortcuts=[front respondsToSelector:@selector(dragonGamepadShortcut:focusedView:)];
+    if(shortcuts){if(p.buttonX.pressed)held|=DNX;if(p.buttonY.pressed)held|=DNY;if(p.leftThumbstickButton.pressed)held|=DNL3;}
     BOOL forced=[front respondsToSelector:@selector(dragonGamepadForceSelection)]&&[(id<DragonNativeSectionNavigation>)front dragonGamepadForceSelection];
     BOOL mouse=getPrefBool(@"control.dragon_native_mouse");if(forced)mouse=NO;
     if(scope!=self.scope||front!=self.front||controller!=self.controller||mouse!=self.mouseMode){self.front=front;[self clear];self.scope=scope;self.controller=controller;self.mouseMode=mouse;self.cursorPoint=CGPointMake(CGRectGetMidX(self.window.bounds),CGRectGetMidY(self.window.bounds));self.armed=NO;}
@@ -362,6 +366,10 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
     if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[(id<DragonNativeSectionNavigation>)front dragonCloseQuickGuide];[self clear];self.armed=NO;return;}
+    // Only the foreground keyboard/guide owns its explicit shortcuts.
+    if(shortcuts){const unsigned bits[]={DNL3,DNX,DNY,DNQuickMenu,DNR};const int buttons[]={GLFW_GAMEPAD_BUTTON_LEFT_THUMB,GLFW_GAMEPAD_BUTTON_X,GLFW_GAMEPAD_BUTTON_Y,GLFW_GAMEPAD_BUTTON_START,GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER};
+        for(NSUInteger i=0;i<sizeof(bits)/sizeof(bits[0]);i++)if((edge&bits[i])&&[(id<DragonNativeSectionNavigation>)front dragonGamepadShortcut:buttons[i] focusedView:self.selected])return;
+    }
     if(edge&(DNL|DNR)){
         int direction=DragonTabShoulderDirection((edge&DNL)!=0,(edge&DNR)!=0,(held&DNL)!=0,(held&DNR)!=0);
         if(!direction)return;

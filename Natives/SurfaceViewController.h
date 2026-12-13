@@ -28,6 +28,8 @@ CGPoint lastVirtualMousePoint;
 - (void)dragonCancelFloatingMovement;
 - (void)dragonRestoreGamepadCursor;
 - (void)dragonToggleGamepadKeyboard;
+- (void)dragonSetSlotMode:(BOOL)enabled;
+- (void)dragonStepSlotX:(int)x y:(int)y;
 
 + (GameSurfaceView *)surface;
 + (BOOL)isRunning;

@@ -13,7 +13,7 @@ assert "@[@2,@4,@5,@7,@3,@1,@0]" in g and "return 7;" in g
 assert "dragonFinishStudio" in e and "hidesBackButton=YES" in e
 k=s.split("@implementation DragonGamepadKeyboardController",1)[1].split("@end",1)[0]
 assert "CallbackBridge_nativeSendChar" in k and "GLFW_KEY_BACKSPACE" in k and "GLFW_KEY_ENTER" in k
-assert "becomeFirstResponder" not in k and "safe.size.height*.53" in k
+assert "becomeFirstResponder" not in k and "safe.size.height*.37" in k
 assert "if(isUseStackQueueCall)CallbackBridge_nativeSendCharMods(ch,0)" in k
 assert "self.keyPage=(self.keyPage+1)%3" in k
 assert "interactivePopGestureRecognizer.enabled=NO" in g

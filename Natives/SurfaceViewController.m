@@ -11,6 +11,8 @@
 #import "customcontrols/CustomControlsUtils.h"
 
 #import "input/ControllerInput.h"
+#import "input/DragonGamepad.h"
+#import "input/DragonModBindings.h"
 #import "input/DragonGamepadMonitor.h"
 #import "input/GyroInput.h"
 #import "input/KeyboardInput.h"
@@ -320,13 +322,13 @@ extern bool isUseStackQueueCall;
 }
 - (void)viewDidLayoutSubviews{
     [super viewDidLayoutSubviews];CGRect safe=self.view.safeAreaLayoutGuide.layoutFrame;
-    CGFloat w=MIN(640,MAX(1,safe.size.width-12)),h=MIN(240,MAX(1,safe.size.height*.53));
+    CGFloat w=MIN(470,MAX(1,safe.size.width*.68)),h=MIN(150,MAX(1,safe.size.height*.37));
     self.panel.frame=CGRectMake(CGRectGetMidX(safe)-w*.5,safe.origin.y+4,w,h);
     self.rows.frame=CGRectInset(self.panel.bounds,5,5);
 }
 - (void)rebuildKeys{
     [self.rows removeFromSuperview];self.rows=[[UIStackView alloc] initWithFrame:CGRectInset(self.panel.bounds,5,5)];
-    self.rows.axis=UILayoutConstraintAxisVertical;self.rows.distribution=UIStackViewDistributionFillEqually;self.rows.spacing=4;[self.panel addSubview:self.rows];
+    self.rows.axis=UILayoutConstraintAxisVertical;self.rows.distribution=UIStackViewDistributionFillEqually;self.rows.spacing=3;[self.panel addSubview:self.rows];
     NSArray *letters=self.keyPage==1?@[@"1234567890",@"!@#$%&*()-",@"_+=/:;,.?"]:self.keyPage==2?(self.upper?@[@"ÁÀÂÃÉÊÍÓÔÕ",@"ÚÜÇÑÄËÏÖ",@"\"'<>[]{}\\|"]:@[@"áàâãéêíóôõ",@"úüçñäëïö",@"\"'<>[]{}\\|"]):(self.upper?@[@"QWERTYUIOP",@"ASDFGHJKL",@"ZXCVBNMÇ"]:@[@"qwertyuiop",@"asdfghjkl",@"zxcvbnmç"]);
     for(NSString *line in letters){
         NSMutableArray *keys=[NSMutableArray new];for(NSUInteger i=0;i<line.length;i++)[keys addObject:[line substringWithRange:NSMakeRange(i,1)]];
@@ -336,19 +338,38 @@ extern bool isUseStackQueueCall;
     [self.view setNeedsLayout];
 }
 - (void)addRow:(NSArray<NSString *> *)keys{
-    UIStackView *row=[UIStackView new];row.axis=UILayoutConstraintAxisHorizontal;row.distribution=UIStackViewDistributionFillEqually;row.spacing=4;
+    UIStackView *row=[UIStackView new];row.axis=UILayoutConstraintAxisHorizontal;row.distribution=UIStackViewDistributionFillEqually;row.spacing=3;
     for(NSString *key in keys){
-        UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];[button setTitle:key forState:UIControlStateNormal];button.backgroundColor=[UIColor colorWithRed:.24 green:.13 blue:.17 alpha:1];
-        button.tintColor=UIColor.whiteColor;button.layer.cornerRadius=6;button.titleLabel.font=[UIFont systemFontOfSize:16 weight:UIFontWeightMedium];button.titleLabel.adjustsFontSizeToFitWidth=YES;button.titleLabel.minimumScaleFactor=.6;
+        UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];button.accessibilityIdentifier=key;NSString *label=key;
+        if([key isEqual:@"Shift"])label=@"L3 · Shift";
+        else if([key isEqual:@"⌫"])label=@"X · ⌫";
+        else if([key isEqual:@"Enter"])label=@"Menu · ↵";
+        else if([key isEqual:localize(@"dragon.r5.space",nil)])label=[@"Y · " stringByAppendingString:key];
+        else if([@[@"123",@"ÁÉÍ",@"ABC"] containsObject:key])label=[@"RB · " stringByAppendingString:key];
+        [button setTitle:label forState:UIControlStateNormal];button.backgroundColor=[UIColor colorWithRed:.24 green:.13 blue:.17 alpha:1];
+        button.tintColor=UIColor.whiteColor;button.layer.cornerRadius=6;button.titleLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];button.titleLabel.adjustsFontSizeToFitWidth=YES;button.titleLabel.minimumScaleFactor=.6;
         [button addTarget:self action:@selector(pressKeyboardKey:) forControlEvents:UIControlEventTouchUpInside];[row addArrangedSubview:button];
     }
     [self.rows addArrangedSubview:row];
 }
-- (void)pressKeyboardKey:(UIButton *)sender{
-    NSString *key=[sender titleForState:UIControlStateNormal];
+- (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
+    (void)view;NSString *key=nil;
+    if(button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB)key=@"Shift";
+    else if(button==GLFW_GAMEPAD_BUTTON_X)key=@"⌫";
+    else if(button==GLFW_GAMEPAD_BUTTON_START)key=@"Enter";
+    else if(button==GLFW_GAMEPAD_BUTTON_Y)key=localize(@"dragon.r5.space",nil);
+    else if(button==GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)key=self.keyPage==0?@"123":self.keyPage==1?@"ÁÉÍ":@"ABC";
+    if(!key)return NO;[self performKeyboardKey:key];return YES;
+}
+- (void)pressKeyboardKey:(UIButton *)sender{[self performKeyboardKey:sender.accessibilityIdentifier];}
+- (void)performKeyboardKey:(NSString *)key{
     if([key isEqual:localize(@"dragon.r5.close",nil)]||isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
     if([key isEqual:@"123"]||[key isEqual:@"ÁÉÍ"]||[key isEqual:@"ABC"]){self.keyPage=(self.keyPage+1)%3;[self rebuildKeys];return;}
-    if([key isEqual:@"Shift"]){self.upper=!self.upper;[self rebuildKeys];return;}
+    if([key isEqual:@"Shift"]){self.upper=!self.upper;
+        if(self.keyPage!=1)for(NSUInteger i=0;i<MIN((NSUInteger)3,self.rows.arrangedSubviews.count);i++){
+            UIStackView *row=(UIStackView *)self.rows.arrangedSubviews[i];for(UIButton *button in row.arrangedSubviews){NSString *letter=self.upper?button.accessibilityIdentifier.uppercaseString:button.accessibilityIdentifier.lowercaseString;button.accessibilityIdentifier=letter;[button setTitle:letter forState:UIControlStateNormal];}
+        }return;
+    }
     if([key isEqual:@"⌫"]||[key isEqual:@"Enter"]){
         int code=[key isEqual:@"⌫"]?GLFW_KEY_BACKSPACE:GLFW_KEY_ENTER;
         CallbackBridge_nativeSendKey(code,0,1,0);CallbackBridge_nativeSendKey(code,0,0,0);
@@ -372,6 +393,8 @@ extern bool isUseStackQueueCall;
 
 @property(nonatomic) TrackedTextField *inputTextField;
 @property(nonatomic) BOOL dragonGamepadKeyboardOpened;
+@property(nonatomic,strong) UILabel *dragonSlotHint;
+@property(nonatomic) double dragonSlotPitch;
 @property(nonatomic) NSMutableArray* swipeableButtons;
 @property(nonatomic) ControlButton* swipingButton;
 @property(nonatomic) UITouch *primaryTouch, *hotbarTouch;
@@ -1054,6 +1077,29 @@ extern bool isUseStackQueueCall;
     self.dragonGamepadKeyboardOpened=NO;
     DragonGamepadKeyboardController *keyboard=[DragonGamepadKeyboardController new];keyboard.modalPresentationStyle=UIModalPresentationOverFullScreen;
     [self presentViewController:keyboard animated:NO completion:nil];
+}
+- (void)dragonSetSlotMode:(BOOL)enabled {
+    [self.dragonSlotHint removeFromSuperview];self.dragonSlotHint=nil;
+    if(!enabled||isGrabbing||self.presentedViewController||self.dragonMenuOpen)return;
+    [self dragonRestoreGamepadCursor];
+    NSDictionary *options=DragonReadGuiOptions();
+    self.dragonSlotPitch=DragonGamepadSlotPitch(windowWidth,windowHeight,self.surfaceView.layer.contentsScale,[options[@"scale"] intValue],[options[@"unicode"] boolValue]);
+    CGRect safe=self.view.safeAreaLayoutGuide.layoutFrame;CGFloat w=MAX(1,MIN(300,safe.size.width-12));
+    UILabel *hint=[[UILabel alloc] initWithFrame:CGRectMake(CGRectGetMidX(safe)-w*.5,safe.origin.y+5,w,23)];
+    hint.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin|UIViewAutoresizingFlexibleBottomMargin;
+    hint.backgroundColor=[UIColor colorWithRed:.13 green:.07 blue:.09 alpha:.88];hint.textColor=UIColor.whiteColor;
+    hint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];hint.textAlignment=NSTextAlignmentCenter;
+    hint.adjustsFontSizeToFitWidth=YES;hint.layer.cornerRadius=7;hint.clipsToBounds=YES;hint.userInteractionEnabled=NO;
+    hint.text=localize(@"dragon.r6.slots_hint",nil);self.dragonSlotHint=hint;[self.view addSubview:hint];
+}
+- (void)dragonStepSlotX:(int)x y:(int)y {
+    if(isGrabbing||self.presentedViewController||self.dragonMenuOpen||!self.dragonSlotHint)return;
+    [self dragonRestoreGamepadCursor];
+    virtualMouseFrame.origin.x=clamp(virtualMouseFrame.origin.x+x*self.dragonSlotPitch,0,self.surfaceView.frame.size.width);
+    virtualMouseFrame.origin.y=clamp(virtualMouseFrame.origin.y+y*self.dragonSlotPitch,0,self.surfaceView.frame.size.height);
+    self.mousePointerView.frame=virtualMouseFrame;
+    CGFloat scale=self.screenScale*resolutionScale;
+    CallbackBridge_nativeSendCursorPos(ACTION_MOVE,virtualMouseFrame.origin.x*scale,virtualMouseFrame.origin.y*scale);
 }
 - (void)dragonRestoreGamepadCursor {
     if(isGrabbing||![ControllerInput activeControllerForMonitoring]||self.presentedViewController||self.dragonMenuOpen)return;

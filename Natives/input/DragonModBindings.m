@@ -14,14 +14,24 @@ static int DragonMouseKey(int code){
         default:return code;
     }
 }
-NSArray<NSDictionary *> *DragonReadModBindings(void){
-    const char *home=getenv("AME_HOME");if(!home)return @[];
+static NSString *DragonReadOptionsText(void){
+    const char *home=getenv("AME_HOME");if(!home)return nil;
     NSString *dir=[NSString stringWithFormat:@"%s/instances/%@/%@",home,getPrefObject(@"general.game_directory"),[PLProfiles resolveKeyForCurrentProfile:@"gameDir"]].stringByStandardizingPath;
     NSString *path=[dir stringByAppendingPathComponent:@"options.txt"];
     NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];
-    if(!attrs||[attrs fileSize]>4*1024*1024)return @[];
-    NSString *source=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
-    if(!source)return @[];
+    if(!attrs||[attrs fileSize]>4*1024*1024)return nil;
+    return [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+}
+NSDictionary *DragonReadGuiOptions(void){
+    NSString *source=DragonReadOptionsText();int scale=0;BOOL unicode=NO;
+    for(NSString *line in [source componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){
+        if([line hasPrefix:@"guiScale:"])scale=MAX(0,MIN(100,[[line substringFromIndex:9] intValue]));
+        if([line hasPrefix:@"forceUnicodeFont:"])unicode=[[line substringFromIndex:17] boolValue];
+    }
+    return @{@"scale":@(scale),@"unicode":@(unicode)};
+}
+NSArray<NSDictionary *> *DragonReadModBindings(void){
+    NSString *source=DragonReadOptionsText();if(!source)return @[];
     NSDictionary *codes=[NSDictionary dictionaryWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"glfw_keycodes" ofType:@"plist"]];
     NSDictionary *aliases=@{@"UP":@"DPAD_UP",@"DOWN":@"DPAD_DOWN",@"LEFT":@"DPAD_LEFT",@"RIGHT":@"DPAD_RIGHT",
         @"LEFT.CONTROL":@"LEFT_CONTROL",@"RIGHT.CONTROL":@"RIGHT_CONTROL",@"LEFT.SHIFT":@"LEFT_SHIFT",@"RIGHT.SHIFT":@"RIGHT_SHIFT",

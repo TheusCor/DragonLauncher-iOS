@@ -13,6 +13,10 @@ int main(void){
     assert(DragonGamepadLookGain(.5,0)>0&&DragonGamepadLookGain(.5,0)<1);
     assert(DragonGamepadMenuGain(.1,0)==0&&DragonGamepadMenuGain(1,0)==1);
     assert(DragonGamepadMenuGain(.5,0)>0&&DragonGamepadMenuGain(.5,0)<DragonGamepadLookGain(.5,0));
+    assert(DragonGamepadSlotPitch(1920,1080,2,0,0)==36);
+    assert(DragonGamepadSlotPitch(1920,1080,2,2,0)==18);
+    assert(DragonGamepadSlotPitch(1440,720,2,3,1)==18);
+    assert(DragonGamepadSlotPitch(0,0,0,0,0)==18);
     assert(DragonGamepadDeltaScale(100,1)==3&&DragonGamepadDeltaScale(1,0)==0);
     assert(DragonGamepadDeltaScale(1.0166666667,1)>.99&&DragonGamepadDeltaScale(1.0166666667,1)<1.01);
     unsigned n=DragonGamepadHoldCount(0,1);n=DragonGamepadHoldCount(n,1);assert(n==2);

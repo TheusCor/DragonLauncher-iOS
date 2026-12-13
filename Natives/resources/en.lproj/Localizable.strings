@@ -811,3 +811,12 @@
 "dragon.r5.edit_copy" = "Edit & save copy";
 "dragon.r5.space" = "Space";
 "dragon.r5.close" = "Close";
+
+"dragon.r6.slots" = "Slot mode (D-pad)";
+"dragon.r6.slots_hint" = "Slots • D-pad: move • A/RT: click";
+"dragon.r6.quick_actions" = "Quick actions";
+"dragon.r6.shift_left" = "Left Shift (hold)";
+"dragon.r6.shift_right" = "Right Shift (hold)";
+"dragon.r6.ctrl_left" = "Left Ctrl";
+"dragon.r6.ctrl_right" = "Right Ctrl";
+"dragon.r6.edit_button" = "X · Edit %@";

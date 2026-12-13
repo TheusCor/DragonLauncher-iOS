@@ -16,6 +16,14 @@ static inline double DragonGamepadLookGain(double x,double y){
 static inline double DragonGamepadMenuGain(double x,double y){
     double gain=DragonGamepadLookGain(x,y);return gain*sqrt(gain);
 }
+// Approximate vanilla 18-GUI-unit slot pitch in surface points. No slot detection.
+static inline double DragonGamepadSlotPitch(int width,int height,double pixelScale,int requested,int unicode){
+    if(width<=0||height<=0||!isfinite(pixelScale)||pixelScale<=0)return 18;
+    int factor=1,limit=requested>0?requested:1000;
+    while(factor<limit&&width/(factor+1)>=320&&height/(factor+1)>=240)factor++;
+    if(unicode&&factor>1&&(factor&1))factor--;
+    return fmax(6,fmin(64,18.0*factor/pixelScale));
+}
 static inline double DragonGamepadDeltaScale(double now,double last){
     if(!isfinite(now)||!isfinite(last)||last<=0||now<=last)return 0;
     return fmin(3,(now-last)*60);

@@ -64,6 +64,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     labels[@(SPECIALBTN_SCROLLUP)]=localize(@"dragon.guide.previous_item",nil);
     labels[@(SPECIALBTN_SCROLLDOWN)]=localize(@"dragon.guide.next_item",nil);
     labels[@(GLFW_KEY_UNKNOWN)]=localize(@"dragon.gamepad.unassigned",nil);
+    labels[@(DragonGamepadSlots)]=localize(@"dragon.r6.slots",nil);
     labels[@0]=localize(@"dragon.gamepad.unassigned",nil);
     labels[@(-GLFW_KEY_LEFT_SHIFT)]=localize(@"dragon.gamepad.shift_toggle",nil);
     labels[@(GLFW_KEY_LEFT_CONTROL)]=@"Ctrl";labels[@(GLFW_KEY_RIGHT_CONTROL)]=@"Ctrl";
@@ -106,6 +107,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
 - (NSString *)actionName:(NSDictionary *)entry {
     if([entry[@"system"] isEqual:@"guide"])return @"Dragon Guide";
     if([entry[@"system"] isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
+    if([entry[@"system"] isEqual:@"slots"])return localize(@"dragon.r6.slots",nil);
     if([entry[@"system"] isEqual:@"shoulder"]&&self.page>=1&&self.page<=3)return localize(@"dragon.guide.modifier",nil);
     NSString *label=entry[@"label"];if([entry[@"disabled"] boolValue])return label.length?[NSString stringWithFormat:@"%@ · %@",localize(label,nil),localize(@"dragon.gamepad.unassigned",nil)]:localize(@"dragon.gamepad.unassigned",nil);
     if(label.length)return localize(label,nil);
@@ -141,8 +143,13 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     [self selectCode:target];[self.view setNeedsLayout];
 }
 - (void)selectCard:(UIButton *)button{[self selectCode:@(button.tag)];}
+- (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
+    if(button!=GLFW_GAMEPAD_BUTTON_X)return NO;
+    for(NSNumber *code in self.cards)if(self.cards[code]==view){[self selectCode:code];break;}
+    [self editSelectedCommand];return YES;
+}
 - (void)editSelectedCommand{
-    if(!self.selectedButton)return;
+    if(!self.selectedButton||!self.editButton.enabled)return;
     LauncherPrefContCfgViewController *editor=[LauncherPrefContCfgViewController new];self.quickEditor=editor;
     __weak typeof(self) owner=self;
     UIViewController *picker=[editor dragonPickerForButton:self.selectedButton page:self.page changed:^{
@@ -185,6 +192,7 @@ static UILabel *DGGuideLabel(CGFloat size,UIFontWeight weight){
     }
     if([entry[@"holdAcrossMenu"] boolValue])detail=[detail stringByAppendingFormat:@" · %@",localize(@"dragon.guide.hold_menu",nil)];
     self.detailText.text=detail;
+    [self.editButton setTitle:[NSString stringWithFormat:localize(@"dragon.r6.edit_button",nil),buttonName] forState:UIControlStateNormal];
     self.editButton.enabled=!(self.page>=1&&self.page<=3&&!DragonLayerSupports(code.intValue))&&![entry[@"system"] isEqual:@"guide"];
     for(NSNumber *b in self.cards){
         UIButton *card=self.cards[b];BOOL selected=[b isEqual:code],changed=[self.entries[b][@"override"] boolValue];

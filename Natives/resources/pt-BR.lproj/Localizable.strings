@@ -709,3 +709,12 @@
 "dragon.r5.edit_copy" = "Editar e salvar cópia";
 "dragon.r5.space" = "Espaço";
 "dragon.r5.close" = "Fechar";
+
+"dragon.r6.slots" = "Modo slots (direcional)";
+"dragon.r6.slots_hint" = "Slots • setas: mover • A/RT: clicar";
+"dragon.r6.quick_actions" = "Ações rápidas";
+"dragon.r6.shift_left" = "Shift esquerdo (segurar)";
+"dragon.r6.shift_right" = "Shift direito (segurar)";
+"dragon.r6.ctrl_left" = "Ctrl esquerdo";
+"dragon.r6.ctrl_right" = "Ctrl direito";
+"dragon.r6.edit_button" = "X · Editar %@";
