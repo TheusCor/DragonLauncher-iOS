@@ -60,6 +60,15 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
     return [out sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [a[@"name"] localizedCaseInsensitiveCompare:b[@"name"]];}];
 }
 
+NSInteger DragonBindingCategory(NSString *name){
+    NSString *n=name.lowercaseString;
+    NSArray *vanilla=@[@"key.forward",@"key.left",@"key.back",@"key.right",@"key.jump",@"key.sneak",@"key.sprint",@"key.inventory",@"key.attack",@"key.use",@"key.drop",@"key.chat",@"key.playerlist",@"key.pickitem",@"key.command",@"key.screenshot",@"key.toggleperspective",@"key.smoothcamera",@"key.fullscreen",@"key.spectatoroutlines",@"key.swapoffhand",@"key.advancements",@"key.socialinteractions",@"key.save_toolbar_activator",@"key.load_toolbar_activator"];
+    if([vanilla containsObject:n]||[n hasPrefix:@"key.hotbar."])return 0;
+    for(NSString *prefix in @[@"key.dbc.",@"key.jrmcore.",@"key.jinryuu.",@"dbc.",@"jrmcore.",@"jinryuu."])if([n hasPrefix:prefix])return 1;
+    NSArray *dbc=@[@"charge",@"ki charge",@"charge energy",@"release energy",@"energy release",@"select technique",@"ki technique",@"technique selection",@"change technique",@"next technique",@"turbo",@"ascend",@"ascending",@"descend",@"descend form",@"scouter",@"ki sense",@"action menu",@"action_menu",@"sagas",@"saga system",@"saga menu",@"mission system",@"mission system screen",@"story system",@"story system screen",@"character sheet",@"character_sheet",@"2nd fn",@"2nd fn key",@"2nd function",@"second function",@"energy control/flight"];
+    if([dbc containsObject:n])return 1;
+    return 2;
+}
 NSString *DragonBindingDisplayName(NSString *name){
     if(![name isKindOfClass:NSString.class])return @"";
     NSDictionary *known=@{@"key.inventory":@"dragon.binding.inventory",@"key.jump":@"dragon.binding.jump",@"key.attack":@"dragon.binding.attack",@"key.use":@"dragon.binding.use",@"key.sneak":@"dragon.binding.sneak",@"key.sprint":@"dragon.binding.sprint",@"key.drop":@"dragon.binding.drop",@"key.chat":@"dragon.binding.chat",@"key.toggleperspective":@"dragon.binding.perspective",@"key.forward":@"dragon.binding.forward",@"key.back":@"dragon.binding.back",@"key.left":@"dragon.binding.left",@"key.right":@"dragon.binding.right"};

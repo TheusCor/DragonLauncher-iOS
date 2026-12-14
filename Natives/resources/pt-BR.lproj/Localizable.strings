@@ -710,11 +710,22 @@
 "dragon.r5.space" = "Espaço";
 "dragon.r5.close" = "Fechar";
 
-"dragon.r6.slots" = "Modo slots (direcional)";
+"dragon.r6.slots" = "Slots";
 "dragon.r6.slots_hint" = "Slots • setas: mover • A/RT: clicar";
 "dragon.r6.quick_actions" = "Ações rápidas";
-"dragon.r6.shift_left" = "Shift esquerdo (segurar)";
-"dragon.r6.shift_right" = "Shift direito (segurar)";
+"dragon.r6.shift_left" = "Shift esq.";
+"dragon.r6.shift_right" = "Shift dir.";
 "dragon.r6.ctrl_left" = "Ctrl esquerdo";
 "dragon.r6.ctrl_right" = "Ctrl direito";
 "dragon.r6.edit_button" = "X · Editar %@";
+
+"dragon.r7.quick" = "Rápidos";
+"dragon.r7.mods" = "Mods";
+"dragon.r7.keys" = "Teclas";
+"dragon.r7.detected" = "Detectados";
+"dragon.r7.empty" = "Nenhum controle registrado nesta categoria.";
+"dragon.r7.choose" = "Função";
+"dragon.r7.keyboard" = "LB · Teclado";
+"dragon.r7.save" = "Menu · Salvar";
+"dragon.r7.edit" = "Editar";
+"dragon.r7.commands_hint" = "Chat vazio · A inserir · X editar · LB voltar";

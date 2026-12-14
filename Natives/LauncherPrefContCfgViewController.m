@@ -37,10 +37,12 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,copy) void(^picked)(NSNumber *);
 @property(nonatomic,copy) void(^pickedEntry)(NSDictionary *,BOOL);
 @property(nonatomic) BOOL allowsMenuHold,holdAcrossMenu;
+@property(nonatomic,strong) UISegmentedControl *category;
+@property(nonatomic,copy) NSString *searchText;
 @end
 @implementation DragonBindingPicker
 - (void)viewDidLoad{
-    [super viewDidLoad];self.title=localize(@"dragon.gamepad.choose",nil);
+    [super viewDidLoad];self.title=localize(@"dragon.r7.choose",nil);
     UISearchController *search=[[UISearchController alloc] initWithSearchResultsController:nil];
     search.searchResultsUpdater=self;search.obscuresBackgroundDuringPresentation=NO;
     self.navigationItem.searchController=search;self.navigationItem.hidesSearchBarWhenScrolling=NO;
@@ -49,33 +51,47 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSMutableArray *quick=[NSMutableArray new],*other=[self.manual mutableCopy];
     for(NSNumber *code in priority)for(NSDictionary *entry in self.manual)if([entry[@"code"] isEqual:code]&&![entry[@"modifiers"] count]){[quick addObject:entry];[other removeObject:entry];}
     self.quick=quick;self.otherManual=other;self.shownQuick=quick;self.shownManual=other;
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,320,self.allowsMenuHold?84:38)];
+    self.category=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.r7.quick",nil),@"Minecraft",@"DBC",localize(@"dragon.r7.mods",nil),localize(@"dragon.r7.keys",nil)]];
+    self.category.frame=CGRectMake(8,2,304,32);self.category.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+    self.category.selectedSegmentIndex=0;[self.category addTarget:self action:@selector(categoryChanged:) forControlEvents:UIControlEventValueChanged];[header addSubview:self.category];self.tableView.tableHeaderView=header;
     if(self.allowsMenuHold){
-        UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,320,48)];
-        UILabel *label=[[UILabel alloc] initWithFrame:CGRectMake(16,0,220,48)];label.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+        UILabel *label=[[UILabel alloc] initWithFrame:CGRectMake(16,36,220,48)];label.autoresizingMask=UIViewAutoresizingFlexibleWidth;
         label.text=localize(@"dragon.studio.hold_menu",nil);label.font=[UIFont systemFontOfSize:13];label.numberOfLines=2;
-        UISwitch *toggle=[[UISwitch alloc] initWithFrame:CGRectMake(254,8,52,32)];toggle.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin;
+        UISwitch *toggle=[[UISwitch alloc] initWithFrame:CGRectMake(254,44,52,32)];toggle.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin;
         toggle.on=self.holdAcrossMenu;[toggle addTarget:self action:@selector(toggleHold:) forControlEvents:UIControlEventValueChanged];
         [header addSubview:label];[header addSubview:toggle];self.tableView.tableHeaderView=header;
     }
 }
 - (void)toggleHold:(UISwitch *)sender{self.holdAcrossMenu=sender.on;}
+- (BOOL)dragonGamepadStepSection:(NSInteger)direction{
+    NSInteger page=self.category.selectedSegmentIndex;self.category.selectedSegmentIndex=(page+direction+5)%5;[self categoryChanged:self.category];return YES;
+}
+- (void)categoryChanged:(UISegmentedControl *)sender{(void)sender;[self.tableView reloadData];[self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];}
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController{
-    NSString *query=searchController.searchBar.text;
+    NSString *query=searchController.searchBar.text;self.searchText=query;
     NSPredicate *filter=[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){
-        (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
+        (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[DragonBindingDisplayName(entry[@"name"]) localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
     }];
     self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
     self.shownQuick=[self.quick filteredArrayUsingPredicate:filter];self.shownManual=[self.otherManual filteredArrayUsingPredicate:filter];[self.tableView reloadData];
 }
-- (NSArray *)entriesForSection:(NSInteger)s{return s==0?self.shownQuick:s==1?self.shownCatalog:self.shownManual;}
+- (NSArray *)entriesForSection:(NSInteger)s{
+    NSInteger page=self.category.selectedSegmentIndex;
+    if(self.searchText.length)return s==0?self.shownQuick:s==1?self.shownCatalog:self.shownManual;
+    if(s==0)return page==0?self.shownQuick:@[];
+    if(s==2)return page==4?self.shownManual:@[];
+    if(page<1||page>3)return @[];
+    return [self.shownCatalog filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){(void)bindings;return DragonBindingCategory(entry[@"name"])==page-1;}]];
+}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{return [self entriesForSection:s].count;}
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.gamepad.mod_commands":@"dragon.gamepad.manual",nil);}
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)s{return s==1&&!self.catalog.count?localize(@"dragon.gamepad.no_commands",nil):nil;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{if(![self entriesForSection:s].count)return nil;return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.r7.detected":@"dragon.r7.keys",nil);}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)s{return s==1&&self.category.selectedSegmentIndex>=1&&self.category.selectedSegmentIndex<=3&&![self entriesForSection:s].count?localize(@"dragon.r7.empty",nil):nil;}
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
     NSDictionary *item=[self entriesForSection:path.section][path.row];
-    cell.textLabel.text=DragonBindingDisplayName(item[@"name"]);cell.textLabel.numberOfLines=2;cell.detailTextLabel.text=item[@"value"];return cell;
+    NSString *name=DragonBindingDisplayName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;cell.detailTextLabel.text=item[@"value"];cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,item[@"value"]];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=[self entriesForSection:path.section][path.row];

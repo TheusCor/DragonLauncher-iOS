@@ -812,11 +812,22 @@
 "dragon.r5.space" = "Space";
 "dragon.r5.close" = "Close";
 
-"dragon.r6.slots" = "Slot mode (D-pad)";
+"dragon.r6.slots" = "Slots";
 "dragon.r6.slots_hint" = "Slots • D-pad: move • A/RT: click";
 "dragon.r6.quick_actions" = "Quick actions";
-"dragon.r6.shift_left" = "Left Shift (hold)";
-"dragon.r6.shift_right" = "Right Shift (hold)";
+"dragon.r6.shift_left" = "Left Shift";
+"dragon.r6.shift_right" = "Right Shift";
 "dragon.r6.ctrl_left" = "Left Ctrl";
 "dragon.r6.ctrl_right" = "Right Ctrl";
 "dragon.r6.edit_button" = "X · Edit %@";
+
+"dragon.r7.quick" = "Quick";
+"dragon.r7.mods" = "Mods";
+"dragon.r7.keys" = "Keys";
+"dragon.r7.detected" = "Detected";
+"dragon.r7.empty" = "No registered controls in this category.";
+"dragon.r7.choose" = "Action";
+"dragon.r7.keyboard" = "LB · Keyboard";
+"dragon.r7.save" = "Menu · Save";
+"dragon.r7.edit" = "Edit";
+"dragon.r7.commands_hint" = "Empty chat · A insert · X edit · LB back";

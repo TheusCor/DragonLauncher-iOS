@@ -312,23 +312,46 @@ extern bool isUseStackQueueCall;
 @property(nonatomic,strong) UIStackView *rows;
 @property(nonatomic) BOOL upper;
 @property(nonatomic) NSInteger keyPage;
+@property(nonatomic) BOOL commandsOpen;
+@property(nonatomic) NSInteger editingFavorite;
+@property(nonatomic,strong) NSMutableArray<NSString *> *favorites;
+@property(nonatomic,strong) NSMutableString *favoriteDraft;
+@property(nonatomic,copy) NSString *favoritesKey;
+@property(nonatomic,strong) UILabel *commandHint;
 @end
 @implementation DragonGamepadKeyboardController
 - (BOOL)dragonGamepadForceSelection{return YES;}
 - (void)viewDidLoad{
     [super viewDidLoad];self.view.backgroundColor=UIColor.clearColor;
     self.panel=[UIView new];self.panel.backgroundColor=[UIColor colorWithRed:.10 green:.06 blue:.08 alpha:.97];self.panel.layer.cornerRadius=12;[self.view addSubview:self.panel];
+    self.editingFavorite=-1;
+    PLProfiles *profiles=PLProfiles.current;self.favoritesKey=[NSString stringWithFormat:@"dragon.chat.favorites.%@.%@",profiles.profilePath?:@"",profiles.selectedProfileName?:@"Default"];
+    NSArray *stored=[NSUserDefaults.standardUserDefaults arrayForKey:self.favoritesKey];
+    NSArray *defaults=@[@"/gamemode 0",@"/gamemode 1",@"/gamemode 2",@"/time set day",@"/time set night",@"/weather clear"];
+    self.favorites=[defaults mutableCopy];
+    for(NSUInteger i=0;i<MIN(stored.count,self.favorites.count);i++)if([stored[i] isKindOfClass:NSString.class]&&[stored[i] length]<=100)self.favorites[i]=stored[i];
     [self rebuildKeys];
 }
 - (void)viewDidLayoutSubviews{
     [super viewDidLayoutSubviews];CGRect safe=self.view.safeAreaLayoutGuide.layoutFrame;
     CGFloat w=MIN(470,MAX(1,safe.size.width*.68)),h=MIN(150,MAX(1,safe.size.height*.37));
     self.panel.frame=CGRectMake(CGRectGetMidX(safe)-w*.5,safe.origin.y+4,w,h);
-    self.rows.frame=CGRectInset(self.panel.bounds,5,5);
+    CGRect body=CGRectInset(self.panel.bounds,5,5);
+    self.commandHint.frame=CGRectMake(body.origin.x,body.origin.y,body.size.width,18);
+    if(self.commandHint){body.origin.y+=19;body.size.height=MAX(1,body.size.height-19);}
+    self.rows.frame=body;
 }
 - (void)rebuildKeys{
-    [self.rows removeFromSuperview];self.rows=[[UIStackView alloc] initWithFrame:CGRectInset(self.panel.bounds,5,5)];
+    [self.rows removeFromSuperview];[self.commandHint removeFromSuperview];self.commandHint=nil;self.rows=[[UIStackView alloc] initWithFrame:CGRectInset(self.panel.bounds,5,5)];
     self.rows.axis=UILayoutConstraintAxisVertical;self.rows.distribution=UIStackViewDistributionFillEqually;self.rows.spacing=3;[self.panel addSubview:self.rows];
+    if(self.commandsOpen||self.editingFavorite>=0){
+        self.commandHint=[UILabel new];self.commandHint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];self.commandHint.textColor=UIColor.whiteColor;self.commandHint.textAlignment=NSTextAlignmentCenter;self.commandHint.adjustsFontSizeToFitWidth=YES;[self.panel addSubview:self.commandHint];
+        [self refreshCommandHint];
+    }
+    if(self.commandsOpen&&self.editingFavorite<0){
+        for(NSUInteger i=0;i<self.favorites.count;i+=2)[self addRow:@[[NSString stringWithFormat:@"fav:%lu",(unsigned long)i],[NSString stringWithFormat:@"fav:%lu",(unsigned long)(i+1)]]];
+        [self addRow:@[@"LB:ABC"]];[self.view setNeedsLayout];return;
+    }
     NSArray *letters=self.keyPage==1?@[@"1234567890",@"!@#$%&*()-",@"_+=/:;,.?"]:self.keyPage==2?(self.upper?@[@"ÁÀÂÃÉÊÍÓÔÕ",@"ÚÜÇÑÄËÏÖ",@"\"'<>[]{}\\|"]:@[@"áàâãéêíóôõ",@"úüçñäëïö",@"\"'<>[]{}\\|"]):(self.upper?@[@"QWERTYUIOP",@"ASDFGHJKL",@"ZXCVBNMÇ"]:@[@"qwertyuiop",@"asdfghjkl",@"zxcvbnmç"]);
     for(NSString *line in letters){
         NSMutableArray *keys=[NSMutableArray new];for(NSUInteger i=0;i<line.length;i++)[keys addObject:[line substringWithRange:NSMakeRange(i,1)]];
@@ -341,9 +364,11 @@ extern bool isUseStackQueueCall;
     UIStackView *row=[UIStackView new];row.axis=UILayoutConstraintAxisHorizontal;row.distribution=UIStackViewDistributionFillEqually;row.spacing=3;
     for(NSString *key in keys){
         UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];button.accessibilityIdentifier=key;NSString *label=key;
+        if([key hasPrefix:@"fav:"]){NSUInteger index=[[key substringFromIndex:4] integerValue];if(index<self.favorites.count)label=self.favorites[index];}
+        else if([key isEqual:@"LB:ABC"])label=localize(@"dragon.r7.keyboard",nil);
         if([key isEqual:@"Shift"])label=@"L3 · Shift";
         else if([key isEqual:@"⌫"])label=@"X · ⌫";
-        else if([key isEqual:@"Enter"])label=@"Menu · ↵";
+        else if([key isEqual:@"Enter"])label=self.editingFavorite>=0?localize(@"dragon.r7.save",nil):@"Menu · ↵";
         else if([key isEqual:localize(@"dragon.r5.space",nil)])label=[@"Y · " stringByAppendingString:key];
         else if([@[@"123",@"ÁÉÍ",@"ABC"] containsObject:key])label=[@"RB · " stringByAppendingString:key];
         [button setTitle:label forState:UIControlStateNormal];button.backgroundColor=[UIColor colorWithRed:.24 green:.13 blue:.17 alpha:1];
@@ -352,8 +377,35 @@ extern bool isUseStackQueueCall;
     }
     [self.rows addArrangedSubview:row];
 }
+- (void)refreshCommandHint{
+    self.commandHint.text=self.editingFavorite>=0?[NSString stringWithFormat:@"%@: %@",localize(@"dragon.r7.edit",nil),self.favoriteDraft?:@""]:localize(@"dragon.r7.commands_hint",nil);
+}
+- (void)emitKeyboardText:(NSString *)text{
+    if(isGrabbing)return;
+    for(NSUInteger i=0;i<text.length;i++){jchar ch=(jchar)[text characterAtIndex:i];if(isUseStackQueueCall)CallbackBridge_nativeSendCharMods(ch,0);else CallbackBridge_nativeSendChar(ch);}
+}
+- (void)emitKeyboardKey:(int)code{
+    if(isGrabbing)return;CallbackBridge_nativeSendKey(code,0,1,0);CallbackBridge_nativeSendKey(code,0,0,0);
+}
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
-    (void)view;NSString *key=nil;
+    if(isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return YES;}
+    if(button==GLFW_GAMEPAD_BUTTON_B&&self.editingFavorite>=0){self.editingFavorite=-1;self.favoriteDraft=nil;self.commandsOpen=YES;[self rebuildKeys];return YES;}
+    if(button==GLFW_GAMEPAD_BUTTON_LEFT_BUMPER){
+        if(self.editingFavorite>=0)return YES;
+        self.commandsOpen=!self.commandsOpen;[self rebuildKeys];return YES;
+    }
+    if(button==GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER||button==GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER){
+        if(self.editingFavorite<0&&!self.commandsOpen)[self emitKeyboardKey:button==GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER?GLFW_KEY_DPAD_UP:GLFW_KEY_DPAD_DOWN];return YES;
+    }
+    if(self.commandsOpen&&self.editingFavorite<0){
+        if(button==GLFW_GAMEPAD_BUTTON_X&&[view.accessibilityIdentifier hasPrefix:@"fav:"]){
+            NSUInteger i=[[view.accessibilityIdentifier substringFromIndex:4] integerValue];
+            if(i<self.favorites.count){self.editingFavorite=i;self.favoriteDraft=[self.favorites[i] mutableCopy];self.commandsOpen=NO;self.keyPage=0;[self rebuildKeys];}
+            return YES;
+        }
+        if(button==GLFW_GAMEPAD_BUTTON_START||button==GLFW_GAMEPAD_BUTTON_X||button==GLFW_GAMEPAD_BUTTON_Y||button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB||button==GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)return YES;
+    }
+    NSString *key=nil;
     if(button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB)key=@"Shift";
     else if(button==GLFW_GAMEPAD_BUTTON_X)key=@"⌫";
     else if(button==GLFW_GAMEPAD_BUTTON_START)key=@"Enter";
@@ -363,12 +415,25 @@ extern bool isUseStackQueueCall;
 }
 - (void)pressKeyboardKey:(UIButton *)sender{[self performKeyboardKey:sender.accessibilityIdentifier];}
 - (void)performKeyboardKey:(NSString *)key{
-    if([key isEqual:localize(@"dragon.r5.close",nil)]||isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
+    if(isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
+    if([key isEqual:@"LB:ABC"]){self.commandsOpen=NO;[self rebuildKeys];return;}
+    if([key hasPrefix:@"fav:"]){NSUInteger i=[[key substringFromIndex:4] integerValue];if(i<self.favorites.count){[self emitKeyboardText:self.favorites[i]];self.commandsOpen=NO;[self rebuildKeys];}return;}
+    if([key isEqual:localize(@"dragon.r5.close",nil)]){if(self.editingFavorite>=0){self.editingFavorite=-1;self.favoriteDraft=nil;self.commandsOpen=YES;[self rebuildKeys];}else [self dismissViewControllerAnimated:YES completion:nil];return;}
     if([key isEqual:@"123"]||[key isEqual:@"ÁÉÍ"]||[key isEqual:@"ABC"]){self.keyPage=(self.keyPage+1)%3;[self rebuildKeys];return;}
     if([key isEqual:@"Shift"]){self.upper=!self.upper;
         if(self.keyPage!=1)for(NSUInteger i=0;i<MIN((NSUInteger)3,self.rows.arrangedSubviews.count);i++){
             UIStackView *row=(UIStackView *)self.rows.arrangedSubviews[i];for(UIButton *button in row.arrangedSubviews){NSString *letter=self.upper?button.accessibilityIdentifier.uppercaseString:button.accessibilityIdentifier.lowercaseString;button.accessibilityIdentifier=letter;[button setTitle:letter forState:UIControlStateNormal];}
         }return;
+    }
+    if(self.editingFavorite>=0){
+        if([key isEqual:@"Enter"]){
+            if([self.favoriteDraft hasPrefix:@"/"]&&self.favoriteDraft.length>1&&self.favoriteDraft.length<=100){
+                self.favorites[self.editingFavorite]=self.favoriteDraft.copy;[NSUserDefaults.standardUserDefaults setObject:self.favorites forKey:self.favoritesKey];self.editingFavorite=-1;self.favoriteDraft=nil;self.commandsOpen=YES;[self rebuildKeys];
+            }return;
+        }
+        if([key isEqual:@"⌫"]){if(self.favoriteDraft.length)[self.favoriteDraft deleteCharactersInRange:[self.favoriteDraft rangeOfComposedCharacterSequenceAtIndex:self.favoriteDraft.length-1]];}
+        else {NSString *letter=[key isEqual:localize(@"dragon.r5.space",nil)]?@" ":key;if(letter.length==1&&self.favoriteDraft.length<100)[self.favoriteDraft appendString:letter];}
+        [self refreshCommandHint];return;
     }
     if([key isEqual:@"⌫"]||[key isEqual:@"Enter"]){
         int code=[key isEqual:@"⌫"]?GLFW_KEY_BACKSPACE:GLFW_KEY_ENTER;
