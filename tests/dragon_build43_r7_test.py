@@ -16,3 +16,7 @@ assert "profiles.profilePath" in k and "profiles.selectedProfileName" in k
 assert "[self emitKeyboardText:self.favorites[i]]" in k
 assert "DNLT,DNRT" in n and "if(shortcuts)" in n
 print("R7 category, discovery, favorites and manual history checks passed")
+
+assert "LB:CMD" in k and "dragon.r7.history_hint" in k
+assert "/gamemode survival" in k and "/gamemode 0" in k
+assert "self.editingFavorite>=0" in k and "if([self.favoriteDraft hasPrefix:" in k

@@ -831,3 +831,7 @@
 "dragon.r7.save" = "Menu · Save";
 "dragon.r7.edit" = "Edit";
 "dragon.r7.commands_hint" = "Empty chat · A insert · X edit · LB back";
+
+"dragon.r7.commands" = "LB · Commands";
+"dragon.r7.history_hint" = "LT previous · RT next (chat)";
+"dragon.r7.invalid" = "Use / followed by a command";
