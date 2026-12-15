@@ -6,8 +6,8 @@ e=Path("Natives/LauncherPrefContCfgViewController.m").read_text()
 p=Path("Natives/LauncherProfilesViewController.m").read_text()
 assert "rightThumbstick.yAxis.value" in n and "scrollAmount:" in n
 assert "dragonGamepadStepTab:" in n and "dragonGamepadStepSection:" in n
-assert "dragonOpenQuickGuide" in c and "dragonGuideBindingForButton:" in g and "dragonMappingForGameplay:" in c
-assert "dragonSetTrainingMode:" in g and "if(context==1)trainingMode=NO" in c
+assert "dragonOpenQuickGuide" in c and "dragonGuideBindingForButton:" in e and "dragonMappingForGameplay:" in c
+assert "dragonSetTrainingMode:" in e and "if(context==1)trainingMode=NO" in c
 assert "if(trainingMode)" in c and "if(inputContext==2)key=DragonMenuKey(controllerKeycode,key)" in c
 assert "dragon_gamepad_monitor" in p and "Dragon Input" in g
 assert "DragonXboxPhoto" in p and "DragonXboxPhoto" in Path("Natives/input/DragonXboxDiagram.m").read_text()
