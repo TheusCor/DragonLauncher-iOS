@@ -3,7 +3,7 @@
   "checkpoint_date": "2026-12-15",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119",
+  "code_sha": "ec13eac9c8cef764d27a995c2806b51076b5da1a",
   "revision": "43 R12",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
@@ -13,6 +13,14 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 49539428289,
+      "sha": "ec13eac9c8cef764d27a995c2806b51076b5da1a",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49539428289",
+      "updated_at": "2026-12-15T12:25:16Z"
+    },
     {
       "id": 49472049125,
       "sha": "fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119",
