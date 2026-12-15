@@ -16,10 +16,13 @@
     {
       "id": 49539428289,
       "sha": "ec13eac9c8cef764d27a995c2806b51076b5da1a",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49539428289",
-      "updated_at": "2026-12-15T12:25:16Z"
+      "observed_date": "2026-12-15",
+      "failure_step": "Build iOS IPA",
+      "job_id": 152524330843,
+      "failure_detail": "LauncherPrefContCfgViewController.m:137 redefinition of safe (UIEdgeInsets vs CGRect), line 138 invalid left/right on CGRect; R6/R12 source tests passed."
     },
     {
       "id": 49472049125,
@@ -126,7 +129,7 @@
   ],
   "device_validation": "R12 pending device validation; initial R11 tested partially, R7 last explicit approval",
   "authorized_work": "Implement approved red three-column selector with compact Xbox representation, preserve existing controls and R11 Performance.",
-  "next_action": "R12 initial CI failed Build42 source assertion at prebuild. Verify corrective CI preserving primary scroll default and focused scroll opt-in; R6 source check adapted to shared commitEntry flow without removing coverage. Test iPhone only after successful IPA.",
+  "next_action": "Fix R12 native compilation error: inspect LauncherPrefContCfgViewController.m lines 137-138, resolve duplicate safe variable without altering geometry, preserve tests, rerun Alpha CI and validate IPA on iPhone.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R12 visual and functional behavior on iPhone",
@@ -135,7 +138,8 @@
     "Dragon Performance placement and controlled testing",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Future performance phase"
+    "Future performance phase",
+    "Approved startup video Dragon_Launcher_Theus_Santana(1).mp4 (5s, H.264, 910x512, 30fps, 2345925 bytes, no audio); integrate as separate launch-screen task after R12 recovery; original asset remains in chat, not in repository."
   ],
   "continuity_only": false,
   "live_status_required": true
