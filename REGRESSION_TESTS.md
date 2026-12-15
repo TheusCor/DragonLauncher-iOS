@@ -1,4 +1,6 @@
 # Testes de regressão
+
+> **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
 Checklist de trabalho, não declaração de aprovação. Cada execução deve registrar build, SHA, ambiente, evidência e resultado. Não marcar como aprovado sem executar.
 
 ## Automatizados existentes

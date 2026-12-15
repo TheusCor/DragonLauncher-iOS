@@ -1,4 +1,6 @@
 # Dragon Launcher iOS — contexto permanente
+
+> **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
 Atualizado: 08/12/2026. Idioma de trabalho: português brasileiro.
 
 ## Identidade e arquitetura

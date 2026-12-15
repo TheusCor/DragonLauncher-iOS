@@ -1,4 +1,6 @@
 # Ponto exato de retomada
+
+> **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
 Atualizado em 08/12/2026.
 
 ## Ler antes de trabalhar

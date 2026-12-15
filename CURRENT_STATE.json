@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "checkpoint_date": "2026-12-15",
+  "repository": "TheusCor/DragonLauncher-iOS",
+  "active_branch": "alpha-v0.3-controls",
+  "code_sha": "76619bc371caa9ab61b3088246138dbe84cdfa87",
+  "revision": "43 R9",
+  "app_version": "0.3.0-alpha",
+  "bundle_id": "org.theuscor.dragonlauncher",
+  "latest_owner_approved": {
+    "revision": "43 R7",
+    "sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
+    "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
+  },
+  "ci_snapshots": [
+    {
+      "id": 49454880784,
+      "sha": "76619bc371caa9ab61b3088246138dbe84cdfa87",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784",
+      "updated_at": "2026-12-15T03:27:15Z"
+    },
+    {
+      "id": 49453011163,
+      "sha": "152fb66186564666915972f2649df3d56cbb9d63",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49453011163",
+      "updated_at": "2026-12-15T03:27:12Z"
+    },
+    {
+      "id": 49198797963,
+      "sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49198797963",
+      "updated_at": "2026-12-14T02:48:38Z"
+    }
+  ],
+  "device_validation": "pending_R8_and_R9",
+  "authorized_work": "R9: seletor universal de mods, Key Sync, nomes personalizados, NONE e atribuição de teclas. Revisar e corrigir falhas da compilação e validar no iPhone.",
+  "next_action": "Consultar HEAD e run Alpha da revisão vigente, verificar logs se falhou; se sucesso, verificar artefatos Full/Slim e registrar; pedir teste físico R8/R9. Não iniciar Build 44 antes da homologação.",
+  "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
+  "pending_backlog": [
+    "Conflitos de teclas",
+    "Indicador Key Sync",
+    "Diagnóstico térmico/FPS",
+    "Build 44: Concentration e Air Boxing após aprovação"
+  ],
+  "continuity_only": true,
+  "live_status_required": true
+}

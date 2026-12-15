@@ -1,4 +1,6 @@
 # Histórico de desenvolvimento
+
+> **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
 Registro consolidado em 08/12/2026 a partir de AGENTS.md. Para detalhes completos e correções intermediárias, consultar o histórico original em AGENTS.md e commits. Não inventar lacunas nas builds iniciais.
 
 | Build | Alterações / decisões | Evidência |
