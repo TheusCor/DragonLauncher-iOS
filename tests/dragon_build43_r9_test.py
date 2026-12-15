@@ -15,3 +15,8 @@ assert "DragonResolveBindingEntry" in m and "modifierSuffix" in m
 assert "DragonResolveBase" in controller and "unavailable=sync" in controller
 assert "DragonExplicitNone(baseMetadataMenu[code])" in controller
 assert "DGApplyBaseChoice" in e and "dragonSync" in e and "customName" in e
+
+s=Path("Natives/SurfaceViewController.m").read_text()
+assert "ASSIGN:OPEN" in s and "ASSIGN:NONE" in s and "GLFW_KEY_ESCAPE" in s
+assert "modifierMasks" in s and "if(modifier)CallbackBridge_nativeSendKey(modifier,0,0,0)" in s
+assert "refreshBindings" in controller and "!menuHoldButtons.count" in controller

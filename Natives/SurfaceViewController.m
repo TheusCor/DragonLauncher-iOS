@@ -312,6 +312,8 @@ extern bool isUseStackQueueCall;
 @property(nonatomic,strong) UIStackView *rows;
 @property(nonatomic) BOOL upper;
 @property(nonatomic) NSInteger keyPage;
+@property(nonatomic) BOOL assignmentOpen;
+@property(nonatomic) NSInteger assignmentPage,assignmentModifier;
 @property(nonatomic) BOOL commandsOpen;
 @property(nonatomic) NSInteger editingFavorite;
 @property(nonatomic,strong) NSMutableArray<NSString *> *favorites;
@@ -350,6 +352,26 @@ extern bool isUseStackQueueCall;
         self.commandHint=[UILabel new];self.commandHint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];self.commandHint.textColor=UIColor.whiteColor;self.commandHint.textAlignment=NSTextAlignmentCenter;self.commandHint.adjustsFontSizeToFitWidth=YES;[self.panel addSubview:self.commandHint];
         [self refreshCommandHint];
     }
+    if(self.assignmentOpen){
+        if(self.assignmentPage==0){
+            for(NSString *line in @[@"1234567890",@"QWERTYUIOP",@"ASDFGHJKL",@"ZXCVBNM"]){NSMutableArray *keys=[NSMutableArray new];for(NSUInteger i=0;i<line.length;i++){NSString *ch=[line substringWithRange:NSMakeRange(i,1)];[keys addObject:[NSString stringWithFormat:@"assign:%d:%@",(int)[ch characterAtIndex:0],ch]];}[self addRow:keys];}
+        }else if(self.assignmentPage==1){
+            for(int row=0;row<2;row++){NSMutableArray *keys=[NSMutableArray new];for(int i=0;i<6;i++){int f=row*6+i;[keys addObject:[NSString stringWithFormat:@"assign:%d:F%d",GLFW_KEY_F1+f,f+1]];}[self addRow:keys];}
+            [self addRow:@[@"assign:32:Space",@"assign:257:Enter",@"assign:258:Tab",@"assign:259:Backspace",@"assign:260:Insert",@"assign:261:Delete"]];
+            [self addRow:@[@"assign:268:Home",@"assign:269:End",@"assign:266:PgUp",@"assign:267:PgDn",@"assign:280:Caps",@"assign:284:Pause"]];
+        }else if(self.assignmentPage==2){
+            [self addRow:@[@"assign:265:↑",@"assign:264:↓",@"assign:263:←",@"assign:262:→"]];
+            [self addRow:@[@"assign:341:Ctrl L",@"assign:345:Ctrl R",@"assign:340:Shift L",@"assign:344:Shift R"]];
+            [self addRow:@[@"assign:342:Alt L",@"assign:346:Alt R",@"assign:343:Win L",@"assign:347:Win R"]];
+            [self addRow:@[@"assign:44:,",@"assign:46:.",@"assign:47:/",@"assign:59:;",@"assign:45:-",@"assign:61:="]];
+        }else{
+            [self addRow:@[@"mouse:0:Mouse 1",@"mouse:1:Mouse 2",@"mouse:2:Mouse 3"]];
+            [self addRow:@[@"assign:320:Num 0",@"assign:321:Num 1",@"assign:322:Num 2",@"assign:323:Num 3",@"assign:324:Num 4"]];
+            [self addRow:@[@"assign:325:Num 5",@"assign:326:Num 6",@"assign:327:Num 7",@"assign:328:Num 8",@"assign:329:Num 9"]];
+            [self addRow:@[@"assign:330:Num .",@"assign:331:Num /",@"assign:332:Num *",@"assign:333:Num -",@"assign:334:Num +",@"assign:335:Num Enter"]];
+        }
+        [self addRow:@[@"ASSIGN:MOD",@"ASSIGN:NEXT",@"ASSIGN:NONE",@"ASSIGN:BACK"]];[self.view setNeedsLayout];return;
+    }
     if(self.commandsOpen&&self.editingFavorite<0){
         for(NSUInteger i=0;i<self.favorites.count;i+=2)[self addRow:@[[NSString stringWithFormat:@"fav:%lu",(unsigned long)i],[NSString stringWithFormat:@"fav:%lu",(unsigned long)(i+1)]]];
         [self addRow:@[@"LB:ABC"]];[self.view setNeedsLayout];return;
@@ -360,13 +382,19 @@ extern bool isUseStackQueueCall;
         [self addRow:keys];
     }
     NSMutableArray *footer=[@[self.keyPage==0?@"123":self.keyPage==1?@"ÁÉÍ":@"ABC",@"Shift",localize(@"dragon.r5.space",nil),@"⌫",@"Enter",localize(@"dragon.r5.close",nil)] mutableCopy];
-    if(self.editingFavorite<0)[footer insertObject:@"LB:CMD" atIndex:0];[self addRow:footer];
+    if(self.editingFavorite<0){[footer insertObject:@"LB:CMD" atIndex:0];[footer insertObject:@"ASSIGN:OPEN" atIndex:1];}[self addRow:footer];
     [self.view setNeedsLayout];
 }
 - (void)addRow:(NSArray<NSString *> *)keys{
     UIStackView *row=[UIStackView new];row.axis=UILayoutConstraintAxisHorizontal;row.distribution=UIStackViewDistributionFillEqually;row.spacing=3;
     for(NSString *key in keys){
         UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];button.accessibilityIdentifier=key;NSString *label=key;
+        if([key hasPrefix:@"assign:"]||[key hasPrefix:@"mouse:"])label=[key componentsSeparatedByString:@":"].lastObject;
+        else if([key isEqual:@"ASSIGN:OPEN"])label=localize(@"dragon.r9.assign",nil);
+        else if([key isEqual:@"ASSIGN:MOD"])label=@[@"Mod: —",@"Ctrl",@"Shift",@"Alt"][self.assignmentModifier];
+        else if([key isEqual:@"ASSIGN:NEXT"])label=@[@"RB · ABC",@"RB · F1–12",@"RB · ↑↓",@"RB · Mouse"][self.assignmentPage];
+        else if([key isEqual:@"ASSIGN:NONE"])label=@"NONE";
+        else if([key isEqual:@"ASSIGN:BACK"])label=localize(@"dragon.r5.close",nil);
         if([key hasPrefix:@"fav:"]){NSUInteger index=[[key substringFromIndex:4] integerValue];if(index<self.favorites.count)label=self.favorites[index];}
         else if([key isEqual:@"LB:ABC"])label=localize(@"dragon.r7.keyboard",nil);
         else if([key isEqual:@"LB:CMD"])label=localize(@"dragon.r7.commands",nil);
@@ -382,6 +410,7 @@ extern bool isUseStackQueueCall;
     [self.rows addArrangedSubview:row];
 }
 - (void)refreshCommandHint{
+    if(self.assignmentOpen){self.commandHint.text=localize(@"dragon.r9.assign_hint",nil);return;}
     self.commandHint.text=self.editingFavorite>=0?[NSString stringWithFormat:@"%@: %@",localize(@"dragon.r7.edit",nil),self.favoriteDraft?:@""]:localize(self.commandsOpen?@"dragon.r7.commands_hint":@"dragon.r7.history_hint",nil);
 }
 - (void)emitKeyboardText:(NSString *)text{
@@ -393,6 +422,13 @@ extern bool isUseStackQueueCall;
 }
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
     if(isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return YES;}
+    if(self.assignmentOpen){
+        if(button==GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER){self.assignmentPage=(self.assignmentPage+1)%4;[self rebuildKeys];return YES;}
+        if(button==GLFW_GAMEPAD_BUTTON_LEFT_BUMPER){self.assignmentPage=(self.assignmentPage+3)%4;[self rebuildKeys];return YES;}
+        if(button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB){self.assignmentModifier=(self.assignmentModifier+1)%4;[self rebuildKeys];return YES;}
+        if(button==GLFW_GAMEPAD_BUTTON_X||button==GLFW_GAMEPAD_BUTTON_Y||button==GLFW_GAMEPAD_BUTTON_START||button==GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER||button==GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER)return YES;
+        if(button==GLFW_GAMEPAD_BUTTON_B){self.assignmentOpen=NO;[self rebuildKeys];return YES;}return NO;
+    }
     if(button==GLFW_GAMEPAD_BUTTON_B&&self.editingFavorite>=0){self.editingFavorite=-1;self.favoriteDraft=nil;self.commandsOpen=YES;[self rebuildKeys];return YES;}
     if(button==GLFW_GAMEPAD_BUTTON_LEFT_BUMPER){
         if(self.editingFavorite>=0)return YES;
@@ -420,6 +456,26 @@ extern bool isUseStackQueueCall;
 - (void)pressKeyboardKey:(UIButton *)sender{[self performKeyboardKey:sender.accessibilityIdentifier];}
 - (void)performKeyboardKey:(NSString *)key{
     if(isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
+    if([key isEqual:@"ASSIGN:OPEN"]&&self.editingFavorite<0){self.assignmentOpen=YES;self.assignmentPage=0;self.assignmentModifier=0;self.commandsOpen=NO;[self rebuildKeys];return;}
+    if(self.assignmentOpen){
+        if([key isEqual:@"ASSIGN:MOD"]){self.assignmentModifier=(self.assignmentModifier+1)%4;[self rebuildKeys];return;}
+        if([key isEqual:@"ASSIGN:NEXT"]){self.assignmentPage=(self.assignmentPage+1)%4;[self rebuildKeys];return;}
+        if([key isEqual:@"ASSIGN:BACK"]){self.assignmentOpen=NO;[self rebuildKeys];return;}
+        BOOL none=[key isEqual:@"ASSIGN:NONE"],mouse=[key hasPrefix:@"mouse:"],keyboard=[key hasPrefix:@"assign:"];
+        if(!none&&!mouse&&!keyboard)return;
+        NSArray *parts=[key componentsSeparatedByString:@":"];int code=none?GLFW_KEY_ESCAPE:[parts[1] intValue];
+        const int modifierKeys[]={0,GLFW_KEY_LEFT_CONTROL,GLFW_KEY_LEFT_SHIFT,GLFW_KEY_LEFT_ALT};
+        const int modifierMasks[]={0,GLFW_MOD_CONTROL,GLFW_MOD_SHIFT,GLFW_MOD_ALT};
+        int modifier=none?0:modifierKeys[self.assignmentModifier],mask=none?0:modifierMasks[self.assignmentModifier];
+        if(!mouse&&modifier==code){modifier=0;mask=0;}
+        // Dispatch after the overlay closes, only to the waiting Java GUI.
+        [self dismissViewControllerAnimated:NO completion:^{if(isGrabbing)return;
+            if(modifier)CallbackBridge_nativeSendKey(modifier,0,1,0);
+            if(mouse){CallbackBridge_nativeSendMouseButton(code,1,mask);CallbackBridge_nativeSendMouseButton(code,0,mask);}
+            else {CallbackBridge_nativeSendKey(code,0,1,mask);CallbackBridge_nativeSendKey(code,0,0,mask);}
+            if(modifier)CallbackBridge_nativeSendKey(modifier,0,0,0);
+        }];return;
+    }
     if([key isEqual:@"LB:ABC"]){self.commandsOpen=NO;[self rebuildKeys];return;}
     if([key isEqual:@"LB:CMD"]&&self.editingFavorite<0){self.commandsOpen=YES;[self rebuildKeys];return;}
     if([key hasPrefix:@"fav:"]){NSUInteger i=[[key substringFromIndex:4] integerValue];if(i<self.favorites.count){[self emitKeyboardText:self.favorites[i]];self.commandsOpen=NO;[self rebuildKeys];}return;}

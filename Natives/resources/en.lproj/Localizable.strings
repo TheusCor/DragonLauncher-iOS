@@ -846,3 +846,6 @@
 
 "dragon.r9.rename" = "Rename";
 "dragon.r9.auto_name" = "Automatic name";
+
+"dragon.r9.assign" = "Assign";
+"dragon.r9.assign_hint" = "Select a Minecraft binding first · L3 modifier";

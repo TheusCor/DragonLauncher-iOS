@@ -744,3 +744,6 @@
 
 "dragon.r9.rename" = "Renomear";
 "dragon.r9.auto_name" = "Nome automático";
+
+"dragon.r9.assign" = "Atribuir";
+"dragon.r9.assign_hint" = "Selecione antes um controle no Minecraft · L3 modificador";

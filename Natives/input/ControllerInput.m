@@ -356,7 +356,9 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     [self refreshHomeCapture:ready];
     if(context!=inputContext){
         BOOL returning=inputContext==0&&context!=0;
+        BOOL refreshBindings=context==1&&(inputContext==2||inputContext==0)&&!menuHoldButtons.count;
         [self resetForContext:context];
+        if(refreshBindings)[self initKeycodeTable];
         // Releases can occur while iOS owns the foreground. Reconcile the
         // center buttons from physical state instead of retaining stale latches.
         if(returning){
