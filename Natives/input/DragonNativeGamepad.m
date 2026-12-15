@@ -14,6 +14,7 @@
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction;
 - (void)dragonCloseQuickGuide;
 - (BOOL)dragonGamepadForceSelection;
+- (BOOL)dragonGamepadPrefersFocusedScroll;
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view;
 @end
 
@@ -247,7 +248,9 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 }
 - (BOOL)scrollAmount:(CGFloat)amount {
     // RS always scrolls the current content page, independent of focus.
-    return [self moveScroll:[self primaryScroll] amount:amount refocus:NO];
+    UIViewController *front=self.front;
+    BOOL focused=[front respondsToSelector:@selector(dragonGamepadPrefersFocusedScroll)]&&[(id<DragonNativeSectionNavigation>)front dragonGamepadPrefersFocusedScroll];
+    return [self moveScroll:focused?[self directionalScroll]:[self primaryScroll] amount:amount refocus:NO];
 }
 - (BOOL)stepTabs:(NSInteger)direction {
     UIViewController *front=self.front;

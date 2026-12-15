@@ -762,3 +762,10 @@
 "dragon.performance.serious" = "Sério";
 "dragon.performance.critical" = "Crítico";
 "dragon.performance.thermal" = "Estado térmico:";
+
+"dragon.r12.controls" = "Controles";
+"dragon.r12.search" = "Buscar mod ou controle…";
+"dragon.r12.all" = "Todos";
+"dragon.r12.assignment" = "Atribuição";
+"dragon.r12.link" = "Vincular";
+"dragon.r12.minecraft_key" = "Tecla Minecraft";

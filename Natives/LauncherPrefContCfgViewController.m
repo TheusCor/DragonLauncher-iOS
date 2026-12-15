@@ -35,7 +35,9 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
     CGSize target=CGSizeMake(40,40);UIGraphicsImageRenderer *renderer=[[UIGraphicsImageRenderer alloc] initWithSize:target];
     return [renderer imageWithActions:^(UIGraphicsImageRendererContext *context){CGFloat scale=MIN(36/source.size.width,36/source.size.height);CGSize size=CGSizeMake(source.size.width*scale,source.size.height*scale);[source drawInRect:CGRectMake((40-size.width)/2,(40-size.height)/2,size.width,size.height)];}];
 }
-@interface DragonBindingPicker : UITableViewController<UISearchResultsUpdating>
+@interface DragonBindingPicker : UIViewController<UITableViewDataSource,UITableViewDelegate,UITextFieldDelegate>
+@property(nonatomic,strong) UITableView *tableView;
+@property(nonatomic) UITableViewStyle pickerStyle;
 @property(nonatomic,strong) NSArray<NSDictionary *> *catalog;
 @property(nonatomic,strong) NSArray<NSDictionary *> *manual;
 @property(nonatomic,strong) NSArray<NSDictionary *> *shownCatalog;
@@ -56,19 +58,47 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
 @property(nonatomic,strong) UISwitch *holdSwitch;
 @property(nonatomic,strong) UIButton *renameButton,*favoriteFilter;
 @property(nonatomic) BOOL onlyFavorites,metadataLoading;
+@property(nonatomic,strong) NSNumber *targetButton;
+@property(nonatomic) NSInteger targetLayer;
+@property(nonatomic,copy) NSString *currentAction;
+@property(nonatomic,strong) UITextField *fixedSearch;
+@property(nonatomic,strong) UISegmentedControl *wideFilters;
+@property(nonatomic,strong) UIView *wideWorkspace,*modPane,*actionPane,*assignmentPane;
+@property(nonatomic,strong) UITableView *modTable,*actionTable;
+@property(nonatomic,strong) UILabel *modTitle,*actionTitle,*selectedTitle,*selectedKey,*targetTitle,*sourceTitle;
+@property(nonatomic,strong) UIButton *confirmButton,*noneButton,*inheritButton,*wideRename;
+@property(nonatomic,strong) UISwitch *wideHold;
+@property(nonatomic,strong) UIScrollView *assignmentScroll;
+@property(nonatomic,strong) DragonXboxDiagram *previewDiagram;
+@property(nonatomic,strong) NSArray<NSDictionary *> *wideGroups,*wideActions;
+@property(nonatomic,copy) NSString *selectedGroup;
+@property(nonatomic,strong) NSDictionary *selectedEntry;
+@property(nonatomic) BOOL wide;
+- (instancetype)initWithStyle:(UITableViewStyle)style;
+- (void)commitEntry:(NSDictionary *)entry manualChoice:(BOOL)manualChoice;
 @end
+static UIColor *DGPickerBackground(void){return [UIColor colorWithRed:.075 green:.048 blue:.055 alpha:1];}
+static UIColor *DGPickerWine(void){return [UIColor colorWithRed:.27 green:.085 blue:.115 alpha:1];}
+static UIColor *DGPickerGold(void){return [UIColor colorWithRed:.89 green:.73 blue:.58 alpha:1];}
+static UILabel *DGPickerLabel(NSString *text,CGFloat size,BOOL bold){
+    UILabel *l=[UILabel new];l.text=text;l.font=[UIFont systemFontOfSize:size weight:bold?UIFontWeightSemibold:UIFontWeightRegular];l.textColor=UIColor.whiteColor;l.numberOfLines=2;l.lineBreakMode=NSLineBreakByWordWrapping;return l;
+}
+static UIButton *DGPickerButton(NSString *title,id target,SEL action){
+    UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];[b setTitle:title forState:UIControlStateNormal];[b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];b.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];b.titleLabel.adjustsFontSizeToFitWidth=YES;b.titleLabel.minimumScaleFactor=.75;b.backgroundColor=DGPickerWine();b.layer.cornerRadius=7;b.layer.borderWidth=.5;b.layer.borderColor=DGPickerGold().CGColor;[b addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];return b;
+}
 @implementation DragonBindingPicker
+- (instancetype)initWithStyle:(UITableViewStyle)style{if((self=[super initWithNibName:nil bundle:nil]))self.pickerStyle=style;return self;}
 - (void)viewDidLoad{
-    [super viewDidLoad];self.title=localize(@"dragon.r7.choose",nil);
-    UISearchController *search=[[UISearchController alloc] initWithSearchResultsController:nil];
-    search.searchResultsUpdater=self;search.obscuresBackgroundDuringPresentation=NO;
-    self.navigationItem.searchController=search;self.navigationItem.hidesSearchBarWhenScrolling=NO;
-    self.definesPresentationContext=YES;self.shownCatalog=self.catalog;self.metadataLoading=YES;
+    [super viewDidLoad];self.title=localize(@"dragon.r12.controls",nil);self.view.backgroundColor=DGPickerBackground();self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    self.tableView=[[UITableView alloc] initWithFrame:CGRectZero style:self.pickerStyle];self.tableView.dataSource=self;self.tableView.delegate=self;
+    self.tableView.backgroundColor=DGPickerBackground();self.tableView.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;[self.view addSubview:self.tableView];
+    self.fixedSearch=[UITextField new];self.fixedSearch.placeholder=localize(@"dragon.r12.search",nil);self.fixedSearch.font=[UIFont systemFontOfSize:14];self.fixedSearch.textColor=UIColor.whiteColor;self.fixedSearch.borderStyle=UITextBorderStyleRoundedRect;self.fixedSearch.backgroundColor=[UIColor colorWithWhite:.16 alpha:1];self.fixedSearch.clearButtonMode=UITextFieldViewModeWhileEditing;self.fixedSearch.returnKeyType=UIReturnKeySearch;self.fixedSearch.delegate=self;[self.fixedSearch addTarget:self action:@selector(refreshPickerSearch) forControlEvents:UIControlEventEditingChanged];[self.view addSubview:self.fixedSearch];
+    self.shownCatalog=self.catalog;self.metadataLoading=YES;
     self.tableView.rowHeight=UITableViewAutomaticDimension;self.tableView.estimatedRowHeight=58;
     NSString *directory=DragonBindingModsDirectory();self.favoriteModsKey=[@"dragon.mod.favorites." stringByAppendingString:directory?:@""];
     self.favoriteMods=[NSMutableSet setWithArray:[NSUserDefaults.standardUserDefaults arrayForKey:self.favoriteModsKey]?:@[]];
     NSArray *snapshot=self.catalog;__weak typeof(self) owner=self;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{NSArray *enriched=DragonEnrichBindingCatalog(snapshot,directory);dispatch_async(dispatch_get_main_queue(),^{DragonBindingPicker *vc=owner;if(!vc)return;vc.catalog=enriched;vc.metadataLoading=NO;[vc updateSearchResultsForSearchController:vc.navigationItem.searchController];[vc updatePickerHelp];});});
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{NSArray *enriched=DragonEnrichBindingCatalog(snapshot,directory);dispatch_async(dispatch_get_main_queue(),^{DragonBindingPicker *vc=owner;if(!vc)return;vc.catalog=enriched;vc.metadataLoading=NO;[vc refreshPickerSearch];[vc updatePickerHelp];});});
     NSArray *priority=@[@(DragonGamepadSlots),@(GLFW_KEY_LEFT_SHIFT),@(GLFW_KEY_RIGHT_SHIFT),@(-GLFW_KEY_LEFT_SHIFT),@(DragonGamepadKeyboard),@(SPECIALBTN_MOUSEPRI),@(SPECIALBTN_MOUSESEC),@(GLFW_KEY_ESCAPE),@(GLFW_KEY_ENTER),@0];
     NSMutableArray *quick=[NSMutableArray new],*other=[self.manual mutableCopy];
     for(NSNumber *code in priority)for(NSDictionary *entry in self.manual)if([entry[@"code"] isEqual:code]&&![entry[@"modifiers"] count]){[quick addObject:entry];[other removeObject:entry];}
@@ -89,10 +119,20 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
     self.pickerHelp=[UILabel new];self.pickerHelp.font=[UIFont systemFontOfSize:12];self.pickerHelp.textColor=UIColor.secondaryLabelColor;self.pickerHelp.numberOfLines=2;[header addSubview:self.pickerHelp];
     self.favoriteFilter=[UIButton buttonWithType:UIButtonTypeSystem];self.favoriteFilter.backgroundColor=DragonGlassCard();self.favoriteFilter.layer.cornerRadius=7;
     [self.favoriteFilter addTarget:self action:@selector(toggleFavoriteFilter) forControlEvents:UIControlEventTouchUpInside];[header addSubview:self.favoriteFilter];
-    [self updatePickerHelp];
+    [self updatePickerHelp];[self buildWidePicker];[self refreshPickerSearch];
 }
 - (void)viewDidLayoutSubviews{
     [super viewDidLayoutSubviews];
+    CGRect safe=CGRectInset(self.view.safeAreaLayoutGuide.layoutFrame,8,4);
+    if(safe.size.width<1||safe.size.height<1)return;
+    BOOL wide=safe.size.width>=650&&safe.size.height>=210;
+    self.wide=wide;self.wideWorkspace.hidden=!wide;self.wideFilters.hidden=!wide;self.tableView.hidden=wide;
+    CGFloat bar=38,searchWidth=wide?MIN(250,safe.size.width*.34):safe.size.width;
+    self.fixedSearch.frame=CGRectMake(CGRectGetMaxX(safe)-searchWidth,safe.origin.y,searchWidth,34);
+    self.wideFilters.frame=CGRectMake(safe.origin.x,safe.origin.y,MAX(1,safe.size.width-searchWidth-8),34);
+    CGRect content=CGRectMake(safe.origin.x,safe.origin.y+bar,safe.size.width,MAX(1,safe.size.height-bar));
+    self.tableView.frame=content;self.wideWorkspace.frame=content;
+    if(wide){[self layoutWidePicker];return;}
     UIView *header=self.tableView.tableHeaderView;if(!header)return;
     CGFloat width=self.tableView.bounds.size.width;UIEdgeInsets safe=self.tableView.safeAreaInsets;
     CGFloat x=safe.left+12,w=MAX(1,width-safe.left-safe.right-24);
@@ -119,18 +159,20 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
     [alert addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){NSString *name=[alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(name.length>48)name=[name substringToIndex:48];self.customName=name;if(self.renameBinding)self.renameBinding(name);}]];
     [self presentViewController:alert animated:YES completion:nil];
 }
-- (void)toggleHold:(UISwitch *)sender{self.holdAcrossMenu=sender.on;}
+- (void)toggleHold:(UISwitch *)sender{self.holdAcrossMenu=sender.on;self.holdSwitch.on=sender.on;self.wideHold.on=sender.on;}
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction{
+    if(self.wide){NSInteger count=self.wideFilters.numberOfSegments;self.wideFilters.selectedSegmentIndex=(self.wideFilters.selectedSegmentIndex+direction+count)%count;[self wideFilterChanged];return YES;}
     NSInteger page=self.category.selectedSegmentIndex;self.category.selectedSegmentIndex=(page+direction+5)%5;[self categoryChanged:self.category];return YES;
 }
 - (void)categoryChanged:(UISegmentedControl *)sender{(void)sender;[self updatePickerHelp];[self.tableView reloadData];[self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];}
-- (void)updateSearchResultsForSearchController:(UISearchController *)searchController{
-    NSString *query=searchController.searchBar.text;self.searchText=query;
+- (BOOL)textFieldShouldReturn:(UITextField *)textField{[textField resignFirstResponder];return YES;}
+- (void)refreshPickerSearch{
+    NSString *query=[self.fixedSearch.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];self.searchText=query;
     NSPredicate *filter=[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){
         (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[DragonBindingFriendlyName(entry[@"name"]) localizedCaseInsensitiveContainsString:query]||[entry[@"display"] localizedCaseInsensitiveContainsString:query]||[entry[@"modName"] localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
     }];
     self.visibleModRows=nil;self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
-    self.shownQuick=[self.quick filteredArrayUsingPredicate:filter];self.shownManual=[self.otherManual filteredArrayUsingPredicate:filter];[self.tableView reloadData];
+    self.shownQuick=[self.quick filteredArrayUsingPredicate:filter];self.shownManual=[self.otherManual filteredArrayUsingPredicate:filter];[self.tableView reloadData];[self reloadWideGroups];
 }
 - (NSArray *)entriesForSection:(NSInteger)s{
     NSInteger page=self.category.selectedSegmentIndex;
@@ -150,18 +192,22 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
     self.visibleModRows=rows.copy;return self.visibleModRows;
 }
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
+    if(self.wide&&button==GLFW_GAMEPAD_BUTTON_X&&[view isKindOfClass:UITableViewCell.class]){
+        NSIndexPath *path=[self.modTable indexPathForCell:(UITableViewCell *)view];if(path&&path.row<self.wideGroups.count){NSDictionary *g=self.wideGroups[path.row];if([g[@"favoriteAllowed"] boolValue]){[self toggleFavoriteMod:g[@"group"]];return YES;}}
+    }
     if(button!=GLFW_GAMEPAD_BUTTON_X||self.category.selectedSegmentIndex!=3||self.searchText.length||![view isKindOfClass:UITableViewCell.class])return NO;
     NSIndexPath *path=[self.tableView indexPathForCell:(UITableViewCell *)view];if(!path||path.section!=1)return NO;
     NSArray *rows=[self entriesForSection:1];if(path.row>=rows.count)return NO;NSString *mid=rows[path.row][@"group"];if(!mid)return NO;
     [self toggleFavoriteMod:mid];return YES;
 }
 - (void)favoriteTapped:(UIButton *)sender{[self toggleFavoriteMod:sender.accessibilityIdentifier];}
-- (void)toggleFavoriteMod:(NSString *)mid{if([self.favoriteMods containsObject:mid])[self.favoriteMods removeObject:mid];else [self.favoriteMods addObject:mid];[NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];self.visibleModRows=nil;[self.tableView reloadData];}
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{return [self entriesForSection:s].count;}
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{if(![self entriesForSection:s].count)return nil;return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.r7.detected":@"dragon.r7.keys",nil);}
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)s{return s==1&&self.category.selectedSegmentIndex>=1&&self.category.selectedSegmentIndex<=3&&![self entriesForSection:s].count?localize(@"dragon.r7.empty",nil):nil;}
+- (void)toggleFavoriteMod:(NSString *)mid{if([self.favoriteMods containsObject:mid])[self.favoriteMods removeObject:mid];else [self.favoriteMods addObject:mid];[NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];self.visibleModRows=nil;[self.tableView reloadData];[self reloadWideGroups];}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return tableView==self.tableView?3:1;}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{if(tableView==self.modTable)return self.wideGroups.count;if(tableView==self.actionTable)return self.wideActions.count;return [self entriesForSection:s].count;}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{if(tableView!=self.tableView)return nil;if(![self entriesForSection:s].count)return nil;return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.r7.detected":@"dragon.r7.keys",nil);}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)s{return tableView==self.tableView&&s==1&&self.category.selectedSegmentIndex>=1&&self.category.selectedSegmentIndex<=3&&![self entriesForSection:s].count?localize(@"dragon.r7.empty",nil):nil;}
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
+    if(tableView!=self.tableView)return [self wideCell:tableView path:path];
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
     NSDictionary *item=[self entriesForSection:path.section][path.row];
     cell.imageView.image=nil;cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=nil;cell.indentationLevel=0;cell.backgroundColor=DragonGlassCard();cell.textLabel.numberOfLines=2;cell.textLabel.lineBreakMode=NSLineBreakByWordWrapping;cell.detailTextLabel.numberOfLines=2;cell.detailTextLabel.lineBreakMode=NSLineBreakByWordWrapping;cell.imageView.contentMode=UIViewContentModeScaleAspectFit;
@@ -175,11 +221,16 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
     }cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
+    if(tableView==self.modTable){if(path.row>=self.wideGroups.count)return;self.selectedGroup=self.wideGroups[path.row][@"group"];self.selectedEntry=nil;[self reloadWideActions];[self.modTable reloadData];return;}
+    if(tableView==self.actionTable){if(path.row>=self.wideActions.count)return;self.selectedEntry=self.wideActions[path.row];[self updateWideAssignment];[self.actionTable reloadData];return;}
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
     if(entry[@"group"]){NSString *mid=entry[@"group"];self.expandedMod=[self.expandedMod isEqual:mid]?nil:mid;self.visibleModRows=nil;[tableView reloadData];return;}
+    [tableView deselectRowAtIndexPath:path animated:NO];[self commitEntry:entry manualChoice:path.section!=1];
+}
+- (void)commitEntry:(NSDictionary *)entry manualChoice:(BOOL)manualChoice{
+    if(!entry)return;[self.view endEditing:YES];
     if([entry[@"unbound"] boolValue]){
-        if(self.supportsSync&&path.section==1){self.pickedEntry(entry,NO);self.navigationItem.searchController.active=NO;[self.navigationController popViewControllerAnimated:YES];return;}
-        [tableView deselectRowAtIndexPath:path animated:NO];
+        if(self.supportsSync&&!manualChoice&&self.pickedEntry){self.pickedEntry(entry,NO);[self.navigationController popViewControllerAnimated:YES];return;}
         UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.r8.unbound",nil) message:localize(@"dragon.r8.unbound_hint",nil) preferredStyle:UIAlertControllerStyleAlert];
         [a addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];return;
     }
@@ -187,11 +238,116 @@ static UIImage *DGPickerIcon(UIImage *image,NSString *fallback){
         NSMutableDictionary *choice=[entry mutableCopy];
         int key=[choice[@"code"] intValue];
         if(self.allowsMenuHold&&self.holdAcrossMenu&&DragonLayerPrefixValid(key)&&!DragonLayerModifierValid(key)&&![choice[@"modifiers"] count])choice[@"holdAcrossMenu"]=@YES;
-        self.pickedEntry(choice,path.section!=1);
+        self.pickedEntry(choice,manualChoice);
     }
-    else if(self.picked)self.picked(entry[@"code"]);self.navigationItem.searchController.active=NO;
+    else if(self.picked)self.picked(entry[@"code"]);
     [self.navigationController popViewControllerAnimated:YES];
 }
+- (UIView *)makeWidePane{
+    UIView *p=[UIView new];p.backgroundColor=DGPickerBackground();p.layer.cornerRadius=9;p.layer.borderWidth=.65;p.layer.borderColor=[UIColor colorWithRed:.40 green:.20 blue:.24 alpha:1].CGColor;p.clipsToBounds=YES;[self.wideWorkspace addSubview:p];return p;
+}
+- (UITableView *)makeWideTable:(UIView *)pane{
+    UITableView *t=[[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];t.delegate=self;t.dataSource=self;t.backgroundColor=UIColor.clearColor;t.separatorColor=[UIColor colorWithWhite:1 alpha:.09];t.rowHeight=44;t.estimatedRowHeight=44;t.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;t.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[pane addSubview:t];return t;
+}
+- (void)buildWidePicker{
+    self.wideFilters=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.r12.all",nil),@"Minecraft",@"DBC",localize(@"dragon.r7.mods",nil),localize(@"dragon.r7.keys",nil),@"★"]];
+    self.wideFilters.selectedSegmentIndex=0;self.wideFilters.selectedSegmentTintColor=DGPickerWine();[self.wideFilters setTitleTextAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]} forState:UIControlStateNormal];[self.wideFilters addTarget:self action:@selector(wideFilterChanged) forControlEvents:UIControlEventValueChanged];[self.view addSubview:self.wideFilters];
+    self.wideWorkspace=[UIView new];[self.view addSubview:self.wideWorkspace];self.modPane=[self makeWidePane];self.actionPane=[self makeWidePane];self.assignmentPane=[self makeWidePane];
+    self.modTitle=DGPickerLabel(@"Mods",14,YES);self.actionTitle=DGPickerLabel(localize(@"dragon.r12.controls",nil),14,YES);
+    [self.modPane addSubview:self.modTitle];[self.actionPane addSubview:self.actionTitle];self.modTable=[self makeWideTable:self.modPane];self.actionTable=[self makeWideTable:self.actionPane];
+    UILabel *heading=DGPickerLabel(localize(@"dragon.r12.assignment",nil),14,YES);heading.tag=1201;[self.assignmentPane addSubview:heading];
+    self.assignmentScroll=[UIScrollView new];self.assignmentScroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[self.assignmentPane addSubview:self.assignmentScroll];
+    UIStackView *stack=[UIStackView new];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=6;stack.alignment=UIStackViewAlignmentFill;stack.translatesAutoresizingMaskIntoConstraints=NO;[self.assignmentScroll addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[[stack.leadingAnchor constraintEqualToAnchor:self.assignmentScroll.contentLayoutGuide.leadingAnchor constant:8],[stack.trailingAnchor constraintEqualToAnchor:self.assignmentScroll.contentLayoutGuide.trailingAnchor constant:-8],[stack.topAnchor constraintEqualToAnchor:self.assignmentScroll.contentLayoutGuide.topAnchor constant:4],[stack.bottomAnchor constraintEqualToAnchor:self.assignmentScroll.contentLayoutGuide.bottomAnchor constant:-8],[stack.widthAnchor constraintEqualToAnchor:self.assignmentScroll.frameLayoutGuide.widthAnchor constant:-16]]];
+    self.selectedTitle=DGPickerLabel(@"—",15,YES);self.sourceTitle=DGPickerLabel(@"",12,NO);self.sourceTitle.textColor=DGPickerGold();self.selectedKey=DGPickerLabel(@"—",13,YES);self.targetTitle=DGPickerLabel(@"",14,YES);self.targetTitle.textColor=DGPickerGold();
+    [stack addArrangedSubview:self.selectedTitle];[stack addArrangedSubview:self.sourceTitle];[stack addArrangedSubview:self.selectedKey];[stack addArrangedSubview:self.targetTitle];
+    self.confirmButton=DGPickerButton(localize(@"dragon.r12.link",nil),self,@selector(confirmWide));[self.confirmButton.heightAnchor constraintEqualToConstant:44].active=YES;[stack addArrangedSubview:self.confirmButton];
+    UIStackView *buttons=[UIStackView new];buttons.axis=UILayoutConstraintAxisHorizontal;buttons.spacing=5;buttons.distribution=UIStackViewDistributionFillEqually;
+    self.noneButton=DGPickerButton(@"NONE",self,@selector(wideNone));self.wideRename=DGPickerButton(localize(@"dragon.r9.rename",nil),self,@selector(renameCurrent));self.wideRename.hidden=!self.renameBinding;[buttons addArrangedSubview:self.noneButton];[buttons addArrangedSubview:self.wideRename];[buttons.heightAnchor constraintEqualToConstant:40].active=YES;[stack addArrangedSubview:buttons];
+    if(self.allowsMenuHold){self.inheritButton=DGPickerButton(localize(@"dragon.layers.inherit",nil),self,@selector(wideInherit));[self.inheritButton.heightAnchor constraintEqualToConstant:40].active=YES;[stack addArrangedSubview:self.inheritButton];UIStackView *hold=[UIStackView new];hold.axis=UILayoutConstraintAxisHorizontal;hold.spacing=4;hold.alignment=UIStackViewAlignmentCenter;UILabel *label=DGPickerLabel(localize(@"dragon.studio.hold_menu",nil),11,NO);label.numberOfLines=2;[label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];self.wideHold=[UISwitch new];self.wideHold.on=self.holdAcrossMenu;[self.wideHold addTarget:self action:@selector(toggleHold:) forControlEvents:UIControlEventValueChanged];[hold addArrangedSubview:label];[hold addArrangedSubview:self.wideHold];[stack addArrangedSubview:hold];}
+    self.previewDiagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectZero];self.previewDiagram.userInteractionEnabled=NO;self.previewDiagram.accessibilityElementsHidden=YES;self.previewDiagram.guideActionLabels=@{};self.previewDiagram.guideSelectedButton=self.targetButton;NSMutableSet *highlights=[NSMutableSet new];if(self.targetLayer==1||self.targetLayer==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)];if(self.targetLayer==2||self.targetLayer==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)];self.previewDiagram.guideHighlightedButtons=highlights;
+    [self.previewDiagram.heightAnchor constraintEqualToConstant:92].active=YES;[stack addArrangedSubview:self.previewDiagram];self.previewDiagram.hidden=!self.targetButton;
+    self.wideWorkspace.hidden=YES;self.wideFilters.hidden=YES;
+}
+- (void)layoutWidePicker{
+    CGFloat w=self.wideWorkspace.bounds.size.width,h=self.wideWorkspace.bounds.size.height,gap=6;
+    CGFloat left=floor((w-gap*2)*.285),right=floor((w-gap*2)*.29),mid=w-gap*2-left-right;
+    self.modPane.frame=CGRectMake(0,0,left,h);self.actionPane.frame=CGRectMake(left+gap,0,mid,h);self.assignmentPane.frame=CGRectMake(left+mid+gap*2,0,right,h);
+    self.modTitle.frame=CGRectMake(8,4,left-16,30);self.actionTitle.frame=CGRectMake(8,4,mid-16,30);[self.assignmentPane viewWithTag:1201].frame=CGRectMake(8,4,right-16,30);
+    self.modTable.frame=CGRectMake(0,34,left,MAX(1,h-34));self.actionTable.frame=CGRectMake(0,34,mid,MAX(1,h-34));self.assignmentScroll.frame=CGRectMake(0,34,right,MAX(1,h-34));
+}
+- (void)wideFilterChanged{self.selectedGroup=nil;self.selectedEntry=nil;[self reloadWideGroups];}
+- (NSString *)wideName:(NSDictionary *)entry{return [entry[@"disabled"] boolValue]?@"NONE":entry[@"display"]?:DragonBindingFriendlyName(entry[@"name"]);}
+- (NSString *)wideKey:(NSDictionary *)entry{
+    if(!entry)return @"—";if([entry[@"unbound"] boolValue]||[entry[@"disabled"] boolValue])return @"NONE";
+    if([entry[@"pickerManual"] boolValue])return entry[@"value"]?:@"—";
+    NSString *key=nil;for(NSDictionary *e in self.manual)if([e[@"code"] isEqual:entry[@"code"]]&&![e[@"modifiers"] count]){key=e[@"name"];break;}
+    if(!key.length)return entry[@"value"]?:@"—";NSMutableArray *parts=[NSMutableArray new];for(NSNumber *modifier in entry[@"modifiers"]){int k=modifier.intValue;[parts addObject:k==GLFW_KEY_LEFT_CONTROL?@"Ctrl":k==GLFW_KEY_LEFT_SHIFT?@"Shift":k==GLFW_KEY_LEFT_ALT?@"Alt":modifier.stringValue];}[parts addObject:key];return [parts componentsJoinedByString:@" + "];
+}
+- (void)reloadWideGroups{
+    if(!self.wideWorkspace)return;
+    NSInteger tab=self.wideFilters.selectedSegmentIndex;NSMutableDictionary *groups=[NSMutableDictionary new];NSMutableArray *order=[NSMutableArray new];
+    void(^add)(NSString *,NSString *,UIImage *,NSDictionary *,BOOL,BOOL)=^(NSString *gid,NSString *name,UIImage *image,NSDictionary *entry,BOOL manual,BOOL favorite){
+        NSMutableDictionary *group=groups[gid];if(!group){group=[@{@"group":gid,@"name":name,@"items":[NSMutableArray new],@"favoriteAllowed":@(favorite)} mutableCopy];if(image)group[@"modIcon"]=image;groups[gid]=group;[order addObject:gid];}
+        NSMutableDictionary *item=[entry mutableCopy];item[@"pickerManual"]=@(manual);[group[@"items"] addObject:item];
+    };
+    if(tab==0){for(NSDictionary *e in self.shownQuick)add(@"__quick",localize(@"dragon.r7.quick",nil),nil,e,YES,NO);}
+    if(tab==4||(tab==0&&self.searchText.length)){for(NSDictionary *e in self.shownManual)add(@"__keys",localize(@"dragon.r7.keys",nil),nil,e,YES,NO);}
+    if(tab!=4)for(NSDictionary *e in self.shownCatalog){
+        NSInteger cat=DragonBindingCategory(e[@"name"]);if((tab==1&&cat!=0)||(tab==2&&cat!=1)||(tab==3&&cat==0))continue;
+        NSString *gid=cat==0?@"__minecraft":e[@"modID"]?: (cat==1?@"__dbc":@"__other");
+        NSString *name=cat==0?@"Minecraft":e[@"modName"]?: (cat==1?@"DBC":localize(@"dragon.r9.other",nil));
+        BOOL favorite=![gid isEqual:@"__other"];if(tab==5&&(!favorite||![self.favoriteMods containsObject:gid]))continue;
+        add(gid,name,e[@"modIcon"],e,NO,favorite);
+    }
+    [order sortUsingComparator:^NSComparisonResult(NSString *a,NSString *b){
+        if([a isEqual:@"__quick"]!=[b isEqual:@"__quick"])return [a isEqual:@"__quick"]?NSOrderedAscending:NSOrderedDescending;
+        BOOL af=[self.favoriteMods containsObject:a],bf=[self.favoriteMods containsObject:b];if(af!=bf)return af?NSOrderedAscending:NSOrderedDescending;
+        if([a isEqual:@"__other"]!=[b isEqual:@"__other"])return [a isEqual:@"__other"]?NSOrderedDescending:NSOrderedAscending;
+        return [groups[a][@"name"] localizedCaseInsensitiveCompare:groups[b][@"name"]];
+    }];
+    NSMutableArray *result=[NSMutableArray new];for(NSString *gid in order)[result addObject:groups[gid]];
+    self.wideGroups=result.copy;
+    if(!groups[self.selectedGroup?:@""]){
+        self.selectedGroup=nil;self.selectedEntry=nil;
+        if(self.currentAction.length)for(NSDictionary *g in self.wideGroups){for(NSDictionary *e in g[@"items"])if(![e[@"pickerManual"] boolValue]&&[e[@"name"] isEqual:self.currentAction]){self.selectedGroup=g[@"group"];self.selectedEntry=e;break;}if(self.selectedGroup)break;}
+        if(!self.selectedGroup)self.selectedGroup=[self.wideGroups firstObject][@"group"];
+    }
+    self.modTitle.text=[NSString stringWithFormat:@"%@ · %lu",tab==4?localize(@"dragon.r7.keys",nil):localize(@"dragon.r7.mods",nil),(unsigned long)self.wideGroups.count];[self.modTable reloadData];[self reloadWideActions];
+}
+- (void)reloadWideActions{
+    NSDictionary *group=nil;for(NSDictionary *g in self.wideGroups)if([g[@"group"] isEqual:self.selectedGroup]){group=g;break;}
+    self.wideActions=group[@"items"]?:@[];
+    if(![self.wideActions containsObject:self.selectedEntry?:@{}])self.selectedEntry=self.wideActions.firstObject;
+    self.actionTitle.text=group?[NSString stringWithFormat:@"%@ · %lu",group[@"name"],(unsigned long)self.wideActions.count]:localize(@"dragon.r7.empty",nil);
+    [self.actionTable reloadData];[self.actionTable setContentOffset:CGPointZero animated:NO];[self updateWideAssignment];
+}
+- (UITableViewCell *)wideCell:(UITableView *)table path:(NSIndexPath *)path{
+    BOOL isMod=table==self.modTable;NSDictionary *item=isMod?self.wideGroups[path.row]:self.wideActions[path.row];
+    UITableViewCell *cell=[table dequeueReusableCellWithIdentifier:@"wide"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"wide"];
+    BOOL chosen=isMod?[item[@"group"] isEqual:self.selectedGroup]:[item isEqual:self.selectedEntry];
+    cell.backgroundColor=chosen?DGPickerWine():DGPickerBackground();cell.textLabel.textColor=UIColor.whiteColor;cell.textLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightMedium];cell.textLabel.numberOfLines=2;cell.textLabel.lineBreakMode=NSLineBreakByWordWrapping;
+    cell.detailTextLabel.font=[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];cell.detailTextLabel.textColor=DGPickerGold();cell.detailTextLabel.adjustsFontSizeToFitWidth=YES;cell.detailTextLabel.minimumScaleFactor=.75;
+    cell.accessoryView=nil;cell.imageView.contentMode=UIViewContentModeScaleAspectFit;
+    if(isMod){cell.textLabel.text=item[@"name"];cell.detailTextLabel.text=[NSString stringWithFormat:@"%lu",(unsigned long)[item[@"items"] count]];cell.imageView.image=DGPickerIcon(item[@"modIcon"],[item[@"group"] isEqual:@"__minecraft"]?@"cube":@"shippingbox");if([item[@"favoriteAllowed"] boolValue]){UIButton *star=[UIButton buttonWithType:UIButtonTypeSystem];star.frame=CGRectMake(0,0,34,44);star.tintColor=DGPickerGold();star.accessibilityIdentifier=item[@"group"];star.accessibilityLabel=localize(@"dragon.r10.favorites",nil);[star setImage:[UIImage systemImageNamed:[self.favoriteMods containsObject:item[@"group"]]?@"star.fill":@"star"] forState:UIControlStateNormal];[star addTarget:self action:@selector(favoriteTapped:) forControlEvents:UIControlEventTouchUpInside];cell.accessoryView=star;}}
+    else{cell.textLabel.text=[self wideName:item];cell.detailTextLabel.text=[self wideKey:item];cell.imageView.image=nil;}
+    cell.accessibilityLabel=[NSString stringWithFormat:@"%@, %@",cell.textLabel.text?:@"",cell.detailTextLabel.text?:@""];return cell;
+}
+- (void)updateWideAssignment{
+    NSDictionary *e=self.selectedEntry;self.selectedTitle.text=e?[self wideName:e]:@"—";NSString *source=nil;for(NSDictionary *g in self.wideGroups)if([g[@"group"] isEqual:self.selectedGroup]){source=g[@"name"];break;}
+    self.sourceTitle.text=source?:@"";self.sourceTitle.hidden=!source.length;
+    self.selectedKey.text=e?[NSString stringWithFormat:@"%@: %@",localize([e[@"pickerManual"] boolValue]?@"dragon.r7.keys":@"dragon.r12.minecraft_key",nil),[self wideKey:e]]:@"—";
+    NSString *button=self.targetButton?DGButtonTitle(self.targetButton,@"—"):@"—";NSString *prefix=self.targetLayer==1?@"LB + ":self.targetLayer==2?@"RB + ":self.targetLayer==3?@"LB + RB + ":self.targetLayer==4?@"Menus · ":@"";
+    self.targetTitle.text=[NSString stringWithFormat:@"Xbox: %@%@",prefix,button];
+    self.confirmButton.enabled=e!=nil;self.confirmButton.alpha=e?1:.4;
+}
+- (void)confirmWide{if(self.selectedEntry)[self commitEntry:self.selectedEntry manualChoice:[self.selectedEntry[@"pickerManual"] boolValue]];}
+- (void)wideNone{
+    for(NSDictionary *e in self.manual)if([e[@"disabled"] boolValue]){[self commitEntry:e manualChoice:YES];return;}
+    if(!self.allowsMenuHold)for(NSDictionary *e in self.manual)if([e[@"code"] intValue]==0){[self commitEntry:e manualChoice:YES];return;}
+}
+- (void)wideInherit{if(!self.allowsMenuHold)return;for(NSDictionary *e in self.manual)if([e[@"code"] intValue]==0&&![e[@"disabled"] boolValue]){[self commitEntry:e manualChoice:YES];return;}}
+- (BOOL)dragonGamepadPrefersFocusedScroll{return self.wide;}
 @end
 
 static void DGApplyBaseChoice(NSMutableDictionary *entry,NSDictionary *choice,BOOL manualChoice){
@@ -312,6 +468,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     }
     picker.manual=manual;picker.allowsMenuHold=YES;picker.supportsSync=YES;
     NSDictionary *current=DGLayerMap(mapping,layer)[button.stringValue];
+    picker.targetButton=button;picker.targetLayer=layer;picker.currentAction=current[@"action"];
     picker.holdAcrossMenu=[current isKindOfClass:NSDictionary.class]&&([current[@"holdAcrossMenu"] boolValue]||[current[@"label"] isEqual:@"dragon.dbc.actions"]);
     picker.pickedEntry=^(NSDictionary *entry,BOOL manualChoice){
         NSNumber *code=entry[@"code"];NSDictionary *binding=nil;
@@ -767,7 +924,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(!entry||(button.intValue==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu")))return nil;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];picker.catalog=self.catalog;
     picker.manual=section==2?self.manual:[self.manual filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item,NSDictionary *bindings){(void)bindings;return [item[@"code"] intValue]!=DragonGamepadKeyboard&&[item[@"code"] intValue]!=DragonGamepadSlots;}]];
-    picker.supportsSync=YES;picker.customName=entry[@"customName"];
+    picker.supportsSync=YES;picker.customName=entry[@"customName"];picker.targetButton=button;picker.targetLayer=page;picker.currentAction=entry[@"action"];
     picker.pickedEntry=^(NSDictionary *choice,BOOL manualChoice){DGApplyBaseChoice(entry,choice,manualChoice);if(changed)changed();};
     picker.renameBinding=^(NSString *name){if(name.length)entry[@"customName"]=name;else [entry removeObjectForKey:@"customName"];if(changed)changed();};return picker;
 }
@@ -778,7 +935,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(section==2)picker.manual=self.manual;
     else picker.manual=[self.manual filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item,NSDictionary *bindings){(void)bindings;return [item[@"code"] intValue]!=DragonGamepadKeyboard&&[item[@"code"] intValue]!=DragonGamepadSlots;}]];
     __weak typeof(self) owner=self;
-    picker.supportsSync=YES;picker.customName=entry[@"customName"];
+    picker.supportsSync=YES;picker.customName=entry[@"customName"];picker.targetButton=entry[@"gamepad_button"];picker.targetLayer=section==2?4:0;picker.currentAction=entry[@"action"];
     picker.pickedEntry=^(NSDictionary *choice,BOOL manualChoice){DGApplyBaseChoice(entry,choice,manualChoice);owner.title=@"Dragon Gamepad Studio";[owner refreshVisualMap];[owner.tableView reloadData];};
     picker.renameBinding=^(NSString *name){if(name.length)entry[@"customName"]=name;else [entry removeObjectForKey:@"customName"];[owner refreshVisualMap];};
     [self.navigationController pushViewController:picker animated:YES];

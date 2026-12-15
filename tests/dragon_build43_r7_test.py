@@ -6,7 +6,7 @@ n=Path("Natives/input/DragonNativeGamepad.m").read_text()
 assert "DragonBindingCategory(entry" in e and "return 2;" in m
 assert "key_" in m and "options.txt" in m and "writeToFile" not in m
 assert "xray" not in m.lower() and "x-ray" not in m.lower()
-assert "self.pickedEntry(choice,path.section!=1)" in e
+assert "[self commitEntry:entry manualChoice:path.section!=1]" in e and "self.pickedEntry(choice,manualChoice)" in e
 assert "dragonGamepadStepSection:" in e and "dragon.r7.mods" in e
 k=s.split("@implementation DragonGamepadKeyboardController",1)[1].split("@end",1)[0]
 assert "GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER" in k and "GLFW_KEY_DPAD_UP:GLFW_KEY_DPAD_DOWN" in k

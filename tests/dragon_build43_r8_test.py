@@ -10,6 +10,6 @@ assert "if(saveCopy)[owner dragonSaveDraft]" in e
 assert "dragonCloseQuickGuide{if(self.dragonInGameStudio)[self exitButtonSelector]" in e
 assert 'old==0' in m and 'key.keyboard.unknown' in m and '@"unbound":@YES' in m
 assert 'unique.intValue!=GLFW_KEY_UNKNOWN?unique:nil' in m
-assert 'if([entry[@"unbound"] boolValue])' in e and 'dragon.r8.unbound_hint' in e
+assert 'if([entry[@"unbound"] boolValue])' in e and 'dragon.r8.unbound_hint' in e and 'self.supportsSync&&!manualChoice&&self.pickedEntry' in e
 assert 'if([item[@"unbound"] boolValue])continue' in e
 print("R8 unified Studio, retained draft safety and no-key discovery checks passed")

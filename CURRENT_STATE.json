@@ -4,7 +4,7 @@
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
   "code_sha": "9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f",
-  "revision": "43 R11 (incremento inicial, Performance)",
+  "revision": "43 R12",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -109,16 +109,17 @@
     }
   ],
   "device_validation": "R11 initial tested partially by owner on iPhone, functions broadly working per report; visual not implemented, thermal serious and fluctuating swap FPS observed. No full homologation.",
-  "authorized_work": "R11 approved visual selector and Dragon Performance opt-in monitor; direct Minecraft rebinding from Studio is a requirement to investigate, not implemented. Preserve R10 corrections.",
-  "next_action": "Finish approved three-column selector before expanding scope. Fix search overlap and improve mod attribution/fallback; validate R11 Key Sync, NONE, rename, favorites, capture and overlay isolation. After gamepad functional approval, establish repeatable performance baseline and investigate optimizations; no renderer/JVM rewrite authorized.",
+  "authorized_work": "Implement approved red three-column selector with compact Xbox representation, preserve existing controls and R11 Performance.",
+  "next_action": "Verify R12 CI and artifacts, correct failures, then test new three-column picker in landscape and compact fallback on iPhone. Validate gamepad focus/scroll, capture, NONE/inherit/rename and Key Sync. Direct rebinding Java pending.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
-    "R11 visual: approved three columns, eliminate search overlap, real icons and counts, no small subtitles",
-    "Validate R11 Key Sync, NONE, rename, favorites, mod grouping and capture on device",
-    "Dragon Performance: refine placement to avoid HUD, evaluate FPS estimate and thermal under controlled conditions",
+    "Validate R12 visual and functional behavior on iPhone",
+    "Direct Minecraft rebinding: safe version-specific integration pending",
+    "Improve unknown mod metadata based on actual JARs",
+    "Dragon Performance placement and controlled testing",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Future performance phase: baseline and incremental optimization before considering renderer/engine architecture; no Java rewrite commitment"
+    "Future performance phase"
   ],
   "continuity_only": false,
   "live_status_required": true

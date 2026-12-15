@@ -864,3 +864,10 @@
 "dragon.performance.serious" = "Serious";
 "dragon.performance.critical" = "Critical";
 "dragon.performance.thermal" = "Thermal state:";
+
+"dragon.r12.controls" = "Controls";
+"dragon.r12.search" = "Search mod or control…";
+"dragon.r12.all" = "All";
+"dragon.r12.assignment" = "Assignment";
+"dragon.r12.link" = "Bind";
+"dragon.r12.minecraft_key" = "Minecraft key";
