@@ -3,7 +3,7 @@
 Leia [START_HERE.md](START_HERE.md) e [CURRENT_STATE.json](CURRENT_STATE.json) primeiro. Este arquivo é um resumo substituível; o histórico original permanece em HANDOFF.md e documentos complementares.
 
 ## Estado
-- R12 código atual: f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e; correção do teste de escopo; Alpha 49656791420 in_progress. MP4 ainda ausente.
+- R12 código atual: f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e; Alpha 49656791420 completed/success. Full/Slim disponíveis; teste físico pendente. MP4 ausente nesta build.
 - R12: novo seletor de três colunas implementado em fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119; CI 49472049125 completed/failure. Validação no iPhone pendente. R11 continua disponível para rollback.
 - R11 incremento inicial Dragon Performance: código 9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f; CI 49464283295 completed/success. Visual completo e rebinding direto Java não implementados.
 - R10 corretiva: 93266a93cb7eb94e09a53fff97f1965edd7914c7; CI 49461776989 completed/success. R9 testada parcialmente e não homologada; ver seção R10 abaixo.
@@ -86,3 +86,6 @@ Proprietário autorizou corrigir a R12 e incorporar o vídeo com som na mesma re
 
 ## R12 — correção do escopo do teste (15/12/2026)
 Run 49583608215, job 152681427818, falhou antes da compilação em tests/dragon_build43_r12_test.py linha 7: assert global proibia UIEdgeInsets safe também no método independente layoutStudioHeader, onde é válido. Testes anteriores, inclusive joystick, Build42 e R10/Performance, passaram no log. Commit f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e: restringe asserções à função viewDidLayoutSubviews do seletor; exige CGRect safe, UIEdgeInsets tableInsets, aritmética dos insets e ausência da declaração conflitante nesse escopo. Verificação equivalente das novas condições passou sobre fonte obtida do GitHub; execução Python/compilação nativa ainda dependem do CI. Sem alteração de código nativo, HUD, controles ou player nesta correção. Alpha 49656791420 in_progress; consultar por SHA. MP4 original permanece fora do repositório; hash local confirmado 6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6, inclusão e validação física pendentes. Não declarar IPA ou intro pronta antes de verificar.
+
+## R12 — CI Alpha concluída (15/12/2026)
+Código f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e; run 49656791420, job 152944263238, completed/success. Testes automatizados, compilação, verificação de identidade e uploads passaram. Full https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420/artifacts/16936997030 (190244615 bytes, expira 22/12/2026 22:10:55 UTC); Slim https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420/artifacts/16936531248 (34927443 bytes, expira 22/12/2026 22:11:06 UTC). Ambos não expirados. Reprodutor nativo presente, MP4 original ausente nesta build; intro será pulada. R12 não homologada fisicamente. Próxima ação: teste físico do seletor e gamepad; incluir MP4 aprovado e verificar nova compilação com recurso, sem reiniciar desenvolvimento. R7 última homologação explícita.

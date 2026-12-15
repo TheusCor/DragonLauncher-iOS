@@ -16,10 +16,29 @@
     {
       "id": 49656791420,
       "sha": "f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420",
-      "observed_date": "2026-12-15"
+      "observed_date": "2026-12-15",
+      "job_id": 152944263238,
+      "artifacts": [
+        {
+          "id": 16936997030,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 190244615,
+          "expired": false,
+          "expires": "2026-12-22T22:10:55Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420/artifacts/16936997030"
+        },
+        {
+          "id": 16936531248,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 34927443,
+          "expired": false,
+          "expires": "2026-12-22T22:11:06Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420/artifacts/16936531248"
+        }
+      ]
     },
     {
       "id": 49583608215,
@@ -146,9 +165,9 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R12 and native intro not tested on iPhone; R11 partial, R7 last explicit owner approval",
+  "device_validation": "R12 compiled successfully; physical test pending; R7 last explicit approval.",
   "authorized_work": "Owner authorized R12 native compile correction plus startup video integration in same revision; preserve controls, existing storage and Performance.",
-  "next_action": "Verify Alpha CI for scoped R12 regression fix f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e; if failure inspect real log. Upload approved original Natives/resources/DragonIntro.mp4 (asset still absent), validate checksum and both IPA variants from asset-containing SHA, then physical tests.",
+  "next_action": "R12 source-only CI passed; provide Full/Slim IPA and validate picker/gamepad on iPhone 15. Upload approved original DragonIntro.mp4 to Natives/resources/DragonIntro.mp4 and verify new asset-containing CI and on-device intro. Build44 only after approval.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R12 visual and functional behavior on iPhone",
