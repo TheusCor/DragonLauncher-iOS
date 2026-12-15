@@ -3,7 +3,7 @@
   "checkpoint_date": "2026-12-15",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "86b740dbc7a11b4823a22e92924fe72f0b356952",
+  "code_sha": "f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e",
   "revision": "43 R12",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
@@ -14,12 +14,23 @@
   },
   "ci_snapshots": [
     {
+      "id": 49656791420,
+      "sha": "f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49656791420",
+      "observed_date": "2026-12-15"
+    },
+    {
       "id": 49583608215,
       "sha": "86b740dbc7a11b4823a22e92924fe72f0b356952",
-      "status": "queued",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49583608215",
-      "observed_date": "2026-12-15"
+      "observed_date": "2026-12-15",
+      "job_id": 152681427818,
+      "failure_step": "Test floating joystick movement math",
+      "failure_detail": "tests/dragon_build43_r12_test.py line 7: global negative assertion also matched valid UIEdgeInsets safe inside layoutStudioHeader; prior regression tests passed."
     },
     {
       "id": 49539428289,
@@ -137,7 +148,7 @@
   ],
   "device_validation": "R12 and native intro not tested on iPhone; R11 partial, R7 last explicit owner approval",
   "authorized_work": "Owner authorized R12 native compile correction plus startup video integration in same revision; preserve controls, existing storage and Performance.",
-  "next_action": "Upload exact approved DragonIntro.mp4 to Natives/resources/DragonIntro.mp4 (connector cannot transfer local binary); verify SHA256 6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6, then verify Alpha CI for SHA containing asset, IPA full/slim presence and physical validation. Current source-only run can compile R12 with intro skipped; do not label as intro complete.",
+  "next_action": "Verify Alpha CI for scoped R12 regression fix f9c23b5fc3d60a2f4d768d58f724d183e83b4b1e; if failure inspect real log. Upload approved original Natives/resources/DragonIntro.mp4 (asset still absent), validate checksum and both IPA variants from asset-containing SHA, then physical tests.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R12 visual and functional behavior on iPhone",
