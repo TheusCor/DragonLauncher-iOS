@@ -16,10 +16,28 @@
     {
       "id": 49464283295,
       "sha": "9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49464283295",
-      "updated_at": "2026-12-15T04:35:48Z"
+      "updated_at": "2026-12-15T05:01:12Z",
+      "artifacts": [
+        {
+          "id": 16844844824,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "expired": false,
+          "size": 190221168,
+          "expires": "2026-12-22T05:00:42Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49464283295/artifacts/16844844824"
+        },
+        {
+          "id": 16844809834,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "expired": false,
+          "size": 34903573,
+          "expires": "2026-12-22T05:01:01Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49464283295/artifacts/16844809834"
+        }
+      ]
     },
     {
       "id": 49461776989,
@@ -92,7 +110,7 @@
   ],
   "device_validation": "R9 not approved; R10 and initial R11 not device validated",
   "authorized_work": "R11 approved visual selector and Dragon Performance opt-in monitor; direct Minecraft rebinding from Studio is a requirement to investigate, not implemented. Preserve R10 corrections.",
-  "next_action": "R10 CI successful; validate on device or test inherited changes directly in R11 after successful CI. Verify initial R11 Performance CI, finish approved visual picker and validate before final R11. Direct Java rebinding remains investigation.",
+  "next_action": "R11 initial Performance increment CI successful; validate on iPhone including inherited R10 controls. Finish approved visual picker; direct Java rebinding remains investigation.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "R11 approved three-column visual selector not yet implemented",
