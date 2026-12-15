@@ -12,5 +12,10 @@ assert "wideNone" in e and "wideInherit" in e and "renameCurrent" in e
 assert "self.previewDiagram.guideSelectedButton=self.targetButton" in e
 assert "self.previewDiagram.userInteractionEnabled=NO" in e
 assert "dragonGamepadPrefersFocusedScroll" in n
+scroll=n.split("- (BOOL)scrollAmount:(CGFloat)amount {",1)[1].split("- (BOOL)stepTabs:",1)[0]
+assert "respondsToSelector:@selector(dragonGamepadPrefersFocusedScroll)" in scroll
+assert "if(focused)return [self moveScroll:[self directionalScroll]" in scroll
+assert "return [self moveScroll:[self primaryScroll]" in scroll
+assert "- (BOOL)dragonGamepadPrefersFocusedScroll{return self.wide;}" in e
 assert "DGApplyBaseChoice" in e and "dragonSync" in e
 print("R12 three-pane picker, fixed search, independent lists and shared assignment source checks passed")

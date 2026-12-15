@@ -16,5 +16,7 @@ assert "safe.size.height*.37" in k and "safe.size.width*.68" in k
 assert "dragonGamepadShortcut:focusedView:" in n and "if(shortcuts)" in n
 assert "dragon.r6.edit_button" in e and "self.visualCards[code]==view" in e
 assert "dragon.r6.quick_actions" in e and "dragon.r6.shift_left" in e and "dragon.r6.shift_right" in e
-assert "self.pickedEntry(choice,path.section!=1)" in e
+assert "[self commitEntry:entry manualChoice:path.section!=1]" in e
+assert "self.pickedEntry(choice,manualChoice)" in e
+assert "manualChoice:[self.selectedEntry" in e
 print("Build 43 R6 slot stepping, isolated keyboard shortcuts and direct editing checks passed")

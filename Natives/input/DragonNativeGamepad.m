@@ -250,7 +250,9 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     // RS always scrolls the current content page, independent of focus.
     UIViewController *front=self.front;
     BOOL focused=[front respondsToSelector:@selector(dragonGamepadPrefersFocusedScroll)]&&[(id<DragonNativeSectionNavigation>)front dragonGamepadPrefersFocusedScroll];
-    return [self moveScroll:focused?[self directionalScroll]:[self primaryScroll] amount:amount refocus:NO];
+    // Only the opt-in multi-pane picker follows focus; other screens retain primary scrolling.
+    if(focused)return [self moveScroll:[self directionalScroll] amount:amount refocus:NO];
+    return [self moveScroll:[self primaryScroll] amount:amount refocus:NO];
 }
 - (BOOL)stepTabs:(NSInteger)direction {
     UIViewController *front=self.front;

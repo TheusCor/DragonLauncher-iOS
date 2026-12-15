@@ -16,10 +16,10 @@
     {
       "id": 49472049125,
       "sha": "fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49472049125",
-      "updated_at": "2026-12-15T05:34:19Z"
+      "updated_at": "2026-12-15T05:49:14Z"
     },
     {
       "id": 49464283295,
@@ -118,7 +118,7 @@
   ],
   "device_validation": "R12 pending device validation; initial R11 tested partially, R7 last explicit approval",
   "authorized_work": "Implement approved red three-column selector with compact Xbox representation, preserve existing controls and R11 Performance.",
-  "next_action": "Verify R12 CI and artifacts, correct failures, then test new three-column picker in landscape and compact fallback on iPhone. Validate gamepad focus/scroll, capture, NONE/inherit/rename and Key Sync. Direct rebinding Java pending.",
+  "next_action": "R12 initial CI failed Build42 source assertion at prebuild. Verify corrective CI preserving primary scroll default and focused scroll opt-in; R6 source check adapted to shared commitEntry flow without removing coverage. Test iPhone only after successful IPA.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R12 visual and functional behavior on iPhone",
