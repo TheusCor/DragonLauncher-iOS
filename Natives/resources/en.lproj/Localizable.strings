@@ -849,3 +849,12 @@
 
 "dragon.r9.assign" = "Assign";
 "dragon.r9.assign_hint" = "Select a Minecraft binding first · L3 modifier";
+
+"dragon.r10.legacy_capture" = "Select a Minecraft binding, then pick a key · Legacy Forge";
+"dragon.r10.mods_help" = "A: expand/collapse · X or star: favorite · Search name or key";
+"dragon.r10.search_help" = "Search name, action or key. LB/RB changes category.";
+"dragon.r10.loading" = "Identifying installed mods…";
+"dragon.r10.favorites" = "★ Favorites";
+"dragon.r10.all_mods" = "All mods";
+"dragon.r10.expand" = "actions · Open";
+"dragon.r10.collapse" = "actions · Close";

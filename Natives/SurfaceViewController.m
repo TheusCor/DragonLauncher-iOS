@@ -313,6 +313,7 @@ extern bool isUseStackQueueCall;
 @property(nonatomic) BOOL upper;
 @property(nonatomic) NSInteger keyPage;
 @property(nonatomic) BOOL assignmentOpen;
+@property(nonatomic) BOOL legacyAssignment;
 @property(nonatomic) NSInteger assignmentPage,assignmentModifier;
 @property(nonatomic) BOOL commandsOpen;
 @property(nonatomic) NSInteger editingFavorite;
@@ -330,7 +331,7 @@ extern bool isUseStackQueueCall;
     PLProfiles *profiles=PLProfiles.current;self.favoritesKey=[NSString stringWithFormat:@"dragon.chat.favorites.%@.%@",profiles.profilePath?:@"",profiles.selectedProfileName?:@"Default"];
     NSArray *stored=[NSUserDefaults.standardUserDefaults arrayForKey:self.favoritesKey];
     NSString *version=[PLProfiles resolveKeyForCurrentProfile:@"lastVersionId"]?:@"";
-    BOOL legacy=[version containsString:@"1.7.10"]||[version containsString:@"1.8.9"]||[version containsString:@"1.12.2"];
+    BOOL legacy=[version containsString:@"1.7.10"]||[version containsString:@"1.8.9"]||[version containsString:@"1.12.2"];self.legacyAssignment=legacy;
     NSArray *defaults=@[legacy?@"/gamemode 0":@"/gamemode survival",legacy?@"/gamemode 1":@"/gamemode creative",legacy?@"/gamemode 2":@"/gamemode adventure",@"/time set day",@"/time set night",@"/weather clear"];
     self.favorites=[defaults mutableCopy];
     for(NSUInteger i=0;i<MIN(stored.count,self.favorites.count);i++)if([stored[i] isKindOfClass:NSString.class]&&[stored[i] length]<=100)self.favorites[i]=stored[i];
@@ -338,7 +339,8 @@ extern bool isUseStackQueueCall;
 }
 - (void)viewDidLayoutSubviews{
     [super viewDidLayoutSubviews];CGRect safe=self.view.safeAreaLayoutGuide.layoutFrame;
-    CGFloat w=MIN(470,MAX(1,safe.size.width*.68)),h=MIN(150,MAX(1,safe.size.height*.37));
+    CGFloat w=self.assignmentOpen?MIN(560,MAX(1,safe.size.width*.78)):MIN(470,MAX(1,safe.size.width*.68));
+    CGFloat h=self.assignmentOpen?MIN(190,MAX(1,safe.size.height*.52)):MIN(150,MAX(1,safe.size.height*.37));
     self.panel.frame=CGRectMake(CGRectGetMidX(safe)-w*.5,safe.origin.y+4,w,h);
     CGRect body=CGRectInset(self.panel.bounds,5,5);
     self.commandHint.frame=CGRectMake(body.origin.x,body.origin.y,body.size.width,18);
@@ -370,7 +372,7 @@ extern bool isUseStackQueueCall;
             [self addRow:@[@"assign:325:Num 5",@"assign:326:Num 6",@"assign:327:Num 7",@"assign:328:Num 8",@"assign:329:Num 9"]];
             [self addRow:@[@"assign:330:Num .",@"assign:331:Num /",@"assign:332:Num *",@"assign:333:Num -",@"assign:334:Num +",@"assign:335:Num Enter"]];
         }
-        [self addRow:@[@"ASSIGN:MOD",@"ASSIGN:NEXT",@"ASSIGN:NONE",@"ASSIGN:BACK"]];[self.view setNeedsLayout];return;
+        [self addRow:self.legacyAssignment?@[@"ASSIGN:NEXT",@"ASSIGN:NONE",@"ASSIGN:BACK"]:@[@"ASSIGN:MOD",@"ASSIGN:NEXT",@"ASSIGN:NONE",@"ASSIGN:BACK"]];[self.view setNeedsLayout];return;
     }
     if(self.commandsOpen&&self.editingFavorite<0){
         for(NSUInteger i=0;i<self.favorites.count;i+=2)[self addRow:@[[NSString stringWithFormat:@"fav:%lu",(unsigned long)i],[NSString stringWithFormat:@"fav:%lu",(unsigned long)(i+1)]]];
@@ -410,7 +412,7 @@ extern bool isUseStackQueueCall;
     [self.rows addArrangedSubview:row];
 }
 - (void)refreshCommandHint{
-    if(self.assignmentOpen){self.commandHint.text=localize(@"dragon.r9.assign_hint",nil);return;}
+    if(self.assignmentOpen){self.commandHint.text=localize(self.legacyAssignment?@"dragon.r10.legacy_capture":@"dragon.r9.assign_hint",nil);return;}
     self.commandHint.text=self.editingFavorite>=0?[NSString stringWithFormat:@"%@: %@",localize(@"dragon.r7.edit",nil),self.favoriteDraft?:@""]:localize(self.commandsOpen?@"dragon.r7.commands_hint":@"dragon.r7.history_hint",nil);
 }
 - (void)emitKeyboardText:(NSString *)text{
@@ -425,7 +427,7 @@ extern bool isUseStackQueueCall;
     if(self.assignmentOpen){
         if(button==GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER){self.assignmentPage=(self.assignmentPage+1)%4;[self rebuildKeys];return YES;}
         if(button==GLFW_GAMEPAD_BUTTON_LEFT_BUMPER){self.assignmentPage=(self.assignmentPage+3)%4;[self rebuildKeys];return YES;}
-        if(button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB){self.assignmentModifier=(self.assignmentModifier+1)%4;[self rebuildKeys];return YES;}
+        if(button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB){if(!self.legacyAssignment){self.assignmentModifier=(self.assignmentModifier+1)%4;[self rebuildKeys];}return YES;}
         if(button==GLFW_GAMEPAD_BUTTON_X||button==GLFW_GAMEPAD_BUTTON_Y||button==GLFW_GAMEPAD_BUTTON_START||button==GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER||button==GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER)return YES;
         if(button==GLFW_GAMEPAD_BUTTON_B){self.assignmentOpen=NO;[self rebuildKeys];return YES;}return NO;
     }
@@ -466,7 +468,7 @@ extern bool isUseStackQueueCall;
         NSArray *parts=[key componentsSeparatedByString:@":"];int code=none?GLFW_KEY_ESCAPE:[parts[1] intValue];
         const int modifierKeys[]={0,GLFW_KEY_LEFT_CONTROL,GLFW_KEY_LEFT_SHIFT,GLFW_KEY_LEFT_ALT};
         const int modifierMasks[]={0,GLFW_MOD_CONTROL,GLFW_MOD_SHIFT,GLFW_MOD_ALT};
-        int modifier=none?0:modifierKeys[self.assignmentModifier],mask=none?0:modifierMasks[self.assignmentModifier];
+        int modifier=none||self.legacyAssignment?0:modifierKeys[self.assignmentModifier],mask=none||self.legacyAssignment?0:modifierMasks[self.assignmentModifier];
         if(!mouse&&modifier==code){modifier=0;mask=0;}
         // Dispatch after the overlay closes, only to the waiting Java GUI.
         [self dismissViewControllerAnimated:NO completion:^{if(isGrabbing)return;
@@ -1196,12 +1198,14 @@ extern bool isUseStackQueueCall;
     return touch == nil || touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled;
 }
 
-- (void)dragonToggleGamepadKeyboard {
+- (void)dragonToggleGamepadKeyboard {[self dragonPresentGamepadKeyboard:NO];}
+- (void)dragonOpenKeyAssignment {[self dragonPresentGamepadKeyboard:YES];}
+- (void)dragonPresentGamepadKeyboard:(BOOL)assignment {
     if(isGrabbing||self.presentedViewController||self.dragonMenuOpen)return;
     [self dragonCancelFloatingMovement];
     if(self.inputTextField.isFirstResponder){[self.inputTextField resignFirstResponder];self.inputTextField.alpha=1.0f;}
     self.dragonGamepadKeyboardOpened=NO;
-    DragonGamepadKeyboardController *keyboard=[DragonGamepadKeyboardController new];keyboard.modalPresentationStyle=UIModalPresentationOverFullScreen;
+    DragonGamepadKeyboardController *keyboard=[DragonGamepadKeyboardController new];keyboard.assignmentOpen=assignment;keyboard.modalPresentationStyle=UIModalPresentationOverFullScreen;
     [self presentViewController:keyboard animated:NO completion:nil];
 }
 - (void)dragonSetSlotMode:(BOOL)enabled {

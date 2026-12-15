@@ -747,3 +747,12 @@
 
 "dragon.r9.assign" = "Atribuir";
 "dragon.r9.assign_hint" = "Selecione antes um controle no Minecraft · L3 modificador";
+
+"dragon.r10.legacy_capture" = "Controle selecionado? Escolha uma tecla · Forge legado";
+"dragon.r10.mods_help" = "A: abrir/fechar mod · X ou estrela: favorito · Pesquise nome ou tecla";
+"dragon.r10.search_help" = "Pesquise nome, função ou tecla. LB/RB muda categoria.";
+"dragon.r10.loading" = "Identificando mods instalados…";
+"dragon.r10.favorites" = "★ Favoritos";
+"dragon.r10.all_mods" = "Todos os mods";
+"dragon.r10.expand" = "funções · Abrir";
+"dragon.r10.collapse" = "funções · Fechar";

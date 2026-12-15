@@ -19,6 +19,7 @@ static NSMutableSet<NSNumber *> *menuHoldButtons;
 static NSMutableDictionary<NSNumber *,NSNumber *> *pendingLeadActions;
 static NSString *loadedMapFile;
 static DragonLayerState layerState;
+static unsigned menuKeyboardShoulders,menuKeyboardConsumed;
 static NSMutableDictionary<NSNumber *,NSNumber *> *buttonBindings,*keyCounts;
 static NSMutableDictionary<NSNumber *,NSArray<NSNumber *> *> *buttonModifiers;
 static NSDictionary *resolvedModifiers;
@@ -343,6 +344,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     [pendingLeadActions removeAllObjects];
     movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=next;
     DragonLayerReset(&layerState);
+    menuKeyboardShoulders=0;menuKeyboardConsumed=0;
     DragonMenuChordCancel(&centerChord);
     // Keep physicalDown until release: a key held across contexts must not trigger a different binding.
 }
@@ -391,6 +393,19 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_B&&vc.dragonMenuOpen)[self toggleNativeMenu];
             return;
         }
+        if(inputContext==2&&layersEnabled){
+            unsigned shoulder=DragonLayerShoulder(controllerKeycode);
+            if(shoulder){
+                menuKeyboardShoulders|=shoulder;
+                menuKeyboardConsumed&=~shoulder;
+                if(menuKeyboardShoulders==DragonLayerBoth)menuKeyboardConsumed|=DragonLayerBoth;
+                return; // Do not send either shoulder to Java while a capture may be waiting.
+            }
+            if(controllerKeycode==GLFW_GAMEPAD_BUTTON_Y&&menuKeyboardShoulders==DragonLayerBoth){
+                menuKeyboardConsumed|=DragonLayerBoth;
+                [self reset];[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonOpenKeyAssignment];return;
+            }
+        }
         if(inputContext==1&&layersEnabled){
             unsigned shoulder=DragonLayerShoulder(controllerKeycode);
             if(shoulder){DragonLayerPress(&layerState,shoulder,CACurrentMediaTime());return;}
@@ -431,6 +446,18 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
         [physicalDown removeObject:code];
         if(controllerKeycode==slotDirection){slotDirection=-1;slotRepeatAt=0;}
         unsigned shoulder=DragonLayerShoulder(controllerKeycode);
+        if(inputContext==2&&layersEnabled&&shoulder&&(menuKeyboardShoulders&shoulder)){
+            BOOL consumed=(menuKeyboardConsumed&shoulder)!=0;
+            menuKeyboardShoulders&=~shoulder;menuKeyboardConsumed&=~shoulder;
+            // Single menu shoulder preserves its tap action. R3 remains the held Shift.
+            if(!consumed&&!DragonExplicitNone(baseMetadataMenu[code])){
+                int key=DragonMenuKey(controllerKeycode,[self keyForButton:controllerKeycode]);
+                NSArray *mods=baseModifiersMenu[code];
+                if(key==DragonGamepadKeyboard){[self reset];[(SurfaceViewController *)UIWindow.mainWindow.rootViewController dragonToggleGamepadKeyboard];}
+                else if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
+                else if(key!=GLFW_KEY_UNKNOWN){for(NSNumber *m in mods)[self holdKey:m.intValue pressed:YES];[self holdKey:key pressed:YES];[self holdKey:key pressed:NO];for(NSNumber *m in mods.reverseObjectEnumerator)[self holdKey:m.intValue pressed:NO];}
+            }return;
+        }
         if(inputContext==1&&layersEnabled&&shoulder){
             if(DragonLayerRelease(&layerState,shoulder,CACurrentMediaTime())){
                 int key=[self keyForButton:controllerKeycode];
