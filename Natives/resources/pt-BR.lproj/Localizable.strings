@@ -733,3 +733,8 @@
 "dragon.r7.commands" = "LB · Comandos";
 "dragon.r7.history_hint" = "LT anterior · RT próximo (chat)";
 "dragon.r7.invalid" = "Use / seguido do comando";
+
+"dragon.r8.live" = "Ativo · role para ver opções";
+"dragon.r8.draft" = "Rascunho · salve uma cópia";
+"dragon.r8.unbound" = "Sem tecla (NONE)";
+"dragon.r8.unbound_hint" = "O comando foi detectado, mas não tem tecla. Atribua uma em Opções > Controles do Minecraft, salve e reabra o Studio.";

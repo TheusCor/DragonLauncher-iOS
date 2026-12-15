@@ -835,3 +835,8 @@
 "dragon.r7.commands" = "LB · Commands";
 "dragon.r7.history_hint" = "LT previous · RT next (chat)";
 "dragon.r7.invalid" = "Use / followed by a command";
+
+"dragon.r8.live" = "Active · scroll for options";
+"dragon.r8.draft" = "Draft · save a copy";
+"dragon.r8.unbound" = "No key (NONE)";
+"dragon.r8.unbound_hint" = "The action was detected but has no key. Assign one in Minecraft Options > Controls, save and reopen Studio.";

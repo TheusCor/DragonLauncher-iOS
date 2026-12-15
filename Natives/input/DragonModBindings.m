@@ -43,8 +43,9 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
         if(sep.location==NSNotFound||sep.location<4||sep.location+1>=line.length)continue;
         NSString *name=[line substringWithRange:NSMakeRange(4,sep.location-4)];
         NSString *value=[[line substringFromIndex:sep.location+1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        int code=0;NSScanner *scan=[NSScanner scannerWithString:value];int old;
-        if([scan scanInt:&old]&&scan.isAtEnd)code=DragonMouseKey(DragonLegacyKeyToGLFW(old));
+        int code=0;BOOL unbound=[value caseInsensitiveCompare:@"NONE"]==NSOrderedSame||[value isEqualToString:@"key.keyboard.unknown"];
+        NSScanner *scan=[NSScanner scannerWithString:value];int old;
+        if([scan scanInt:&old]&&scan.isAtEnd){unbound=old==0;code=DragonMouseKey(DragonLegacyKeyToGLFW(old));}
         else if([value isEqualToString:@"key.mouse.left"])code=SPECIALBTN_MOUSEPRI;
         else if([value isEqualToString:@"key.mouse.right"])code=SPECIALBTN_MOUSESEC;
         else if([value isEqualToString:@"key.mouse.middle"])code=SPECIALBTN_MOUSEMID;
@@ -55,6 +56,7 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
             code=[codes[ [@"GLFW_KEY_" stringByAppendingString:key] ] intValue];
         }
         if(code!=0&&code!=GLFW_KEY_UNKNOWN)[out addObject:@{@"name":name,@"value":value,@"code":@(code)}];
+        else if(unbound)[out addObject:@{@"name":name,@"value":value,@"code":@0,@"unbound":@YES}];
         if(out.count>=2048)break;
     }
     return [out sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return [a[@"name"] localizedCaseInsensitiveCompare:b[@"name"]];}];
@@ -80,5 +82,5 @@ NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *act
     NSMutableSet *keys=[NSMutableSet new];
     for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class]&&[entry[@"name"] caseInsensitiveCompare:action]==NSOrderedSame&&[entry[@"code"] isKindOfClass:NSNumber.class])
         [keys addObject:entry[@"code"]];
-    return keys.count==1?keys.anyObject:nil;
+    NSNumber *unique=keys.count==1?keys.anyObject:nil;return unique.intValue!=GLFW_KEY_UNKNOWN?unique:nil;
 }

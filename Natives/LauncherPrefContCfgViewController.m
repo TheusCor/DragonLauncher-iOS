@@ -91,10 +91,15 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
     NSDictionary *item=[self entriesForSection:path.section][path.row];
-    NSString *name=DragonBindingDisplayName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;cell.detailTextLabel.text=item[@"value"];cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,item[@"value"]];return cell;
+    NSString *name=DragonBindingDisplayName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;NSString *detail=[item[@"unbound"] boolValue]?localize(@"dragon.r8.unbound",nil):item[@"value"];cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
+    if([entry[@"unbound"] boolValue]){
+        [tableView deselectRowAtIndexPath:path animated:NO];
+        UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.r8.unbound",nil) message:localize(@"dragon.r8.unbound_hint",nil) preferredStyle:UIAlertControllerStyleAlert];
+        [a addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];return;
+    }
     if(self.pickedEntry){
         NSMutableDictionary *choice=[entry mutableCopy];
         int key=[choice[@"code"] intValue];
@@ -332,7 +337,8 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 @property(nonatomic,strong) UISegmentedControl *diagramSegments;
 @property(nonatomic,strong) DragonXboxDiagram *controllerDiagram;
 @property(nonatomic,strong) UIButton *diagramEye;
-@property(nonatomic,strong) UIButton *headerSave,*layerToggle;
+@property(nonatomic,strong) UIButton *headerSave,*layerToggle,*editButton,*trainingButton;
+@property(nonatomic,strong) NSNumber *selectedVisualButton;
 @property(nonatomic,strong) UILabel *visualHint;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *,UIButton *> *visualCards;
 @end
@@ -362,16 +368,16 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     for(NSNumber *key in friendly)labels[key]=friendly[key];
     for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
-    self.diagramSection=1;
+    self.diagramSection=self.dragonInGameStudio&&!self.dragonOpenedInGameplay?2:1;
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(1,self.tableView.bounds.size.width),308)];
     UISegmentedControl *seg=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.guide.normal",nil),@"LB",@"RB",@"LB+RB",localize(@"controller_configurator.section.menu_mappings",nil)]];
-    self.diagramSegments=seg;seg.selectedSegmentIndex=0;
+    self.diagramSegments=seg;seg.selectedSegmentIndex=self.diagramSection==2?4:0;
     [seg setTitleTextAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:12 weight:UIFontWeightMedium]} forState:UIControlStateNormal];[seg addTarget:self action:@selector(diagramMode:) forControlEvents:UIControlEventValueChanged];[header addSubview:seg];
     DragonXboxDiagram *diagram=[[DragonXboxDiagram alloc] initWithFrame:CGRectZero];self.controllerDiagram=diagram;
     diagram.markingsHidden=getPrefBool(@"control.dragon_gamepad_diagram_hidden");
     UIButton *eye=[UIButton buttonWithType:UIButtonTypeSystem];self.diagramEye=eye;eye.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
     [eye addTarget:self action:@selector(toggleDiagramMarkings:) forControlEvents:UIControlEventTouchUpInside];[header addSubview:eye];[self refreshDiagramEye];
-    __weak typeof(self) owner=self;diagram.choose=^(NSInteger code){[owner editVisualButton:@(code)];};[header addSubview:diagram];
+    __weak typeof(self) owner=self;diagram.choose=^(NSInteger code){if(owner.dragonInGameStudio)[owner selectVisualButton:@(code)];else [owner editVisualButton:@(code)];};[header addSubview:diagram];
     self.visualCards=[NSMutableDictionary new];
     for(NSArray *item in [self visualButtonOrder]){
         UIButton *card=[UIButton buttonWithType:UIButtonTypeSystem];card.tag=[item[1] integerValue];card.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeft;
@@ -381,6 +387,12 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     }
     self.visualHint=[UILabel new];self.visualHint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];self.visualHint.textColor=[UIColor colorWithWhite:.8 alpha:1];self.visualHint.numberOfLines=2;
     [header addSubview:self.visualHint];
+    if(self.dragonInGameStudio){
+        self.editButton=[UIButton buttonWithType:UIButtonTypeSystem];self.editButton.backgroundColor=DragonGlassCard();self.editButton.layer.cornerRadius=7;self.editButton.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];self.editButton.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];self.editButton.titleLabel.adjustsFontSizeToFitWidth=YES;
+        [self.editButton addTarget:self action:@selector(editSelectedVisualButton) forControlEvents:UIControlEventTouchUpInside];[header addSubview:self.editButton];
+        self.trainingButton=[UIButton buttonWithType:UIButtonTypeSystem];self.trainingButton.backgroundColor=DragonGlassCard();self.trainingButton.layer.cornerRadius=7;self.trainingButton.tintColor=self.editButton.tintColor;self.trainingButton.titleLabel.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];self.trainingButton.titleLabel.adjustsFontSizeToFitWidth=YES;
+        [self.trainingButton addTarget:self action:@selector(toggleStudioTraining) forControlEvents:UIControlEventTouchUpInside];[header addSubview:self.trainingButton];self.selectedVisualButton=@(GLFW_GAMEPAD_BUTTON_A);
+    }
     self.layerToggle=[UIButton buttonWithType:UIButtonTypeSystem];self.layerToggle.backgroundColor=DragonGlassCard();self.layerToggle.layer.cornerRadius=8;
     self.layerToggle.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];self.layerToggle.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];self.layerToggle.titleLabel.adjustsFontSizeToFitWidth=YES;
     [self.layerToggle addTarget:self action:@selector(toggleVisualLayers) forControlEvents:UIControlEventTouchUpInside];[header addSubview:self.layerToggle];
@@ -409,7 +421,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     NSDictionary *entry=[self baseEntryForButton:button section:section];NSNumber *code=[entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:@0;
     if(section==2)return self.codeLabels[code]?:code.stringValue;
     NSMutableOrderedSet *actual=[NSMutableOrderedSet new];
-    for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[actual addObject:DragonBindingDisplayName(item[@"name"])];
+    for(NSDictionary *item in self.catalog)if(code.intValue!=0&&[item[@"code"] isEqual:code])[actual addObject:DragonBindingDisplayName(item[@"name"])];
     return actual.count==1?actual.firstObject:(self.codeLabels[code]?:code.stringValue);
 }
 - (NSString *)visualLayerName:(NSDictionary *)entry button:(NSNumber *)button{
@@ -427,15 +439,32 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(code)[parts addObject:self.codeLabels[code]?:code.stringValue];
     return parts.count?[parts componentsJoinedByString:@" + "]:localize(@"dragon.gamepad.unassigned",nil);
 }
+- (BOOL)dragonShowsLiveBindings{return self.dragonInGameStudio&&[self.fileName isEqualToString:[ControllerInput dragonLoadedMapName]]&&[self.baseline isEqual:[self snapshot]];}
+- (NSString *)liveBindingName:(NSDictionary *)entry page:(NSInteger)page{
+    NSString *system=entry[@"system"];
+    if([system isEqual:@"guide"])return @"Dragon Guide";
+    if([system isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
+    if([system isEqual:@"slots"])return localize(@"dragon.r6.slots",nil);
+    if([system isEqual:@"shoulder"]&&page>=1&&page<=3)return localize(@"dragon.guide.modifier",nil);
+    NSString *label=entry[@"label"];
+    if([entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
+    if(label.length)return localize(label,nil);
+    NSString *action=entry[@"action"];if(action.length)return DragonBindingDisplayName(action);
+    NSNumber *code=entry[@"keycode"]?:@0;
+    if(page!=4&&code.intValue!=0){NSMutableOrderedSet *names=[NSMutableOrderedSet new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[names addObject:DragonBindingDisplayName(item[@"name"])];if(names.count==1)return names.firstObject;}
+    return self.codeLabels[code]?:code.stringValue;
+}
 - (void)refreshVisualMap{
     if(!self.visualCards)return;
     NSInteger page=self.diagramSegments.selectedSegmentIndex;BOOL layer=page>=1&&page<=3,enabled=[self visualLayersEnabled];
     NSMutableDictionary *labels=[NSMutableDictionary new];NSMutableSet *highlights=[NSMutableSet new];
+    BOOL live=[self dragonShowsLiveBindings]&&(!layer||enabled);
     for(NSArray *item in [self visualButtonOrder]){
         NSNumber *button=item[1];UIButton *card=self.visualCards[button];BOOL reserved=layer&&!DragonLayerSupports(button.intValue);
         BOOL guide=button.intValue==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu");
         NSDictionary *entry=layer?DGLayerMap(self.mapping,page)[button.stringValue]:nil;
         NSString *name=reserved?localize(@"dragon.studio.reserved",nil):layer?[self visualLayerName:entry button:button]:[self visualBaseName:button section:page==4?2:1];
+        if(live&&!reserved){NSDictionary *effective=[ControllerInput dragonGuideBindingForButton:button.integerValue page:page];name=[self liveBindingName:effective page:page];}
         labels[button]=name;card.enabled=!reserved&&!guide;
         [card setTitle:[NSString stringWithFormat:@"%@ · %@",item[0],name] forState:UIControlStateNormal];
         card.accessibilityLabel=[NSString stringWithFormat:@"%@: %@",item[0],name];
@@ -443,17 +472,46 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
         if(changed)[highlights addObject:button];
         card.backgroundColor=changed?[UIColor colorWithRed:.33 green:.10 blue:.16 alpha:1]:DragonGlassCard();
         card.alpha=reserved?.46:1;
+        BOOL selected=self.dragonInGameStudio&&[button isEqual:self.selectedVisualButton];
+        card.layer.borderWidth=selected?1.3:0;card.layer.borderColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1].CGColor;
+        if(selected)card.backgroundColor=[UIColor colorWithRed:.39 green:.22 blue:.14 alpha:1];
     }
     if(page==1||page==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)];
     if(page==2||page==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)];
     self.controllerDiagram.guideActionLabels=labels;self.controllerDiagram.guideHighlightedButtons=highlights;
     self.visualHint.text=localize(layer?@"dragon.studio.edit_layer_hint":@"dragon.studio.edit_hint",nil);
+    if(self.dragonInGameStudio){
+        NSNumber *button=self.selectedVisualButton?:@(GLFW_GAMEPAD_BUTTON_A);NSString *buttonName=DGButtonTitle(button,nil);
+        self.controllerDiagram.guideSelectedButton=button;
+        NSString *status=localize(live?@"dragon.r8.live":@"dragon.r8.draft",nil);
+        NSMutableArray *parts=[NSMutableArray new];if(live){NSDictionary *entry=[ControllerInput dragonGuideBindingForButton:button.integerValue page:page];for(NSNumber *m in entry[@"modifiers"])[parts addObject:self.codeLabels[m]?:m.stringValue];if([entry[@"holdAcrossMenu"] boolValue])[parts addObject:localize(@"dragon.guide.hold_menu",nil)];}
+        self.visualHint.text=[NSString stringWithFormat:@"%@ · %@\n%@%@",buttonName,labels[button]?:@"",status,parts.count?[NSString stringWithFormat:@" · %@",[parts componentsJoinedByString:@" + "]]:@""];
+        self.editButton.enabled=self.visualCards[button].enabled;
+        [self.editButton setTitle:[NSString stringWithFormat:localize(@"dragon.r6.edit_button",nil),buttonName] forState:UIControlStateNormal];
+        self.trainingButton.hidden=page!=4;self.trainingButton.enabled=[self dragonShowsLiveBindings];
+        [self.trainingButton setTitle:localize([ControllerInput dragonTrainingMode]?@"dragon.guide.training_on":@"dragon.guide.training_off",nil) forState:UIControlStateNormal];
+    }
     [self.layerToggle setTitle:localize(enabled?@"dragon.studio.layers_on":@"dragon.studio.layers_off",nil) forState:UIControlStateNormal];
     self.headerSave.titleLabel.adjustsFontSizeToFitWidth=YES;
     self.layerToggle.backgroundColor=enabled?[UIColor colorWithRed:.30 green:.17 blue:.13 alpha:1]:DragonGlassCard();
 }
 - (void)toggleVisualLayers{self.mapping[@"dragonLayersEnabled"]=@(![self visualLayersEnabled]);[self refreshVisualMap];[self.tableView reloadData];}
-- (void)tapVisualCard:(UIButton *)button{[self editVisualButton:@(button.tag)];}
+- (void)selectVisualButton:(NSNumber *)button{if(!self.visualCards[button].enabled)return;self.selectedVisualButton=button;[self refreshVisualMap];}
+- (void)tapVisualCard:(UIButton *)button{if(self.dragonInGameStudio)[self selectVisualButton:@(button.tag)];else [self editVisualButton:@(button.tag)];}
+- (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
+    if(!self.dragonInGameStudio||button!=GLFW_GAMEPAD_BUTTON_X)return NO;
+    for(NSNumber *code in self.visualCards)if(self.visualCards[code]==view){[self selectVisualButton:code];break;}
+    if(view&&view!=self.editButton&&![self.visualCards.allValues containsObject:view])return NO;
+    [self editSelectedVisualButton];return YES;
+}
+- (void)editSelectedVisualButton{
+    if(!self.editButton.enabled||!self.selectedVisualButton)return;
+    BOOL saveCopy=[self dragonShowsLiveBindings];__weak typeof(self) owner=self;
+    UIViewController *picker=[self dragonPickerForButton:self.selectedVisualButton page:self.diagramSegments.selectedSegmentIndex changed:^{if(saveCopy)[owner dragonSaveDraft];else [owner refreshVisualMap];}];
+    if(picker)[self.navigationController pushViewController:picker animated:YES];
+}
+- (void)toggleStudioTraining{if(![self dragonShowsLiveBindings])return;[ControllerInput dragonSetTrainingMode:![ControllerInput dragonTrainingMode]];[self exitButtonSelector];}
+- (void)dragonCloseQuickGuide{if(self.dragonInGameStudio)[self exitButtonSelector];}
 - (void)editVisualButton:(NSNumber *)button{
     NSInteger page=self.diagramSegments.selectedSegmentIndex;
     if(page>=1&&page<=3){
@@ -490,6 +548,14 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     self.visualHint.frame=CGRectMake(x+4,detailY,MAX(1,usable*.62-8),l.detail);
     self.layerToggle.frame=CGRectMake(x+usable*.64,detailY+2,usable*.36,MAX(1,l.detail-4));
     self.headerSave.frame=CGRectMake(x,detailY+l.detail+l.gap,usable,l.footer);
+    if(self.dragonInGameStudio){
+        self.visualHint.frame=CGRectMake(x+4,detailY,MAX(1,usable*.72-8),l.detail);
+        self.editButton.frame=CGRectMake(x+usable*.73,detailY+2,usable*.27,MAX(1,l.detail-4));
+        CGFloat footerY=detailY+l.detail+l.gap,layerWidth=usable*.28,trainingWidth=self.trainingButton.hidden?0:usable*.24;
+        self.layerToggle.frame=CGRectMake(x,footerY,layerWidth-3,l.footer);
+        self.trainingButton.frame=CGRectMake(x+layerWidth,footerY,MAX(0,trainingWidth-3),l.footer);
+        self.headerSave.frame=CGRectMake(x+layerWidth+trainingWidth,footerY,usable-layerWidth-trainingWidth,l.footer);
+    }
 }
 - (void)refreshDiagramEye{
     BOOL hidden=self.controllerDiagram.markingsHidden;
@@ -504,8 +570,8 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];if(self.navigationController.viewControllers.count>1)self.navigationItem.hidesBackButton=YES;[self refreshVisualMap];[self.tableView reloadData];if(self.dragonOfferPresetOnAppear){self.dragonOfferPresetOnAppear=NO;[self offerDBC];}
 }
-- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex==4?2:1;self.controllerDiagram.guideSelectedButton=nil;[self refreshVisualMap];[self.tableView reloadData];}
-- (BOOL)dragonGamepadStepSection:(NSInteger)direction{self.diagramSegments.selectedSegmentIndex=DragonGuideStepPage((int)self.diagramSegments.selectedSegmentIndex,(int)direction,5);[self diagramMode:self.diagramSegments];return YES;}
+- (void)diagramMode:(UISegmentedControl *)sender{self.diagramSection=sender.selectedSegmentIndex==4?2:1;self.controllerDiagram.guideSelectedButton=nil;[self refreshVisualMap];[self.tableView reloadData];[self.view setNeedsLayout];}
+- (BOOL)dragonGamepadStepSection:(NSInteger)direction{self.diagramSegments.selectedSegmentIndex=DragonGuideStepPage((int)self.diagramSegments.selectedSegmentIndex,(int)direction,5);[self diagramMode:self.diagramSegments];if(self.dragonInGameStudio)[self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];return YES;}
 - (void)loadMap:(NSString *)file{
     self.fileName=file.lastPathComponent;
     NSData *data=[NSData dataWithContentsOfFile:[DGMapFolder() stringByAppendingPathComponent:self.fileName]];
@@ -621,7 +687,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 - (NSNumber *)catalogKey:(NSArray<NSString *> *)terms fallback:(int)fallback{
     NSMutableSet *matches=[NSMutableSet new];
     for(NSDictionary *item in self.catalog){
-        NSString *name=[item[@"name"] lowercaseString];
+        if([item[@"unbound"] boolValue])continue;NSString *name=[item[@"name"] lowercaseString];
         for(NSString *term in terms)if([name isEqualToString:term]||[name hasSuffix:[@"." stringByAppendingString:term]]){[matches addObject:item[@"code"]];break;}
     }
     return matches.count==1?matches.anyObject:@(fallback);
