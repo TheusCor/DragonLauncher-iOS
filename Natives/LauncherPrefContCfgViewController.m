@@ -43,6 +43,9 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic,strong) NSMutableSet *favoriteMods;
 @property(nonatomic,copy) NSString *favoriteModsKey;
 @property(nonatomic,strong) NSArray *visibleModRows;
+@property(nonatomic) BOOL supportsSync;
+@property(nonatomic,copy) void(^renameBinding)(NSString *);
+@property(nonatomic,copy) NSString *customName;
 @end
 @implementation DragonBindingPicker
 - (void)viewDidLoad{
@@ -70,6 +73,14 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         toggle.on=self.holdAcrossMenu;[toggle addTarget:self action:@selector(toggleHold:) forControlEvents:UIControlEventValueChanged];
         [header addSubview:label];[header addSubview:toggle];self.tableView.tableHeaderView=header;
     }
+    if(self.renameBinding)self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:localize(@"dragon.r9.rename",nil) style:UIBarButtonItemStylePlain target:self action:@selector(renameCurrent)];
+}
+- (void)renameCurrent{
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:localize(@"dragon.r9.rename",nil) message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field){field.placeholder=localize(@"dragon.r9.auto_name",nil);field.text=self.customName;}];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"Cancel",nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){NSString *name=[alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(name.length>48)name=[name substringToIndex:48];self.customName=name;if(self.renameBinding)self.renameBinding(name);}]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 - (void)toggleHold:(UISwitch *)sender{self.holdAcrossMenu=sender.on;}
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction{
@@ -124,6 +135,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
     if(entry[@"group"]){NSString *mid=entry[@"group"];self.expandedMod=[self.expandedMod isEqual:mid]?nil:mid;[tableView reloadData];return;}
     if([entry[@"unbound"] boolValue]){
+        if(self.supportsSync&&path.section==1){self.pickedEntry(entry,NO);self.navigationItem.searchController.active=NO;[self.navigationController popViewControllerAnimated:YES];return;}
         [tableView deselectRowAtIndexPath:path animated:NO];
         UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.r8.unbound",nil) message:localize(@"dragon.r8.unbound_hint",nil) preferredStyle:UIAlertControllerStyleAlert];
         [a addAction:[UIAlertAction actionWithTitle:localize(@"OK",nil) style:UIAlertActionStyleCancel handler:nil]];[self presentViewController:a animated:YES completion:nil];return;
@@ -139,6 +151,13 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 @end
 
+static void DGApplyBaseChoice(NSMutableDictionary *entry,NSDictionary *choice,BOOL manualChoice){
+    for(NSString *field in @[@"action",@"dragonSync",@"dragonNone",@"modifiers"])[entry removeObjectForKey:field];
+    NSNumber *code=choice[@"code"]?:@0;entry[@"keycode"]=code;
+    if(!manualChoice){entry[@"action"]=choice[@"name"];entry[@"dragonSync"]=@YES;}
+    else if(!code.intValue)entry[@"dragonNone"]=@YES;
+    else if([choice[@"modifiers"] count])entry[@"modifiers"]=choice[@"modifiers"];
+}
 // Layer data is a separate, optional extension of the existing per-profile JSON.
 static NSDictionary *DGLayerMap(NSDictionary *root,NSInteger layer){
     NSDictionary *all=[root[@"dragonLayers"] isKindOfClass:NSDictionary.class]?root[@"dragonLayers"]:@{};
@@ -248,21 +267,24 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
             [manual addObject:@{@"name":name,@"value":name,@"code":code,@"modifiers":@[mod[1]]}];
         }
     }
-    picker.manual=manual;picker.allowsMenuHold=YES;
+    picker.manual=manual;picker.allowsMenuHold=YES;picker.supportsSync=YES;
     NSDictionary *current=DGLayerMap(mapping,layer)[button.stringValue];
     picker.holdAcrossMenu=[current isKindOfClass:NSDictionary.class]&&([current[@"holdAcrossMenu"] boolValue]||[current[@"label"] isEqual:@"dragon.dbc.actions"]);
     picker.pickedEntry=^(NSDictionary *entry,BOOL manualChoice){
         NSNumber *code=entry[@"code"];NSDictionary *binding=nil;
         if([entry[@"disabled"] boolValue])binding=@{@"keycode":@0,@"disabled":@YES};
-        else if(code.intValue!=0){
-            NSMutableDictionary *value=[@{@"keycode":code} mutableCopy];
-            if(!manualChoice)value[@"action"]=entry[@"name"];
+        else if(code.intValue!=0||!manualChoice){
+            NSMutableDictionary *value=[@{@"keycode":code?:@0} mutableCopy];
+            if(!manualChoice){value[@"action"]=entry[@"name"];value[@"dragonSync"]=@YES;}
             if([entry[@"modifiers"] isKindOfClass:NSArray.class])value[@"modifiers"]=entry[@"modifiers"];
             if([entry[@"holdAcrossMenu"] boolValue])value[@"holdAcrossMenu"]=@YES;
             binding=value;
         }
+        if(binding){NSString *name=DGLayerMap(mapping,layer)[button.stringValue][@"customName"];if(name.length){NSMutableDictionary *named=[binding mutableCopy];named[@"customName"]=name;binding=named;}}
         DGSetLayerEntry(mapping,layer,button,binding);if(changed)changed();
     };
+    picker.customName=current[@"customName"];
+    picker.renameBinding=^(NSString *name){NSDictionary *old=DGLayerMap(mapping,layer)[button.stringValue];if(!old)return;NSMutableDictionary *named=[old mutableCopy];if(name.length)named[@"customName"]=name;else [named removeObjectForKey:@"customName"];DGSetLayerEntry(mapping,layer,button,named);if(changed)changed();};
     return picker;
 }
 
@@ -446,7 +468,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 }
 - (NSString *)visualBaseName:(NSNumber *)button section:(NSInteger)section{
     if(button.intValue==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return @"Dragon Guide";
-    NSDictionary *entry=[self baseEntryForButton:button section:section];NSNumber *code=[entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:@0;
+    NSDictionary *entry=[self baseEntryForButton:button section:section];if([entry[@"customName"] length])return entry[@"customName"];if([entry[@"dragonNone"] boolValue])return @"NONE";if([entry[@"dragonSync"] boolValue])return DragonBindingFriendlyName(entry[@"action"]);NSNumber *code=[entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:@0;
     if(section==2)return self.codeLabels[code]?:code.stringValue;
     NSMutableOrderedSet *actual=[NSMutableOrderedSet new];
     for(NSDictionary *item in self.catalog)if(code.intValue!=0&&[item[@"code"] isEqual:code])[actual addObject:DragonBindingDisplayName(item[@"name"])];
@@ -454,13 +476,14 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 }
 - (NSString *)visualLayerName:(NSDictionary *)entry button:(NSNumber *)button{
     if(![entry isKindOfClass:NSDictionary.class])return [NSString stringWithFormat:@"%@ · %@",localize(@"dragon.guide.inherited",nil),[self visualBaseName:button section:1]];
+    if([entry[@"customName"] length])return entry[@"customName"];
     if([entry[@"disabled"] isKindOfClass:NSNumber.class]&&[entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
     NSString *action=[entry[@"action"] isKindOfClass:NSString.class]?entry[@"action"]:nil;
     NSNumber *code=action.length?DragonResolveModBinding(self.catalog,action):([entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:nil);
     if(action.length&&!code)return localize(@"dragon.layers.missing",nil);
     NSString *label=[entry[@"label"] isKindOfClass:NSString.class]?localize(entry[@"label"],nil):nil;
     if(label.length)return label;
-    if(action.length)return DragonBindingDisplayName(action);
+    if(action.length)return DragonBindingFriendlyName(action);
     NSMutableArray *parts=[NSMutableArray new];
     for(NSString *field in @[@"modifiers",@"prefixKeys"])if([entry[field] isKindOfClass:NSArray.class])
         for(id m in entry[field])if([m isKindOfClass:NSNumber.class])[parts addObject:self.codeLabels[m]?:[m stringValue]];
@@ -474,10 +497,12 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if([system isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
     if([system isEqual:@"slots"])return localize(@"dragon.r6.slots",nil);
     if([system isEqual:@"shoulder"]&&page>=1&&page<=3)return localize(@"dragon.guide.modifier",nil);
+    if([entry[@"customName"] length])return entry[@"customName"];
     NSString *label=entry[@"label"];
+    if([entry[@"unresolved"] boolValue])return [NSString stringWithFormat:@"%@ · NONE",DragonBindingFriendlyName(entry[@"action"])];
     if([entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
     if(label.length)return localize(label,nil);
-    NSString *action=entry[@"action"];if(action.length)return DragonBindingDisplayName(action);
+    NSString *action=entry[@"action"];if(action.length)return DragonBindingFriendlyName(action);
     NSNumber *code=entry[@"keycode"]?:@0;
     if(page!=4&&code.intValue!=0){NSMutableOrderedSet *names=[NSMutableOrderedSet new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[names addObject:DragonBindingDisplayName(item[@"name"])];if(names.count==1)return names.firstObject;}
     return self.codeLabels[code]?:code.stringValue;
@@ -696,7 +721,9 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(!entry||(button.intValue==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu")))return nil;
     DragonBindingPicker *picker=[[DragonBindingPicker alloc] initWithStyle:UITableViewStyleInsetGrouped];picker.catalog=self.catalog;
     picker.manual=section==2?self.manual:[self.manual filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item,NSDictionary *bindings){(void)bindings;return [item[@"code"] intValue]!=DragonGamepadKeyboard&&[item[@"code"] intValue]!=DragonGamepadSlots;}]];
-    picker.picked=^(NSNumber *code){entry[@"keycode"]=code;if(changed)changed();};return picker;
+    picker.supportsSync=YES;picker.customName=entry[@"customName"];
+    picker.pickedEntry=^(NSDictionary *choice,BOOL manualChoice){DGApplyBaseChoice(entry,choice,manualChoice);if(changed)changed();};
+    picker.renameBinding=^(NSString *name){if(name.length)entry[@"customName"]=name;else [entry removeObjectForKey:@"customName"];if(changed)changed();};return picker;
 }
 - (BOOL)dragonSaveDraft{return [self saveProfile];}
 - (void)editBaseEntry:(NSMutableDictionary *)entry section:(NSInteger)section{
@@ -705,7 +732,9 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(section==2)picker.manual=self.manual;
     else picker.manual=[self.manual filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item,NSDictionary *bindings){(void)bindings;return [item[@"code"] intValue]!=DragonGamepadKeyboard&&[item[@"code"] intValue]!=DragonGamepadSlots;}]];
     __weak typeof(self) owner=self;
-    picker.picked=^(NSNumber *code){entry[@"keycode"]=code;owner.title=@"Dragon Gamepad Studio";[owner refreshVisualMap];[owner.tableView reloadData];};
+    picker.supportsSync=YES;picker.customName=entry[@"customName"];
+    picker.pickedEntry=^(NSDictionary *choice,BOOL manualChoice){DGApplyBaseChoice(entry,choice,manualChoice);owner.title=@"Dragon Gamepad Studio";[owner refreshVisualMap];[owner.tableView reloadData];};
+    picker.renameBinding=^(NSString *name){if(name.length)entry[@"customName"]=name;else [entry removeObjectForKey:@"customName"];[owner refreshVisualMap];};
     [self.navigationController pushViewController:picker animated:YES];
 }
 - (void)openLayers{
@@ -721,7 +750,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     return matches.count==1?matches.anyObject:@(fallback);
 }
 - (void)setPresetButton:(int)button key:(NSNumber *)key section:(NSInteger)section{
-    for(NSMutableDictionary *entry in [self visibleEntries:section])if([entry[@"gamepad_button"] intValue]==button){entry[@"keycode"]=key;break;}
+    for(NSMutableDictionary *entry in [self visibleEntries:section])if([entry[@"gamepad_button"] intValue]==button){DGApplyBaseChoice(entry,@{@"code":key},YES);break;}
 }
 - (void)showArtworkCredits{
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:localize(@"dragon.gamepad.licenses",nil) message:@"Xbox Wireless Controller Carbon Black.jpg\nDer. Bellemer · CC BY-SA 4.0\nWikimedia Commons\nRecorte, transparência e composição: Dragon Launcher.\nhttps://creativecommons.org/licenses/by-sa/4.0/" preferredStyle:UIAlertControllerStyleAlert];

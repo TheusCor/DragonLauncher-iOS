@@ -20,7 +20,7 @@
 - (void)dragonOpenQuickGuide{
     if(self.presentedViewController)return;
     BOOL gameplay=isGrabbing;
-    [self dragonSetMenuOpen:NO animated:NO];[ControllerInput reset];
+    [self dragonSetMenuOpen:NO animated:NO];[ControllerInput reset];[ControllerInput initKeycodeTable];
     LauncherPrefContCfgViewController *vc=[LauncherPrefContCfgViewController new];vc.dragonInGameStudio=YES;vc.dragonOpenedInGameplay=gameplay;
     UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:vc];nav.modalPresentationStyle=UIModalPresentationOverFullScreen;nav.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     nav.modalInPresentation=YES;nav.interactivePopGestureRecognizer.enabled=NO;

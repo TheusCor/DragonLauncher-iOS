@@ -46,10 +46,15 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
     NSMutableArray *out=[NSMutableArray new];
     for(NSString *line in [source componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){
         if(![line hasPrefix:@"key_"])continue;
-        NSRange sep=[line rangeOfString:@":" options:NSBackwardsSearch];
+        NSString *suffix=[[line componentsSeparatedByString:@":"] lastObject];
+        NSDictionary *modifierCodes=@{@"CONTROL":@(GLFW_KEY_LEFT_CONTROL),@"SHIFT":@(GLFW_KEY_LEFT_SHIFT),@"ALT":@(GLFW_KEY_LEFT_ALT)};
+        NSNumber *modifier=modifierCodes[suffix];BOOL modifierSuffix=modifier!=nil||[suffix isEqual:@"NONE"];
+        NSString *bindingLine=modifierSuffix&&[line rangeOfString:@":"].location!=NSNotFound?[line substringToIndex:line.length-suffix.length-1]:line;
+        if([bindingLine rangeOfString:@":"].location==NSNotFound){bindingLine=line;modifier=nil;}
+        NSRange sep=[bindingLine rangeOfString:@":" options:NSBackwardsSearch];
         if(sep.location==NSNotFound||sep.location<4||sep.location+1>=line.length)continue;
         NSString *name=[line substringWithRange:NSMakeRange(4,sep.location-4)];
-        NSString *value=[[line substringFromIndex:sep.location+1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        NSString *value=[[bindingLine substringFromIndex:sep.location+1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
         int code=0;BOOL unbound=[value caseInsensitiveCompare:@"NONE"]==NSOrderedSame||[value isEqualToString:@"key.keyboard.unknown"];
         NSScanner *scan=[NSScanner scannerWithString:value];int old;
         if([scan scanInt:&old]&&scan.isAtEnd){unbound=old==0;code=DragonMouseKey(DragonLegacyKeyToGLFW(old));}
@@ -62,7 +67,7 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
             if([key hasPrefix:@"KEYPAD_"])key=[@"NUMPAD_" stringByAppendingString:[key substringFromIndex:7]];
             code=[codes[ [@"GLFW_KEY_" stringByAppendingString:key] ] intValue];
         }
-        if(code!=0&&code!=GLFW_KEY_UNKNOWN)[out addObject:@{@"name":name,@"value":value,@"code":@(code)}];
+        if(code!=0&&code!=GLFW_KEY_UNKNOWN){NSMutableDictionary *entry=[@{@"name":name,@"value":value,@"code":@(code)} mutableCopy];if(modifier){entry[@"modifiers"]=@[modifier];entry[@"value"]=[NSString stringWithFormat:@"%@ + %@",[suffix isEqual:@"CONTROL"]?@"Ctrl":[suffix capitalizedString],value];}[out addObject:entry];}
         else if(unbound)[out addObject:@{@"name":name,@"value":value,@"code":@0,@"unbound":@YES}];
         if(out.count>=2048)break;
     }
@@ -84,12 +89,16 @@ NSString *DragonBindingDisplayName(NSString *name){
     NSString *key=known[name.lowercaseString];return key?localize(key,nil):name;
 }
 
-NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *action){
+NSDictionary *DragonResolveBindingEntry(NSArray<NSDictionary *> *catalog,NSString *action){
     if(![action isKindOfClass:NSString.class]||!action.length)return nil;
-    NSMutableSet *keys=[NSMutableSet new];
-    for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class]&&[entry[@"name"] caseInsensitiveCompare:action]==NSOrderedSame&&[entry[@"code"] isKindOfClass:NSNumber.class])
-        [keys addObject:entry[@"code"]];
-    NSNumber *unique=keys.count==1?keys.anyObject:nil;return unique.intValue!=GLFW_KEY_UNKNOWN?unique:nil;
+    NSMutableSet *keys=[NSMutableSet new];NSDictionary *candidate=nil;
+    for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class]&&[entry[@"name"] caseInsensitiveCompare:action]==NSOrderedSame&&[entry[@"code"] isKindOfClass:NSNumber.class]){
+        [keys addObject:@[entry[@"code"],entry[@"modifiers"]?:@[]]];candidate=entry;
+    }
+    return keys.count==1?candidate:nil;
+}
+NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *action){
+    NSNumber *unique=DragonResolveBindingEntry(catalog,action)[@"code"];return unique.intValue!=GLFW_KEY_UNKNOWN?unique:nil;
 }
 
 NSString *DragonBindingFriendlyName(NSString *name){

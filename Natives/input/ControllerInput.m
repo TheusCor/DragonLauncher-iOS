@@ -22,6 +22,8 @@ static DragonLayerState layerState;
 static NSMutableDictionary<NSNumber *,NSNumber *> *buttonBindings,*keyCounts;
 static NSMutableDictionary<NSNumber *,NSArray<NSNumber *> *> *buttonModifiers;
 static NSDictionary *resolvedModifiers;
+static NSDictionary *baseModifiersGame,*baseModifiersMenu;
+static NSDictionary *baseMetadataGame,*baseMetadataMenu;
 static NSMutableSet<NSNumber *> *physicalDown;
 static uint8_t movementMask;
 static BOOL shiftToggle,needsNeutral;
@@ -66,6 +68,19 @@ static int DragonMenuKey(int button,int key){
     // Otherwise unassigned menu L3 can toggle the temporary slot mode.
     if(!trainingMode&&button==GLFW_GAMEPAD_BUTTON_LEFT_THUMB&&key==GLFW_KEY_UNKNOWN)key=DragonGamepadSlots;
     return key;
+}
+static BOOL DragonExplicitNone(NSDictionary *metadata){return [metadata[@"dragonNone"] boolValue]||[metadata[@"dragonUnavailable"] boolValue];}
+static NSArray *DragonResolveBase(NSArray *source,NSArray *catalog,NSDictionary **modOut,NSDictionary **metaOut){
+    NSMutableArray *rows=[NSMutableArray new];NSMutableDictionary *mods=[NSMutableDictionary new],*meta=[NSMutableDictionary new];
+    for(id raw in source){if(![raw isKindOfClass:NSDictionary.class])continue;NSMutableDictionary *entry=[raw mutableCopy];NSNumber *button=entry[@"gamepad_button"];if(![button isKindOfClass:NSNumber.class])continue;
+        [mods removeObjectForKey:button];[meta removeObjectForKey:button];
+        if([entry[@"dragonSync"] boolValue]){NSDictionary *binding=DragonResolveBindingEntry(catalog,entry[@"action"]);NSNumber *key=binding[@"code"];entry[@"keycode"]=key?:@0;
+            if(!key.intValue)entry[@"dragonUnavailable"]=@YES;else if([binding[@"modifiers"] count])mods[button]=binding[@"modifiers"];
+        }else if([entry[@"modifiers"] isKindOfClass:NSArray.class]){NSMutableArray *valid=[NSMutableArray new];for(NSNumber *m in entry[@"modifiers"])if([m isKindOfClass:NSNumber.class]&&DragonLayerModifierValid(m.intValue)&&m.intValue!=[entry[@"keycode"] intValue]&&![valid containsObject:m])[valid addObject:m];if(valid.count)mods[button]=valid;}
+        if([entry[@"dragonNone"] boolValue])entry[@"keycode"]=@0;
+        if(entry[@"action"]||entry[@"customName"]||DragonExplicitNone(entry))meta[button]=entry.copy;
+        [rows addObject:entry];
+    }*modOut=mods;*metaOut=meta;return rows;
 }
 static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_DPAD_UP||button==GLFW_GAMEPAD_BUTTON_DPAD_DOWN||button==GLFW_GAMEPAD_BUTTON_DPAD_LEFT||button==GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;}
 
@@ -138,7 +153,10 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     layersEnabled=[json[@"dragonLayersEnabled"] isKindOfClass:NSNumber.class]&&[json[@"dragonLayersEnabled"] boolValue];
     NSMutableDictionary *resolved=[NSMutableDictionary new],*modifiers=[NSMutableDictionary new],*metadata=[NSMutableDictionary new];
     NSDictionary *layers=[json[@"dragonLayers"] isKindOfClass:NSDictionary.class]?json[@"dragonLayers"]:@{};
-    NSArray *catalog=layersEnabled?DragonReadModBindings():@[];
+    NSArray *catalog=DragonReadModBindings();
+    NSDictionary *gm=nil,*mm=nil,*gmeta=nil,*mmeta=nil;
+    gameMap=DragonResolveBase(gameMap,catalog,&gm,&gmeta);menuMap=DragonResolveBase(menuMap,catalog,&mm,&mmeta);
+    baseModifiersGame=gm;baseModifiersMenu=mm;baseMetadataGame=gmeta;baseMetadataMenu=mmeta;
     for(unsigned layer=1;layersEnabled&&layer<=3;layer++){
         NSString *layerID=[NSString stringWithFormat:@"%u",layer];
         NSDictionary *map=[layers[layerID] isKindOfClass:NSDictionary.class]?layers[layerID]:@{};
@@ -153,13 +171,17 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             else if([entry[@"action"] isKindOfClass:NSString.class]&&[entry[@"action"] length])
                 key=DragonResolveModBinding(catalog,entry[@"action"]);
             else if([entry[@"keycode"] isKindOfClass:NSNumber.class])key=entry[@"keycode"];
+            BOOL sync=[entry[@"dragonSync"] boolValue];
+            BOOL unavailable=sync&&!disabled&&!key.intValue;
+            if(unavailable){key=@(GLFW_KEY_UNKNOWN);}
             if(!key&&[entry[@"label"] isEqual:@"dragon.dbc.waypoint"]){disabled=YES;key=@(GLFW_KEY_UNKNOWN);}
             int k=key.intValue;
-            if(disabled||(k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT){
+            if(disabled||unavailable||(k>0&&k<=GLFW_KEY_LAST)||k==SPECIALBTN_MOUSEPRI||k==SPECIALBTN_MOUSESEC||k==SPECIALBTN_MOUSEMID||k==SPECIALBTN_SCROLLUP||k==SPECIALBTN_SCROLLDOWN||k==-GLFW_KEY_LEFT_SHIFT){
                 entries[@(button)]=@(k);
                 NSMutableArray *valid=[NSMutableArray new];
-                if(k!=-GLFW_KEY_LEFT_SHIFT&&[entry[@"modifiers"] isKindOfClass:NSArray.class]){
-                    for(id m in entry[@"modifiers"]){
+                NSArray *requested=sync?DragonResolveBindingEntry(catalog,entry[@"action"])[@"modifiers"]:entry[@"modifiers"];
+                if(k!=-GLFW_KEY_LEFT_SHIFT&&[requested isKindOfClass:NSArray.class]){
+                    for(id m in requested){
                         if([m isKindOfClass:NSNumber.class]&&DragonLayerModifierValid([m intValue])&&[m intValue]!=k&&![valid containsObject:m])[valid addObject:m];
                         if(valid.count==3)break;
                     }
@@ -170,13 +192,15 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
                         if([m isKindOfClass:NSNumber.class]&&DragonLayerPrefixValid([m intValue])&&[m intValue]!=k&&![valid containsObject:m])[valid addObject:m];
                     }
                 }
-                if(valid.count&&!disabled)layerModifiers[@(button)]=valid.copy;
+                if(valid.count&&!disabled&&!unavailable)layerModifiers[@(button)]=valid.copy;
             }
             // Keep presentation metadata and explicit transition policy next to the resolved mapping.
             NSMutableDictionary *info=[NSMutableDictionary new];
             if([entry[@"action"] isKindOfClass:NSString.class])info[@"action"]=entry[@"action"];
             if([entry[@"label"] isKindOfClass:NSString.class])info[@"label"]=entry[@"label"];
             if(disabled)info[@"disabled"]=@YES;
+            if(unavailable)info[@"unresolved"]=@YES;
+            if([entry[@"customName"] isKindOfClass:NSString.class])info[@"customName"]=entry[@"customName"];
             // R2 already used this exact preset label. Recognize that saved map
             // without modifying it; a newly edited binding drops the old label.
             BOOL extras=[info[@"label"] isEqual:@"dragon.dbc.extras"]&&layerModifiers[@(button)]!=nil;
@@ -202,11 +226,14 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             key=[entry[@"keycode"] intValue];
     }
     NSMutableDictionary *info=[NSMutableDictionary new];
+    NSDictionary *base=(gameplay?baseMetadataGame:baseMetadataMenu)[b];if(base[@"action"])info[@"action"]=base[@"action"];if(base[@"customName"])info[@"customName"]=base[@"customName"];if(DragonExplicitNone(base))info[@"disabled"]=@YES;if([base[@"dragonUnavailable"] boolValue])info[@"unresolved"]=@YES;
+    NSArray *baseMods=(gameplay?baseModifiersGame:baseModifiersMenu)[b];if(baseMods)info[@"modifiers"]=baseMods;
     if(gameplay&&page>=1&&page<=3&&layersEnabled&&DragonLayerSupports((int)button)){
         NSNumber *assigned=resolvedLayers[@(page)][b];
         NSDictionary *metadata=guideLayerMetadata[@(page)][b];
         if(assigned){
-            key=DragonLayerResolve(key,true,assigned.intValue);info[@"override"]=@YES;
+            key=DragonLayerResolve(key,true,assigned.intValue);[info removeAllObjects];info[@"override"]=@YES;
+            if(metadata[@"customName"])info[@"customName"]=metadata[@"customName"];if([metadata[@"unresolved"] boolValue])info[@"unresolved"]=@YES;
             if(metadata[@"action"])info[@"action"]=metadata[@"action"];
             if(metadata[@"label"])info[@"label"]=metadata[@"label"];
             info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];
@@ -218,6 +245,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
         }
     }
     if(!gameplay)key=DragonMenuKey((int)button,key);
+    if(!gameplay&&DragonExplicitNone(base))key=GLFW_KEY_UNKNOWN;
     if(!gameplay&&key==DragonGamepadKeyboard)info[@"system"]=@"keyboard";
     if(!gameplay&&key==DragonGamepadSlots)info[@"system"]=@"slots";
     if(button==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))info[@"system"]=@"guide";
@@ -364,7 +392,8 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             unsigned shoulder=DragonLayerShoulder(controllerKeycode);
             if(shoulder){DragonLayerPress(&layerState,shoulder,CACurrentMediaTime());return;}
         }
-        int key=[self keyForButton:controllerKeycode];NSArray<NSNumber *> *modifiers=nil;BOOL keepInMenu=NO,lead=NO;
+        int key=[self keyForButton:controllerKeycode];NSArray<NSNumber *> *modifiers=(inputContext==1?baseModifiersGame:baseModifiersMenu)[code];BOOL keepInMenu=NO,lead=NO;
+        if(inputContext==2&&DragonExplicitNone(baseMetadataMenu[code]))return;
         if(inputContext==1&&layersEnabled){
             unsigned layer=DragonLayerTarget(&layerState);
             if(layer&&DragonLayerSupports(controllerKeycode)){
@@ -403,7 +432,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             if(DragonLayerRelease(&layerState,shoulder,CACurrentMediaTime())){
                 int key=[self keyForButton:controllerKeycode];
                 if(key==-GLFW_KEY_LEFT_SHIFT){shiftToggle=!shiftToggle;[self holdKey:GLFW_KEY_LEFT_SHIFT pressed:shiftToggle];}
-                else {[self holdKey:key pressed:YES];[self holdKey:key pressed:NO];}
+                else {NSArray *mods=baseModifiersGame[code];if(key!=GLFW_KEY_UNKNOWN){for(NSNumber *m in mods)[self holdKey:m.intValue pressed:YES];[self holdKey:key pressed:YES];[self holdKey:key pressed:NO];for(NSNumber *m in mods.reverseObjectEnumerator)[self holdKey:m.intValue pressed:NO];}}
             }
             return;
         }

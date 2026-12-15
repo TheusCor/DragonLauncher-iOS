@@ -9,3 +9,9 @@ assert "dispatch_get_global_queue(QOS_CLASS_UTILITY" in e and "DragonEnrichBindi
 assert "self.expandedMod" in e and "toggleFavoriteMod:" in e
 assert "DragonBindingCategory(e" in e and "if(entry[@\"group\"])" in e
 print("R9 local mod identity, expandable catalog and favorites source checks passed")
+
+controller=Path("Natives/input/ControllerInput.m").read_text()
+assert "DragonResolveBindingEntry" in m and "modifierSuffix" in m
+assert "DragonResolveBase" in controller and "unavailable=sync" in controller
+assert "DragonExplicitNone(baseMetadataMenu[code])" in controller
+assert "DGApplyBaseChoice" in e and "dragonSync" in e and "customName" in e

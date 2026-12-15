@@ -843,3 +843,6 @@
 
 "dragon.r9.other" = "Other controls";
 "dragon.r9.actions" = "actions · X favorite";
+
+"dragon.r9.rename" = "Rename";
+"dragon.r9.auto_name" = "Automatic name";

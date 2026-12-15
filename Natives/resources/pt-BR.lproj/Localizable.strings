@@ -741,3 +741,6 @@
 
 "dragon.r9.other" = "Outros controles";
 "dragon.r9.actions" = "funções · X favorito";
+
+"dragon.r9.rename" = "Renomear";
+"dragon.r9.auto_name" = "Nome automático";
