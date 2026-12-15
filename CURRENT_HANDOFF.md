@@ -6,7 +6,7 @@ Leia [START_HERE.md](START_HERE.md) e [CURRENT_STATE.json](CURRENT_STATE.json) p
 - Branch: alpha-v0.3-controls; código R9: 76619bc371caa9ab61b3088246138dbe84cdfa87.
 - Última homologação relatada: Build 43 R7, 812194d08bee4b4f9fad10ba7051ccd6384215f8. Escopo observado: controles, transformação, teclado, favoritos e navegação; não comprova estabilidade prolongada ou FPS.
 - R8 corrigida: 152fb66186564666915972f2649df3d56cbb9d63. CI 49453011163: completed/success na consulta. R8 anterior falhou teste de referência da classe removida (run 49449919768); não afirmar homologação física.
-- R9 CI 49454880784: in_progress/pendente na consulta. Confira ao vivo. Não disponibilizar IPA R9 sem confirmar artefato.
+- R9 CI 49454880784: completed/success em 15/12/2026 03:45 UTC. IPAs Full/Slim verificados e publicados; teste físico pendente.
 - Rollback conhecido R7; nunca reverter automaticamente.
 
 ## O que preservar
@@ -21,7 +21,7 @@ iPhone 15, iOS 27.2 no último ambiente registrado, sem jailbreak; controle Xbox
 - Limitações: parser TOML parcial, mod sem metadata/associação inequívoca vai para Outros, ícones não garantidos; renomear usa teclado iOS; combinações 1.7.10 dependem do mod. X-Ray real ainda precisa de teste. Nenhum resultado físico R8/R9 confirmado.
 
 ## Próxima ação exata
-1. Consultar CI Alpha R9 do SHA acima (ou HEAD de código mais recente); verificar também R8 corrigida se relevante.
+1. CI Alpha R9 concluída com sucesso; disponibilizar os artefatos abaixo e validar no iPhone. Consultar HEAD e Actions em novas retomadas.
 2. Se falhou, ler log, reproduzir teste quando possível, corrigir incrementalmente sem perder regressões, publicar e registrar. Se sucesso, confirmar Full/Slim e expiração; enviar links.
 3. Validar no iPhone: Studio único e rolagem; X edita; salvar cópia/cancelar; Fgt X-Ray NONE -> tecla -> nova tecla -> NONE; logo, nome, busca, favoritos, grupo recolhido em pack grande; combos na versão compatível; camada LB+RB+direita; herança vs NONE; renomear; teclado/chat/histórico/Slot Mode e DBC. Não enviar comando indevido ao Java. Verificar reconnect, teclas presas e estabilidade.
 4. Investigar relato de aparelho muito quente e lag separadamente; testar mesma cena, aparelho frio, sem gravação/carga, 60 FPS, 4–6 chunks; coletar medições. Não alterar JVM/render/RAM sem evidência e autorização.
@@ -29,3 +29,6 @@ iPhone 15, iOS 27.2 no último ambiente registrado, sem jailbreak; controle Xbox
 
 ## Referências
 Detalhes e commits intermediários em HANDOFF.md, seção Build 43 R9; testes em REGRESSION_TESTS.md. Documentação de migração não é nova build. Se uma seção antiga apresentar outra versão como atual, usar este checkpoint e verificar GitHub.
+
+## Build 43 R9 — CI Alpha concluída (15/12/2026)
+Código 76619bc371caa9ab61b3088246138dbe84cdfa87; run 49454880784, job 152237259540, success às 03:45:24 UTC. Testes automatizados, compilação IPA, verificação de identidade e uploads concluídos. Artefatos verificados: DragonLauncher-v0.3.0-alpha-full: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784/artifacts/16841270685, 190208122 bytes, expira 2026-12-22T03:45:01Z, expired=false; DragonLauncher-v0.3.0-alpha-slim: https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784/artifacts/16841150757, 34890474 bytes, expira 2026-12-22T03:45:14Z, expired=false. R8 também compilada; última homologação física permanece R7. Próxima etapa: testes no iPhone conforme checklist R9, sem declarar aprovação física antecipadamente.

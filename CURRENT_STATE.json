@@ -16,10 +16,28 @@
     {
       "id": 49454880784,
       "sha": "76619bc371caa9ab61b3088246138dbe84cdfa87",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784",
-      "updated_at": "2026-12-15T03:27:15Z"
+      "updated_at": "2026-12-15T03:45:24Z",
+      "artifacts": [
+        {
+          "id": 16841270685,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "expired": false,
+          "size": 190208122,
+          "expires": "2026-12-22T03:45:01Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784/artifacts/16841270685"
+        },
+        {
+          "id": 16841150757,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "expired": false,
+          "size": 34890474,
+          "expires": "2026-12-22T03:45:14Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49454880784/artifacts/16841150757"
+        }
+      ]
     },
     {
       "id": 49453011163,
@@ -40,7 +58,7 @@
   ],
   "device_validation": "pending_R8_and_R9",
   "authorized_work": "R9: seletor universal de mods, Key Sync, nomes personalizados, NONE e atribuição de teclas. Revisar e corrigir falhas da compilação e validar no iPhone.",
-  "next_action": "Consultar HEAD e run Alpha da revisão vigente, verificar logs se falhou; se sucesso, verificar artefatos Full/Slim e registrar; pedir teste físico R8/R9. Não iniciar Build 44 antes da homologação.",
+  "next_action": "Build 43 R9 compilada; disponibilizar Full/Slim verificados e executar testes físicos R8/R9 no iPhone 15. Corrigir regressões antes de homologar. Build 44 somente após aprovação.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Conflitos de teclas",
