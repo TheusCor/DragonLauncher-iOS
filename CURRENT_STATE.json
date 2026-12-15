@@ -139,7 +139,7 @@
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
     "Future performance phase",
-    "Approved startup video Dragon_Launcher_Theus_Santana(1).mp4 (5s, H.264, 910x512, 30fps, 2345925 bytes, no audio); integrate as separate launch-screen task after R12 recovery; original asset remains in chat, not in repository."
+    "Startup video latest asset Dragon_Launcher_Com_Som(1).mp4 (5s, H.264/AAC stereo 48kHz, 910x512, 30fps, 2637686 bytes), WAV master separate; integrate after R12 recovery; assets remain in chat."
   ],
   "continuity_only": false,
   "live_status_required": true
