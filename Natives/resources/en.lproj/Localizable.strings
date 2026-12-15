@@ -840,3 +840,6 @@
 "dragon.r8.draft" = "Draft · save a copy";
 "dragon.r8.unbound" = "No key (NONE)";
 "dragon.r8.unbound_hint" = "The action was detected but has no key. Assign one in Minecraft Options > Controls, save and reopen Studio.";
+
+"dragon.r9.other" = "Other controls";
+"dragon.r9.actions" = "actions · X favorite";

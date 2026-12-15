@@ -1,0 +1,11 @@
+from pathlib import Path
+m=Path("Natives/input/DragonModBindings.m").read_text()
+e=Path("Natives/LauncherPrefContCfgViewController.m").read_text()
+assert "DragonEnrichBindingCatalog" in m and "DragonJarMetadata" in m
+assert "mcmod.info" in m and "META-INF/mods.toml" in m and "fabric.mod.json" in m
+assert "listFileInfo" in m and "uncompressedSize>limit" in m
+assert "CGImageSourceCreateThumbnailAtIndex" in m and "matches.count==1" in m
+assert "dispatch_get_global_queue(QOS_CLASS_UTILITY" in e and "DragonEnrichBindingCatalog(snapshot,directory)" in e
+assert "self.expandedMod" in e and "toggleFavoriteMod:" in e
+assert "DragonBindingCategory(e" in e and "if(entry[@\"group\"])" in e
+print("R9 local mod identity, expandable catalog and favorites source checks passed")

@@ -5,6 +5,9 @@
 #import "../customcontrols/CustomControlsUtils.h"
 #import "../glfw_keycodes.h"
 #import "../utils.h"
+#import "../external/UnzipKit/UZKArchive.h"
+#import <UIKit/UIKit.h>
+#import <ImageIO/ImageIO.h>
 
 static int DragonMouseKey(int code){
     switch(code){
@@ -14,9 +17,13 @@ static int DragonMouseKey(int code){
         default:return code;
     }
 }
-static NSString *DragonReadOptionsText(void){
+static NSString *DragonBindingDirectory(void){
     const char *home=getenv("AME_HOME");if(!home)return nil;
-    NSString *dir=[NSString stringWithFormat:@"%s/instances/%@/%@",home,getPrefObject(@"general.game_directory"),[PLProfiles resolveKeyForCurrentProfile:@"gameDir"]].stringByStandardizingPath;
+    return [NSString stringWithFormat:@"%s/instances/%@/%@",home,getPrefObject(@"general.game_directory"),[PLProfiles resolveKeyForCurrentProfile:@"gameDir"]].stringByStandardizingPath;
+}
+NSString *DragonBindingModsDirectory(void){return [DragonBindingDirectory() stringByAppendingPathComponent:@"mods"];}
+static NSString *DragonReadOptionsText(void){
+    NSString *dir=DragonBindingDirectory();if(!dir)return nil;
     NSString *path=[dir stringByAppendingPathComponent:@"options.txt"];
     NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];
     if(!attrs||[attrs fileSize]>4*1024*1024)return nil;
@@ -83,4 +90,87 @@ NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *act
     for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class]&&[entry[@"name"] caseInsensitiveCompare:action]==NSOrderedSame&&[entry[@"code"] isKindOfClass:NSNumber.class])
         [keys addObject:entry[@"code"]];
     NSNumber *unique=keys.count==1?keys.anyObject:nil;return unique.intValue!=GLFW_KEY_UNKNOWN?unique:nil;
+}
+
+NSString *DragonBindingFriendlyName(NSString *name){
+    NSString *display=DragonBindingDisplayName(name);if(![display isEqual:name])return display;
+    if(![name isKindOfClass:NSString.class])return @"";
+    NSString *s=name;
+    if([s hasPrefix:@"key."])s=[s substringFromIndex:4];
+    if([s hasPrefix:@"gui."])s=[s substringFromIndex:4];
+    s=[s stringByReplacingOccurrencesOfString:@"([a-z])([A-Z])" withString:@"$1 $2" options:NSRegularExpressionSearch range:NSMakeRange(0,s.length)];
+    s=[s stringByReplacingOccurrencesOfString:@"[._:/-]+" withString:@" " options:NSRegularExpressionSearch range:NSMakeRange(0,s.length)];
+    s=[s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    return s.length?[[s substringToIndex:1].uppercaseString stringByAppendingString:[s substringFromIndex:1]]:name;
+}
+static NSData *DragonJarData(UZKArchive *archive, NSDictionary *files,NSString *path,NSUInteger limit){
+    if(![path isKindOfClass:NSString.class]||!path.length||[path hasPrefix:@"/"]||[path.pathComponents containsObject:@".."])return nil;
+    UZKFileInfo *info=files[path];if(!info||info.isDirectory||info.isEncryptedWithPassword||info.uncompressedSize>limit)return nil;
+    NSData *data=[archive extractData:info error:nil];return data.length<=limit?data:nil;
+}
+static NSDictionary *DragonJarJSON(UZKArchive *a,NSDictionary *f,NSString *path){
+    NSData *d=DragonJarData(a,f,path,512*1024);id obj=d?[NSJSONSerialization JSONObjectWithData:d options:0 error:nil]:nil;return [obj isKindOfClass:NSDictionary.class]?obj:nil;
+}
+static UIImage *DragonJarIcon(UZKArchive *a,NSDictionary *f,NSString *path){
+    NSData *d=DragonJarData(a,f,path,1024*1024);if(!d.length)return nil;
+    CGImageSourceRef source=CGImageSourceCreateWithData((__bridge CFDataRef)d,NULL);if(!source)return nil;
+    CGImageRef thumb=CGImageSourceCreateThumbnailAtIndex(source,0,(__bridge CFDictionaryRef)@{(__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways:@YES,(__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:@72,(__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform:@YES});
+    UIImage *image=thumb?[UIImage imageWithCGImage:thumb]:nil;if(thumb)CGImageRelease(thumb);CFRelease(source);return image;
+}
+static NSString *DragonTOMLString(NSString *s,NSString *key){
+    NSString *pattern=[NSString stringWithFormat:@"(?m)^\\s*%@\\s*=\\s*\"([^\"\\r\\n]+)\"",key];
+    NSRegularExpression *re=[NSRegularExpression regularExpressionWithPattern:pattern options:0 error:nil];
+    NSTextCheckingResult *m=[re firstMatchInString:s?:@"" options:0 range:NSMakeRange(0,s.length)];
+    return m?[s substringWithRange:[m rangeAtIndex:1]]:nil;
+}
+static NSArray *DragonJarMetadata(NSString *path){
+    UZKArchive *a=[[UZKArchive alloc] initWithPath:path error:nil];if(!a)return @[];
+    NSArray *listing=[a listFileInfo:nil];if(listing.count>60000)return @[];
+    NSMutableDictionary *files=[NSMutableDictionary new];for(UZKFileInfo *f in listing)if(f.filename.length)files[f.filename]=f;
+    NSMutableArray *mods=[NSMutableArray new];
+    NSDictionary *fabric=DragonJarJSON(a,files,@"fabric.mod.json");
+    if(fabric){id icon=fabric[@"icon"];if([icon isKindOfClass:NSDictionary.class])icon=[icon allValues].firstObject;[mods addObject:@{@"id":fabric[@"id"]?:@"",@"name":fabric[@"name"]?:fabric[@"id"]?:@"",@"logo":[icon isKindOfClass:NSString.class]?icon:@""}];}
+    NSData *legacy=DragonJarData(a,files,@"mcmod.info",512*1024);
+    id legacyObj=legacy?[NSJSONSerialization JSONObjectWithData:legacy options:0 error:nil]:nil;
+    NSArray *legacyMods=[legacyObj isKindOfClass:NSArray.class]?legacyObj:([legacyObj isKindOfClass:NSDictionary.class]&&[legacyObj[@"modList"] isKindOfClass:NSArray.class]?legacyObj[@"modList"]:@[]);
+    for(id mod in legacyMods)if([mod isKindOfClass:NSDictionary.class])[mods addObject:@{@"id":mod[@"modid"]?:@"",@"name":mod[@"name"]?:mod[@"modid"]?:@"",@"logo":mod[@"logoFile"]?:@""}];
+    NSData *toml=DragonJarData(a,files,@"META-INF/mods.toml",512*1024);
+    NSString *raw=toml?[[NSString alloc] initWithData:toml encoding:NSUTF8StringEncoding]:nil;
+    NSArray *blocks=[raw componentsSeparatedByString:@"[[mods]]"];
+    for(NSUInteger i=1;i<blocks.count;i++){NSString *block=[blocks[i] componentsSeparatedByString:@"[["].firstObject;NSString *mid=DragonTOMLString(block,@"modId");if(mid.length)[mods addObject:@{@"id":mid,@"name":DragonTOMLString(block,@"displayName")?:mid,@"logo":DragonTOMLString(block,@"logoFile")?:@""}];}
+    NSMutableArray *result=[NSMutableArray new];
+    for(NSDictionary *m in mods){
+        NSString *mid=m[@"id"],*name=m[@"name"];if(![mid isKindOfClass:NSString.class]||!mid.length||![name isKindOfClass:NSString.class])continue;
+        NSString *base=[NSString stringWithFormat:@"assets/%@/lang/",mid.lowercaseString];NSMutableDictionary *lang=[NSMutableDictionary new];
+        for(NSString *file in @[@"en_US.lang",@"en_us.lang",@"en_us.json",@"pt_BR.lang",@"pt_br.lang",@"pt_br.json"]){
+            NSData *d=DragonJarData(a,files,[base stringByAppendingString:file],512*1024);if(!d.length)continue;
+            if([file hasSuffix:@".json"]){id obj=[NSJSONSerialization JSONObjectWithData:d options:0 error:nil];if([obj isKindOfClass:NSDictionary.class])for(NSString *k in obj)if([obj[k] isKindOfClass:NSString.class])lang[k]=obj[k];}
+            else{NSString *txt=[[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];for(NSString *line in [txt componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){NSRange eq=[line rangeOfString:@"="];if(eq.location!=NSNotFound&&eq.location>0&&![line hasPrefix:@"#"])lang[[line substringToIndex:eq.location]]=[line substringFromIndex:eq.location+1];}}
+        }
+        NSMutableDictionary *item=[@{@"id":mid.lowercaseString,@"modName":name,@"lang":lang} mutableCopy];UIImage *icon=DragonJarIcon(a,files,m[@"logo"]);if(icon)item[@"modIcon"]=icon;[result addObject:item];
+        if(result.count>=32)break;
+    }return result;
+}
+NSArray<NSDictionary *> *DragonEnrichBindingCatalog(NSArray<NSDictionary *> *catalog,NSString *directory){
+    // Called on the picker worker queue. Cache only bounded metadata and thumbnails.
+    static NSMutableDictionary *cache;static NSString *cachedDirectory;
+    @synchronized(NSFileManager.defaultManager){
+        if(![cachedDirectory isEqual:directory]){cache=[NSMutableDictionary new];cachedDirectory=[directory copy];}
+        if(!directory.length)return catalog;
+        NSArray *names=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:directory error:nil] sortedArrayUsingSelector:@selector(compare:)];
+        NSMutableArray *mods=[NSMutableArray new];NSMutableSet *seen=[NSMutableSet new];NSUInteger count=0;
+        for(NSString *name in names){if(![name.pathExtension.lowercaseString isEqual:@"jar"])continue;if(++count>512)break;
+            @autoreleasepool{NSString *path=[directory stringByAppendingPathComponent:name];NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];if(![attrs[NSFileType] isEqual:NSFileTypeRegular])continue;
+                NSString *stamp=[NSString stringWithFormat:@"%@/%@",attrs[NSFileModificationDate],attrs[NSFileSize]];NSDictionary *old=cache[name];NSArray *meta=[old[@"stamp"] isEqual:stamp]?old[@"mods"]:DragonJarMetadata(path);
+                cache[name]=@{@"stamp":stamp,@"mods":meta?:@[]};[seen addObject:name];[mods addObjectsFromArray:meta?:@[]];}
+        }
+        for(NSString *name in cache.allKeys)if(![seen containsObject:name])[cache removeObjectForKey:name];
+        NSMutableArray *out=[NSMutableArray new];
+        for(NSDictionary *entry in catalog){NSMutableDictionary *e=[entry mutableCopy];NSString *key=entry[@"name"];e[@"display"]=DragonBindingFriendlyName(key);
+            if(DragonBindingCategory(key)!=0){NSMutableArray *matches=[NSMutableArray new];NSString *lower=key.lowercaseString;
+                for(NSDictionary *mod in mods){NSString *mid=mod[@"id"];if(mod[@"lang"][key]||[lower hasPrefix:[NSString stringWithFormat:@"key.%@.",mid]]||[lower hasPrefix:[mid stringByAppendingString:@"."]]||[lower hasPrefix:[mid stringByAppendingString:@":"]])[matches addObject:mod];}
+                if(matches.count==1){NSDictionary *m=matches.firstObject;e[@"modID"]=m[@"id"];e[@"modName"]=m[@"modName"];if(m[@"modIcon"])e[@"modIcon"]=m[@"modIcon"];NSString *translated=m[@"lang"][key];if(translated.length)e[@"display"]=translated;}
+            }[out addObject:e];
+        }return out;
+    }
 }

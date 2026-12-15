@@ -7,3 +7,8 @@ NSInteger DragonBindingCategory(NSString *name);
 
 // Exact action identity; ambiguous or missing bindings are not guessed.
 NSNumber *DragonResolveModBinding(NSArray<NSDictionary *> *catalog,NSString *action);
+
+// UI-only enrichment; no archive reads in the runtime input loop.
+NSArray<NSDictionary *> *DragonEnrichBindingCatalog(NSArray<NSDictionary *> *catalog, NSString *directory);
+NSString *DragonBindingModsDirectory(void);
+NSString *DragonBindingFriendlyName(NSString *name);

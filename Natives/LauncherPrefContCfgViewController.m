@@ -39,6 +39,10 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @property(nonatomic) BOOL allowsMenuHold,holdAcrossMenu;
 @property(nonatomic,strong) UISegmentedControl *category;
 @property(nonatomic,copy) NSString *searchText;
+@property(nonatomic,copy) NSString *expandedMod;
+@property(nonatomic,strong) NSMutableSet *favoriteMods;
+@property(nonatomic,copy) NSString *favoriteModsKey;
+@property(nonatomic,strong) NSArray *visibleModRows;
 @end
 @implementation DragonBindingPicker
 - (void)viewDidLoad{
@@ -47,6 +51,10 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     search.searchResultsUpdater=self;search.obscuresBackgroundDuringPresentation=NO;
     self.navigationItem.searchController=search;self.navigationItem.hidesSearchBarWhenScrolling=NO;
     self.definesPresentationContext=YES;self.shownCatalog=self.catalog;
+    NSString *directory=DragonBindingModsDirectory();self.favoriteModsKey=[@"dragon.mod.favorites." stringByAppendingString:directory?:@""];
+    self.favoriteMods=[NSMutableSet setWithArray:[NSUserDefaults.standardUserDefaults arrayForKey:self.favoriteModsKey]?:@[]];
+    NSArray *snapshot=self.catalog;__weak typeof(self) owner=self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{NSArray *enriched=DragonEnrichBindingCatalog(snapshot,directory);dispatch_async(dispatch_get_main_queue(),^{DragonBindingPicker *vc=owner;if(!vc)return;vc.catalog=enriched;[vc updateSearchResultsForSearchController:vc.navigationItem.searchController];});});
     NSArray *priority=@[@(DragonGamepadSlots),@(GLFW_KEY_LEFT_SHIFT),@(GLFW_KEY_RIGHT_SHIFT),@(-GLFW_KEY_LEFT_SHIFT),@(DragonGamepadKeyboard),@(SPECIALBTN_MOUSEPRI),@(SPECIALBTN_MOUSESEC),@(GLFW_KEY_ESCAPE),@(GLFW_KEY_ENTER),@0];
     NSMutableArray *quick=[NSMutableArray new],*other=[self.manual mutableCopy];
     for(NSNumber *code in priority)for(NSDictionary *entry in self.manual)if([entry[@"code"] isEqual:code]&&![entry[@"modifiers"] count]){[quick addObject:entry];[other removeObject:entry];}
@@ -71,7 +79,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController{
     NSString *query=searchController.searchBar.text;self.searchText=query;
     NSPredicate *filter=[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){
-        (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[DragonBindingDisplayName(entry[@"name"]) localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
+        (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[DragonBindingFriendlyName(entry[@"name"]) localizedCaseInsensitiveContainsString:query]||[entry[@"display"] localizedCaseInsensitiveContainsString:query]||[entry[@"modName"] localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
     }];
     self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
     self.shownQuick=[self.quick filteredArrayUsingPredicate:filter];self.shownManual=[self.otherManual filteredArrayUsingPredicate:filter];[self.tableView reloadData];
@@ -82,8 +90,23 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     if(s==0)return page==0?self.shownQuick:@[];
     if(s==2)return page==4?self.shownManual:@[];
     if(page<1||page>3)return @[];
+    if(page==3)return [self modRows];
     return [self.shownCatalog filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){(void)bindings;return DragonBindingCategory(entry[@"name"])==page-1;}]];
 }
+- (NSArray *)modRows{
+    NSMutableDictionary *groups=[NSMutableDictionary new];
+    for(NSDictionary *e in self.shownCatalog){if(DragonBindingCategory(e[@"name"])==0)continue;NSString *mid=e[@"modID"]?:@"__other";if(!groups[mid])groups[mid]=[NSMutableArray new];[groups[mid] addObject:e];}
+    NSArray *ids=[groups.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a,NSString *b){BOOL af=[self.favoriteMods containsObject:a],bf=[self.favoriteMods containsObject:b];if(af!=bf)return af?NSOrderedAscending:NSOrderedDescending;NSString *an=[groups[a] firstObject][@"modName"]?:localize(@"dragon.r9.other",nil),*bn=[groups[b] firstObject][@"modName"]?:localize(@"dragon.r9.other",nil);return [an localizedCaseInsensitiveCompare:bn];}];
+    NSMutableArray *rows=[NSMutableArray new];for(NSString *mid in ids){NSArray *items=groups[mid];NSDictionary *first=items.firstObject;NSMutableDictionary *header=[@{@"group":mid,@"name":first[@"modName"]?:localize(@"dragon.r9.other",nil),@"value":[NSString stringWithFormat:@"%lu",(unsigned long)items.count]} mutableCopy];if(first[@"modIcon"])header[@"modIcon"]=first[@"modIcon"];[rows addObject:header];if([self.expandedMod isEqual:mid])[rows addObjectsFromArray:items];}
+    return rows;
+}
+- (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
+    if(button!=GLFW_GAMEPAD_BUTTON_X||self.category.selectedSegmentIndex!=3||self.searchText.length||![view isKindOfClass:UITableViewCell.class])return NO;
+    NSIndexPath *path=[self.tableView indexPathForCell:(UITableViewCell *)view];if(!path||path.section!=1)return NO;
+    NSArray *rows=[self entriesForSection:1];if(path.row>=rows.count)return NO;NSString *mid=rows[path.row][@"group"];if(!mid)return NO;
+    [self toggleFavoriteMod:mid];return YES;
+}
+- (void)toggleFavoriteMod:(NSString *)mid{if([self.favoriteMods containsObject:mid])[self.favoriteMods removeObject:mid];else [self.favoriteMods addObject:mid];[NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];[self.tableView reloadData];}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{return [self entriesForSection:s].count;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{if(![self entriesForSection:s].count)return nil;return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.r7.detected":@"dragon.r7.keys",nil);}
@@ -91,10 +114,15 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"binding"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"binding"];
     NSDictionary *item=[self entriesForSection:path.section][path.row];
-    NSString *name=DragonBindingDisplayName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;NSString *detail=[item[@"unbound"] boolValue]?localize(@"dragon.r8.unbound",nil):item[@"value"];cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
+    cell.imageView.image=nil;cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=nil;cell.indentationLevel=0;cell.backgroundColor=DragonGlassCard();
+    if(item[@"group"]){NSString *mid=item[@"group"];BOOL open=[self.expandedMod isEqual:mid];cell.textLabel.text=[NSString stringWithFormat:@"%@  %@",[self.favoriteMods containsObject:mid]?@"★":@"",item[@"name"]];cell.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@",item[@"value"],localize(@"dragon.r9.actions",nil)];cell.imageView.image=item[@"modIcon"]?:[UIImage systemImageNamed:@"shippingbox"];cell.accessoryType=open?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryDisclosureIndicator;return cell;}
+    if(path.section==1&&self.category.selectedSegmentIndex==3&&!self.searchText.length)cell.indentationLevel=1;
+    if(path.section==1)cell.imageView.image=item[@"modIcon"]?:[UIImage systemImageNamed:@"keyboard"];
+    NSString *name=item[@"display"]?:DragonBindingFriendlyName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;NSString *detail=[item[@"unbound"] boolValue]?localize(@"dragon.r8.unbound",nil):item[@"value"];cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
+    if(entry[@"group"]){NSString *mid=entry[@"group"];self.expandedMod=[self.expandedMod isEqual:mid]?nil:mid;[tableView reloadData];return;}
     if([entry[@"unbound"] boolValue]){
         [tableView deselectRowAtIndexPath:path animated:NO];
         UIAlertController *a=[UIAlertController alertControllerWithTitle:localize(@"dragon.r8.unbound",nil) message:localize(@"dragon.r8.unbound_hint",nil) preferredStyle:UIAlertControllerStyleAlert];

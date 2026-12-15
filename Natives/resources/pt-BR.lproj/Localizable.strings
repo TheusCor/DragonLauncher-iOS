@@ -738,3 +738,6 @@
 "dragon.r8.draft" = "Rascunho · salve uma cópia";
 "dragon.r8.unbound" = "Sem tecla (NONE)";
 "dragon.r8.unbound_hint" = "O comando foi detectado, mas não tem tecla. Atribua uma em Opções > Controles do Minecraft, salve e reabra o Studio.";
+
+"dragon.r9.other" = "Outros controles";
+"dragon.r9.actions" = "funções · X favorito";
