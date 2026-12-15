@@ -201,6 +201,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             if(disabled)info[@"disabled"]=@YES;
             if(unavailable)info[@"unresolved"]=@YES;
             if([entry[@"customName"] isKindOfClass:NSString.class])info[@"customName"]=entry[@"customName"];
+            if([entry[@"autoName"] isKindOfClass:NSString.class])info[@"autoName"]=entry[@"autoName"];
             // R2 already used this exact preset label. Recognize that saved map
             // without modifying it; a newly edited binding drops the old label.
             BOOL extras=[info[@"label"] isEqual:@"dragon.dbc.extras"]&&layerModifiers[@(button)]!=nil;
@@ -226,14 +227,14 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
             key=[entry[@"keycode"] intValue];
     }
     NSMutableDictionary *info=[NSMutableDictionary new];
-    NSDictionary *base=(gameplay?baseMetadataGame:baseMetadataMenu)[b];if(base[@"action"])info[@"action"]=base[@"action"];if(base[@"customName"])info[@"customName"]=base[@"customName"];if(DragonExplicitNone(base))info[@"disabled"]=@YES;if([base[@"dragonUnavailable"] boolValue])info[@"unresolved"]=@YES;
+    NSDictionary *base=(gameplay?baseMetadataGame:baseMetadataMenu)[b];if(base[@"action"])info[@"action"]=base[@"action"];if(base[@"customName"])info[@"customName"]=base[@"customName"];if(base[@"autoName"])info[@"autoName"]=base[@"autoName"];if(DragonExplicitNone(base))info[@"disabled"]=@YES;if([base[@"dragonUnavailable"] boolValue])info[@"unresolved"]=@YES;
     NSArray *baseMods=(gameplay?baseModifiersGame:baseModifiersMenu)[b];if(baseMods)info[@"modifiers"]=baseMods;
     if(gameplay&&page>=1&&page<=3&&layersEnabled&&DragonLayerSupports((int)button)){
         NSNumber *assigned=resolvedLayers[@(page)][b];
         NSDictionary *metadata=guideLayerMetadata[@(page)][b];
         if(assigned){
             key=DragonLayerResolve(key,true,assigned.intValue);[info removeAllObjects];info[@"override"]=@YES;
-            if(metadata[@"customName"])info[@"customName"]=metadata[@"customName"];if([metadata[@"unresolved"] boolValue])info[@"unresolved"]=@YES;
+            if(metadata[@"customName"])info[@"customName"]=metadata[@"customName"];if(metadata[@"autoName"])info[@"autoName"]=metadata[@"autoName"];if([metadata[@"unresolved"] boolValue])info[@"unresolved"]=@YES;
             if(metadata[@"action"])info[@"action"]=metadata[@"action"];
             if(metadata[@"label"])info[@"label"]=metadata[@"label"];
             info[@"modifiers"]=resolvedModifiers[@(page)][b]?:@[];

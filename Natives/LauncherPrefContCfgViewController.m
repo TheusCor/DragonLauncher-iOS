@@ -92,7 +92,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSPredicate *filter=[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){
         (void)bindings;return !query.length||[entry[@"name"] localizedCaseInsensitiveContainsString:query]||[DragonBindingFriendlyName(entry[@"name"]) localizedCaseInsensitiveContainsString:query]||[entry[@"display"] localizedCaseInsensitiveContainsString:query]||[entry[@"modName"] localizedCaseInsensitiveContainsString:query]||[entry[@"value"] localizedCaseInsensitiveContainsString:query];
     }];
-    self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
+    self.visibleModRows=nil;self.shownCatalog=[self.catalog filteredArrayUsingPredicate:filter];
     self.shownQuick=[self.quick filteredArrayUsingPredicate:filter];self.shownManual=[self.otherManual filteredArrayUsingPredicate:filter];[self.tableView reloadData];
 }
 - (NSArray *)entriesForSection:(NSInteger)s{
@@ -105,11 +105,12 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     return [self.shownCatalog filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *entry,NSDictionary *bindings){(void)bindings;return DragonBindingCategory(entry[@"name"])==page-1;}]];
 }
 - (NSArray *)modRows{
+    if(self.visibleModRows)return self.visibleModRows;
     NSMutableDictionary *groups=[NSMutableDictionary new];
     for(NSDictionary *e in self.shownCatalog){if(DragonBindingCategory(e[@"name"])==0)continue;NSString *mid=e[@"modID"]?:@"__other";if(!groups[mid])groups[mid]=[NSMutableArray new];[groups[mid] addObject:e];}
     NSArray *ids=[groups.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a,NSString *b){BOOL af=[self.favoriteMods containsObject:a],bf=[self.favoriteMods containsObject:b];if(af!=bf)return af?NSOrderedAscending:NSOrderedDescending;NSString *an=[groups[a] firstObject][@"modName"]?:localize(@"dragon.r9.other",nil),*bn=[groups[b] firstObject][@"modName"]?:localize(@"dragon.r9.other",nil);return [an localizedCaseInsensitiveCompare:bn];}];
     NSMutableArray *rows=[NSMutableArray new];for(NSString *mid in ids){NSArray *items=groups[mid];NSDictionary *first=items.firstObject;NSMutableDictionary *header=[@{@"group":mid,@"name":first[@"modName"]?:localize(@"dragon.r9.other",nil),@"value":[NSString stringWithFormat:@"%lu",(unsigned long)items.count]} mutableCopy];if(first[@"modIcon"])header[@"modIcon"]=first[@"modIcon"];[rows addObject:header];if([self.expandedMod isEqual:mid])[rows addObjectsFromArray:items];}
-    return rows;
+    self.visibleModRows=rows.copy;return self.visibleModRows;
 }
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view{
     if(button!=GLFW_GAMEPAD_BUTTON_X||self.category.selectedSegmentIndex!=3||self.searchText.length||![view isKindOfClass:UITableViewCell.class])return NO;
@@ -117,7 +118,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSArray *rows=[self entriesForSection:1];if(path.row>=rows.count)return NO;NSString *mid=rows[path.row][@"group"];if(!mid)return NO;
     [self toggleFavoriteMod:mid];return YES;
 }
-- (void)toggleFavoriteMod:(NSString *)mid{if([self.favoriteMods containsObject:mid])[self.favoriteMods removeObject:mid];else [self.favoriteMods addObject:mid];[NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];[self.tableView reloadData];}
+- (void)toggleFavoriteMod:(NSString *)mid{if([self.favoriteMods containsObject:mid])[self.favoriteMods removeObject:mid];else [self.favoriteMods addObject:mid];[NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];self.visibleModRows=nil;[self.tableView reloadData];}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{return 3;}
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)s{return [self entriesForSection:s].count;}
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)s{if(![self entriesForSection:s].count)return nil;return localize(s==0?@"dragon.r6.quick_actions":s==1?@"dragon.r7.detected":@"dragon.r7.keys",nil);}
@@ -133,7 +134,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
-    if(entry[@"group"]){NSString *mid=entry[@"group"];self.expandedMod=[self.expandedMod isEqual:mid]?nil:mid;[tableView reloadData];return;}
+    if(entry[@"group"]){NSString *mid=entry[@"group"];self.expandedMod=[self.expandedMod isEqual:mid]?nil:mid;self.visibleModRows=nil;[tableView reloadData];return;}
     if([entry[@"unbound"] boolValue]){
         if(self.supportsSync&&path.section==1){self.pickedEntry(entry,NO);self.navigationItem.searchController.active=NO;[self.navigationController popViewControllerAnimated:YES];return;}
         [tableView deselectRowAtIndexPath:path animated:NO];
@@ -152,9 +153,9 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
 @end
 
 static void DGApplyBaseChoice(NSMutableDictionary *entry,NSDictionary *choice,BOOL manualChoice){
-    for(NSString *field in @[@"action",@"dragonSync",@"dragonNone",@"modifiers"])[entry removeObjectForKey:field];
+    for(NSString *field in @[@"action",@"dragonSync",@"dragonNone",@"modifiers",@"autoName"])[entry removeObjectForKey:field];
     NSNumber *code=choice[@"code"]?:@0;entry[@"keycode"]=code;
-    if(!manualChoice){entry[@"action"]=choice[@"name"];entry[@"dragonSync"]=@YES;}
+    if(!manualChoice){entry[@"action"]=choice[@"name"];entry[@"dragonSync"]=@YES;if([choice[@"display"] length])entry[@"autoName"]=choice[@"display"];}
     else if(!code.intValue)entry[@"dragonNone"]=@YES;
     else if([choice[@"modifiers"] count])entry[@"modifiers"]=choice[@"modifiers"];
 }
@@ -275,7 +276,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
         if([entry[@"disabled"] boolValue])binding=@{@"keycode":@0,@"disabled":@YES};
         else if(code.intValue!=0||!manualChoice){
             NSMutableDictionary *value=[@{@"keycode":code?:@0} mutableCopy];
-            if(!manualChoice){value[@"action"]=entry[@"name"];value[@"dragonSync"]=@YES;}
+            if(!manualChoice){value[@"action"]=entry[@"name"];value[@"dragonSync"]=@YES;if([entry[@"display"] length])value[@"autoName"]=entry[@"display"];}
             if([entry[@"modifiers"] isKindOfClass:NSArray.class])value[@"modifiers"]=entry[@"modifiers"];
             if([entry[@"holdAcrossMenu"] boolValue])value[@"holdAcrossMenu"]=@YES;
             binding=value;
@@ -468,7 +469,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
 }
 - (NSString *)visualBaseName:(NSNumber *)button section:(NSInteger)section{
     if(button.intValue==GLFW_GAMEPAD_BUTTON_GUIDE&&getPrefBool(@"control.dragon_gamepad_home_menu"))return @"Dragon Guide";
-    NSDictionary *entry=[self baseEntryForButton:button section:section];if([entry[@"customName"] length])return entry[@"customName"];if([entry[@"dragonNone"] boolValue])return @"NONE";if([entry[@"dragonSync"] boolValue])return DragonBindingFriendlyName(entry[@"action"]);NSNumber *code=[entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:@0;
+    NSDictionary *entry=[self baseEntryForButton:button section:section];if([entry[@"customName"] length])return entry[@"customName"];if([entry[@"dragonNone"] boolValue])return @"NONE";if([entry[@"dragonSync"] boolValue])return entry[@"autoName"]?:DragonBindingFriendlyName(entry[@"action"]);NSNumber *code=[entry[@"keycode"] isKindOfClass:NSNumber.class]?entry[@"keycode"]:@0;
     if(section==2)return self.codeLabels[code]?:code.stringValue;
     NSMutableOrderedSet *actual=[NSMutableOrderedSet new];
     for(NSDictionary *item in self.catalog)if(code.intValue!=0&&[item[@"code"] isEqual:code])[actual addObject:DragonBindingDisplayName(item[@"name"])];
@@ -483,7 +484,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(action.length&&!code)return localize(@"dragon.layers.missing",nil);
     NSString *label=[entry[@"label"] isKindOfClass:NSString.class]?localize(entry[@"label"],nil):nil;
     if(label.length)return label;
-    if(action.length)return DragonBindingFriendlyName(action);
+    if(action.length)return entry[@"autoName"]?:DragonBindingFriendlyName(action);
     NSMutableArray *parts=[NSMutableArray new];
     for(NSString *field in @[@"modifiers",@"prefixKeys"])if([entry[field] isKindOfClass:NSArray.class])
         for(id m in entry[field])if([m isKindOfClass:NSNumber.class])[parts addObject:self.codeLabels[m]?:[m stringValue]];
@@ -497,12 +498,12 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if([system isEqual:@"keyboard"])return localize(@"dragon.guide.keyboard",nil);
     if([system isEqual:@"slots"])return localize(@"dragon.r6.slots",nil);
     if([system isEqual:@"shoulder"]&&page>=1&&page<=3)return localize(@"dragon.guide.modifier",nil);
-    if([entry[@"customName"] length])return entry[@"customName"];
+    if([entry[@"customName"] length])return ([entry[@"unresolved"] boolValue]||[entry[@"disabled"] boolValue])?[NSString stringWithFormat:@"%@ · NONE",entry[@"customName"]]:entry[@"customName"];
     NSString *label=entry[@"label"];
-    if([entry[@"unresolved"] boolValue])return [NSString stringWithFormat:@"%@ · NONE",DragonBindingFriendlyName(entry[@"action"])];
+    if([entry[@"unresolved"] boolValue])return [NSString stringWithFormat:@"%@ · NONE",entry[@"autoName"]?:DragonBindingFriendlyName(entry[@"action"])];
     if([entry[@"disabled"] boolValue])return localize(@"dragon.studio.no_action",nil);
     if(label.length)return localize(label,nil);
-    NSString *action=entry[@"action"];if(action.length)return DragonBindingFriendlyName(action);
+    NSString *action=entry[@"action"];if(action.length)return entry[@"autoName"]?:DragonBindingFriendlyName(action);
     NSNumber *code=entry[@"keycode"]?:@0;
     if(page!=4&&code.intValue!=0){NSMutableOrderedSet *names=[NSMutableOrderedSet new];for(NSDictionary *item in self.catalog)if([item[@"code"] isEqual:code])[names addObject:DragonBindingDisplayName(item[@"name"])];if(names.count==1)return names.firstObject;}
     return self.codeLabels[code]?:code.stringValue;

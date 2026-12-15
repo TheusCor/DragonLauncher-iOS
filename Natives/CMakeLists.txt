@@ -204,6 +204,7 @@ target_link_libraries(AngelAuraAmethyst
   "-framework UIKit"
   "-framework UniformTypeIdentifiers"
   "-framework UnzipKit"
+  "-framework ImageIO"
   "-framework WebKit"
   "-weak_framework SafariServices"
 )

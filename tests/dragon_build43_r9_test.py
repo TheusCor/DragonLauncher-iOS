@@ -20,3 +20,7 @@ s=Path("Natives/SurfaceViewController.m").read_text()
 assert "ASSIGN:OPEN" in s and "ASSIGN:NONE" in s and "GLFW_KEY_ESCAPE" in s
 assert "modifierMasks" in s and "if(modifier)CallbackBridge_nativeSendKey(modifier,0,0,0)" in s
 assert "refreshBindings" in controller and "!menuHoldButtons.count" in controller
+
+assert "cachedIDs" in m and "bindingIDs containsObject" in m
+assert "self.visibleModRows=rows.copy" in e
+assert "autoName" in e and "autoName" in controller

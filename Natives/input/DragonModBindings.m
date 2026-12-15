@@ -123,6 +123,8 @@ static NSDictionary *DragonJarJSON(UZKArchive *a,NSDictionary *f,NSString *path)
 static UIImage *DragonJarIcon(UZKArchive *a,NSDictionary *f,NSString *path){
     NSData *d=DragonJarData(a,f,path,1024*1024);if(!d.length)return nil;
     CGImageSourceRef source=CGImageSourceCreateWithData((__bridge CFDataRef)d,NULL);if(!source)return nil;
+    NSDictionary *properties=CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source,0,NULL));
+    if([properties[(__bridge NSString *)kCGImagePropertyPixelWidth] unsignedLongLongValue]>4096||[properties[(__bridge NSString *)kCGImagePropertyPixelHeight] unsignedLongLongValue]>4096){CFRelease(source);return nil;}
     CGImageRef thumb=CGImageSourceCreateThumbnailAtIndex(source,0,(__bridge CFDictionaryRef)@{(__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways:@YES,(__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:@72,(__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform:@YES});
     UIImage *image=thumb?[UIImage imageWithCGImage:thumb]:nil;if(thumb)CGImageRelease(thumb);CFRelease(source);return image;
 }
@@ -132,7 +134,7 @@ static NSString *DragonTOMLString(NSString *s,NSString *key){
     NSTextCheckingResult *m=[re firstMatchInString:s?:@"" options:0 range:NSMakeRange(0,s.length)];
     return m?[s substringWithRange:[m rangeAtIndex:1]]:nil;
 }
-static NSArray *DragonJarMetadata(NSString *path){
+static NSArray *DragonJarMetadata(NSString *path,NSSet *bindingIDs){
     UZKArchive *a=[[UZKArchive alloc] initWithPath:path error:nil];if(!a)return @[];
     NSArray *listing=[a listFileInfo:nil];if(listing.count>60000)return @[];
     NSMutableDictionary *files=[NSMutableDictionary new];for(UZKFileInfo *f in listing)if(f.filename.length)files[f.filename]=f;
@@ -153,24 +155,25 @@ static NSArray *DragonJarMetadata(NSString *path){
         NSString *base=[NSString stringWithFormat:@"assets/%@/lang/",mid.lowercaseString];NSMutableDictionary *lang=[NSMutableDictionary new];
         for(NSString *file in @[@"en_US.lang",@"en_us.lang",@"en_us.json",@"pt_BR.lang",@"pt_br.lang",@"pt_br.json"]){
             NSData *d=DragonJarData(a,files,[base stringByAppendingString:file],512*1024);if(!d.length)continue;
-            if([file hasSuffix:@".json"]){id obj=[NSJSONSerialization JSONObjectWithData:d options:0 error:nil];if([obj isKindOfClass:NSDictionary.class])for(NSString *k in obj)if([obj[k] isKindOfClass:NSString.class])lang[k]=obj[k];}
-            else{NSString *txt=[[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];for(NSString *line in [txt componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){NSRange eq=[line rangeOfString:@"="];if(eq.location!=NSNotFound&&eq.location>0&&![line hasPrefix:@"#"])lang[[line substringToIndex:eq.location]]=[line substringFromIndex:eq.location+1];}}
+            if([file hasSuffix:@".json"]){id obj=[NSJSONSerialization JSONObjectWithData:d options:0 error:nil];if([obj isKindOfClass:NSDictionary.class])for(NSString *k in obj)if([bindingIDs containsObject:k]&&[obj[k] isKindOfClass:NSString.class]&&[obj[k] length]<=256)lang[k]=obj[k];}
+            else{NSString *txt=[[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];for(NSString *line in [txt componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]){NSRange eq=[line rangeOfString:@"="];if(eq.location!=NSNotFound&&eq.location>0&&![line hasPrefix:@"#"]){NSString *key=[line substringToIndex:eq.location],*value=[line substringFromIndex:eq.location+1];if([bindingIDs containsObject:key]&&value.length<=256)lang[key]=value;}}}
         }
-        NSMutableDictionary *item=[@{@"id":mid.lowercaseString,@"modName":name,@"lang":lang} mutableCopy];UIImage *icon=DragonJarIcon(a,files,m[@"logo"]);if(icon)item[@"modIcon"]=icon;[result addObject:item];
+        NSMutableDictionary *item=[@{@"id":mid.lowercaseString,@"modName":name,@"lang":lang} mutableCopy];NSString *logo=[m[@"logo"] isKindOfClass:NSString.class]?m[@"logo"]:@"";if([logo hasPrefix:@"/"])logo=[logo substringFromIndex:1];UIImage *icon=DragonJarIcon(a,files,logo);if(!icon)for(NSString *candidate in @[[NSString stringWithFormat:@"assets/%@/logo.png",mid.lowercaseString],[NSString stringWithFormat:@"assets/%@/icon.png",mid.lowercaseString]]){icon=DragonJarIcon(a,files,candidate);if(icon)break;}if(icon)item[@"modIcon"]=icon;[result addObject:item];
         if(result.count>=32)break;
     }return result;
 }
 NSArray<NSDictionary *> *DragonEnrichBindingCatalog(NSArray<NSDictionary *> *catalog,NSString *directory){
     // Called on the picker worker queue. Cache only bounded metadata and thumbnails.
-    static NSMutableDictionary *cache;static NSString *cachedDirectory;
+    static NSMutableDictionary *cache;static NSString *cachedDirectory;static NSSet *cachedIDs;
     @synchronized(NSFileManager.defaultManager){
-        if(![cachedDirectory isEqual:directory]){cache=[NSMutableDictionary new];cachedDirectory=[directory copy];}
+        NSMutableSet *ids=[NSMutableSet new];for(NSDictionary *entry in catalog)if([entry[@"name"] isKindOfClass:NSString.class])[ids addObject:entry[@"name"]];
+        if(![cachedDirectory isEqual:directory]||![cachedIDs isEqual:ids]){cache=[NSMutableDictionary new];cachedDirectory=[directory copy];cachedIDs=ids.copy;}
         if(!directory.length)return catalog;
         NSArray *names=[[NSFileManager.defaultManager contentsOfDirectoryAtPath:directory error:nil] sortedArrayUsingSelector:@selector(compare:)];
         NSMutableArray *mods=[NSMutableArray new];NSMutableSet *seen=[NSMutableSet new];NSUInteger count=0;
         for(NSString *name in names){if(![name.pathExtension.lowercaseString isEqual:@"jar"])continue;if(++count>512)break;
             @autoreleasepool{NSString *path=[directory stringByAppendingPathComponent:name];NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];if(![attrs[NSFileType] isEqual:NSFileTypeRegular])continue;
-                NSString *stamp=[NSString stringWithFormat:@"%@/%@",attrs[NSFileModificationDate],attrs[NSFileSize]];NSDictionary *old=cache[name];NSArray *meta=[old[@"stamp"] isEqual:stamp]?old[@"mods"]:DragonJarMetadata(path);
+                NSString *stamp=[NSString stringWithFormat:@"%@/%@",attrs[NSFileModificationDate],attrs[NSFileSize]];NSDictionary *old=cache[name];NSArray *meta=[old[@"stamp"] isEqual:stamp]?old[@"mods"]:DragonJarMetadata(path,cachedIDs);
                 cache[name]=@{@"stamp":stamp,@"mods":meta?:@[]};[seen addObject:name];[mods addObjectsFromArray:meta?:@[]];}
         }
         for(NSString *name in cache.allKeys)if(![seen containsObject:name])[cache removeObjectForKey:name];
