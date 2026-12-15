@@ -108,17 +108,17 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R9 not approved; R10 and initial R11 not device validated",
+  "device_validation": "R11 initial tested partially by owner on iPhone, functions broadly working per report; visual not implemented, thermal serious and fluctuating swap FPS observed. No full homologation.",
   "authorized_work": "R11 approved visual selector and Dragon Performance opt-in monitor; direct Minecraft rebinding from Studio is a requirement to investigate, not implemented. Preserve R10 corrections.",
-  "next_action": "R11 initial Performance increment CI successful; validate on iPhone including inherited R10 controls. Finish approved visual picker; direct Java rebinding remains investigation.",
+  "next_action": "Finish approved three-column selector before expanding scope. Fix search overlap and improve mod attribution/fallback; validate R11 Key Sync, NONE, rename, favorites, capture and overlay isolation. After gamepad functional approval, establish repeatable performance baseline and investigate optimizations; no renderer/JVM rewrite authorized.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
-    "R11 approved three-column visual selector not yet implemented",
-    "Validate Dragon Performance on device",
-    "Direct Minecraft rebinding from Studio: investigate version-specific Java integration; no live options.txt write",
-    "Validate R10 capture and existing controls",
+    "R11 visual: approved three columns, eliminate search overlap, real icons and counts, no small subtitles",
+    "Validate R11 Key Sync, NONE, rename, favorites, mod grouping and capture on device",
+    "Dragon Performance: refine placement to avoid HUD, evaluate FPS estimate and thermal under controlled conditions",
     "Conflitos de teclas e indicador Key Sync (propostos)",
-    "Build44 minigames após homologação"
+    "Build44 minigames after gamepad approval",
+    "Future performance phase: baseline and incremental optimization before considering renderer/engine architecture; no Java rewrite commitment"
   ],
   "continuity_only": false,
   "live_status_required": true
