@@ -3,9 +3,9 @@
 Leia [START_HERE.md](START_HERE.md) e [CURRENT_STATE.json](CURRENT_STATE.json) primeiro. Este arquivo é um resumo substituível; o histórico original permanece em HANDOFF.md e documentos complementares.
 
 ## Estado
-- R12 corretiva: ec13eac9c8cef764d27a995c2806b51076b5da1a; CI 49539428289 in_progress. Run original 49472049125 falhou em teste pré-build, sem IPA.
-- R12: novo seletor de três colunas implementado em fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119; CI 49472049125 in_progress. Validação no iPhone pendente. R11 continua disponível para rollback.
-- R11 incremento inicial Dragon Performance: código 9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f; CI 49464283295 in_progress. Visual completo e rebinding direto Java não implementados.
+- R12 corretiva: ec13eac9c8cef764d27a995c2806b51076b5da1a; CI 49539428289 completed/failure na compilação nativa (colisão do identificador safe). Testes R6/R12 passaram. Run original 49472049125 falhou em teste pré-build, sem IPA. Próxima ação prioritária: corrigir erro nativo e verificar CI; ver seção final.
+- R12: novo seletor de três colunas implementado em fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119; CI 49472049125 completed/failure. Validação no iPhone pendente. R11 continua disponível para rollback.
+- R11 incremento inicial Dragon Performance: código 9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f; CI 49464283295 completed/success. Visual completo e rebinding direto Java não implementados.
 - R10 corretiva: 93266a93cb7eb94e09a53fff97f1965edd7914c7; CI 49461776989 completed/success. R9 testada parcialmente e não homologada; ver seção R10 abaixo.
 - Branch: alpha-v0.3-controls; código R9: 76619bc371caa9ab61b3088246138dbe84cdfa87.
 - Última homologação relatada: Build 43 R7, 812194d08bee4b4f9fad10ba7051ccd6384215f8. Escopo observado: controles, transformação, teclado, favoritos e navegação; não comprova estabilidade prolongada ou FPS.
@@ -69,3 +69,9 @@ Proprietário autorizou implementar agora a referência vermelha de três coluna
 
 ## R12 — correção CI (15/12/2026)
 Run 49472049125, SHA fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119, job 152294551449: failure antes de compilar IPA. Log real: tests/dragon_build42_test.py linha 6, assert "moveScroll:[self primaryScroll]" in n; alteração de expressão ternária para dois retornos explícitos mantém rolagem principal padrão e rolagem por foco somente na tela opt-in de três colunas. Revisão preventiva identificou teste R6 com chamada antiga pickedEntry(choice,path.section!=1); atualizar a verificação para chamada commitEntry com classificação manual/catálogo e callback compartilhado, preservando cobertura. R12 teste agora exige ambos caminhos de rolagem e opt-in somente em wide. Nenhum teste desativado, nenhuma mudança de renderer, layout ou perfil nesta correção. R12 ainda não compilada; verificar novo run. R11 permanece fallback compilado.
+
+## R12 corretiva — novo resultado CI (15/12/2026)
+Run 49539428289, job 152524330843: completed/failure na etapa Build iOS IPA. Log real: LauncherPrefContCfgViewController.m:137:65 redefinição de `safe` (UIEdgeInsets vs CGRect); linha 138 acessa left/right de CGRect. Testes de fonte R6 e R12 passaram. Próxima ação: inspecionar fonte, corrigir colisão de nomes preservando geometria e cobertura, executar CI Alpha e verificar artefatos; teste físico ainda pendente. Nenhuma alteração de código neste checkpoint.
+
+## Abertura do aplicativo — decisão de 15/12/2026
+Proprietário definiu o vídeo `Dragon_Launcher_Theus_Santana(1).mp4` enviado no chat como abertura do Dragon Launcher. Inspeção: H.264, 910x512, 30 FPS, 5 segundos, 2345925 bytes, sem áudio; dragão em movimento, nome Dragon Launcher em vermelho/dourado, assinatura Theus Santana revelada por fogo. Asset original permanece no chat, ainda não incorporado nem enviado ao GitHub. Proposta técnica (não implementada): AVPlayer local após launch screen estática do iOS, sem rede, sem repetir ao retornar do background, transição para interface existente, fallback sem vídeo, liberar player; adaptar orientação sem deformação, não atrasar inicialização além do necessário. Manter logo, HUD, gamepad e runtime. Priorizar recuperação R12 antes de integrar a abertura em revisão separada.
