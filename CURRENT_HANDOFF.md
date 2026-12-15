@@ -3,6 +3,7 @@
 Leia [START_HERE.md](START_HERE.md) e [CURRENT_STATE.json](CURRENT_STATE.json) primeiro. Este arquivo é um resumo substituível; o histórico original permanece em HANDOFF.md e documentos complementares.
 
 ## Estado
+- R11 incremento inicial Dragon Performance: código 9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f; CI 49464283295 in_progress. Visual completo e rebinding direto Java não implementados.
 - R10 corretiva: 93266a93cb7eb94e09a53fff97f1965edd7914c7; CI 49461776989 in_progress. R9 testada parcialmente e não homologada; ver seção R10 abaixo.
 - Branch: alpha-v0.3-controls; código R9: 76619bc371caa9ab61b3088246138dbe84cdfa87.
 - Última homologação relatada: Build 43 R7, 812194d08bee4b4f9fad10ba7051ccd6384215f8. Escopo observado: controles, transformação, teclado, favoritos e navegação; não comprova estabilidade prolongada ou FPS.
