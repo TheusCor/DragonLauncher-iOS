@@ -2,9 +2,12 @@ from pathlib import Path
 e=Path("Natives/LauncherPrefContCfgViewController.m").read_text()
 n=Path("Natives/input/DragonNativeGamepad.m").read_text()
 assert "safe.size.width>=650&&safe.size.height>=210" in e
-assert "UIEdgeInsets tableInsets=self.tableView.safeAreaInsets" in e
-assert "width-tableInsets.left-tableInsets.right-24" in e
-assert "UIEdgeInsets safe=self.tableView.safeAreaInsets" not in e
+# Check the picker method, not the unrelated Studio header scope.
+picker_layout=e.split("- (void)viewDidLayoutSubviews{",1)[1].split("- (void)updatePickerHelp{",1)[0]
+assert "CGRect safe=CGRectInset(" in picker_layout
+assert "UIEdgeInsets tableInsets=self.tableView.safeAreaInsets" in picker_layout
+assert "width-tableInsets.left-tableInsets.right-24" in picker_layout
+assert "UIEdgeInsets safe=self.tableView.safeAreaInsets" not in picker_layout
 assert "self.modTable.frame" in e and "self.actionTable.frame" in e and "self.assignmentScroll.frame" in e
 assert "self.fixedSearch.frame" in e and "self.navigationItem.searchController=search" not in e
 assert "self.wideWorkspace.hidden=!wide" in e and "self.tableView.hidden=wide" in e
