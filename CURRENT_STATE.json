@@ -24,10 +24,28 @@
     {
       "id": 49461776989,
       "sha": "93266a93cb7eb94e09a53fff97f1965edd7914c7",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49461776989",
-      "updated_at": "2026-12-15T04:17:04Z"
+      "updated_at": "2026-12-15T04:42:30Z",
+      "artifacts": [
+        {
+          "id": 16843589541,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "expired": false,
+          "size": 190214516,
+          "expires": "2026-12-22T04:41:38Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49461776989/artifacts/16843589541"
+        },
+        {
+          "id": 16843579623,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "expired": false,
+          "size": 34898102,
+          "expires": "2026-12-22T04:41:58Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49461776989/artifacts/16843579623"
+        }
+      ]
     },
     {
       "id": 49454880784,
@@ -74,7 +92,7 @@
   ],
   "device_validation": "R9 not approved; R10 and initial R11 not device validated",
   "authorized_work": "R11 approved visual selector and Dragon Performance opt-in monitor; direct Minecraft rebinding from Studio is a requirement to investigate, not implemented. Preserve R10 corrections.",
-  "next_action": "Verify R10 CI and the initial R11 performance increment. Finish approved three-column visual picker, verify native capture and Key Sync, investigate safe direct Java rebinding; test on iPhone before final R11/Build44.",
+  "next_action": "R10 CI successful; validate on device or test inherited changes directly in R11 after successful CI. Verify initial R11 Performance CI, finish approved visual picker and validate before final R11. Direct Java rebinding remains investigation.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "R11 approved three-column visual selector not yet implemented",
