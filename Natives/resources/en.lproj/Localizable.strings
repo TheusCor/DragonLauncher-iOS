@@ -871,3 +871,5 @@
 "dragon.r12.assignment" = "Assignment";
 "dragon.r12.link" = "Bind";
 "dragon.r12.minecraft_key" = "Minecraft key";
+
+"dragon.intro.skip" = "Skip intro";

@@ -134,8 +134,8 @@ static UIButton *DGPickerButton(NSString *title,id target,SEL action){
     self.tableView.frame=content;self.wideWorkspace.frame=content;
     if(wide){[self layoutWidePicker];return;}
     UIView *header=self.tableView.tableHeaderView;if(!header)return;
-    CGFloat width=self.tableView.bounds.size.width;UIEdgeInsets safe=self.tableView.safeAreaInsets;
-    CGFloat x=safe.left+12,w=MAX(1,width-safe.left-safe.right-24);
+    CGFloat width=self.tableView.bounds.size.width;UIEdgeInsets tableInsets=self.tableView.safeAreaInsets;
+    CGFloat x=tableInsets.left+12,w=MAX(1,width-tableInsets.left-tableInsets.right-24);
     CGFloat y=6;self.category.frame=CGRectMake(x,y,w,34);y+=40;
     if(self.allowsMenuHold){self.holdLabel.frame=CGRectMake(x,y,MAX(1,w-66),42);self.holdSwitch.frame=CGRectMake(x+w-52,y+5,52,32);y+=46;}
     if(self.renameButton){self.renameButton.frame=CGRectMake(x,y,w,32);y+=36;}

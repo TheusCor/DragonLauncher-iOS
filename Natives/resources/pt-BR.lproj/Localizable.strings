@@ -769,3 +769,5 @@
 "dragon.r12.assignment" = "Atribuição";
 "dragon.r12.link" = "Vincular";
 "dragon.r12.minecraft_key" = "Tecla Minecraft";
+
+"dragon.intro.skip" = "Pular abertura";
