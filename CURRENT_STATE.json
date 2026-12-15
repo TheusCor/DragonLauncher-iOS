@@ -65,15 +65,16 @@
     }
   ],
   "device_validation": "R9_tested_partially_not_approved_R10_pending",
-  "authorized_work": "R10 corrective work, plus owner-approved next revision of the binding picker strictly based on the red three-column iPhone reference; retain all functional corrections. Do not modify other approved screens.",
-  "next_action": "Check R10 CI and logs/artifacts; correct failures and verify capture. Next revision: implement faithful red three-column selector with no small descriptive subtitles, adaptive landscape layout and existing controller artwork; preserve R10 functionality. Verify in device before Build 44.",
+  "authorized_work": "R11 approved visual selector and Dragon Performance opt-in monitor; direct Minecraft rebinding from Studio is a requirement to investigate, not implemented. Preserve R10 corrections.",
+  "next_action": "Verify R10 CI and the initial R11 performance increment. Finish approved three-column visual picker, verify native capture and Key Sync, investigate safe direct Java rebinding; test on iPhone before final R11/Build44.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
-    "R11: faithful visual selector approved, not implemented",
-    "Validate R10 capture, Key Sync, NONE, rename, favorites/search and icon recognition",
-    "Diagnóstico térmico/FPS (pendente; não prometer graus Celsius)",
+    "R11 approved three-column visual selector not yet implemented",
+    "Validate Dragon Performance on device",
+    "Direct Minecraft rebinding from Studio: investigate version-specific Java integration; no live options.txt write",
+    "Validate R10 capture and existing controls",
     "Conflitos de teclas e indicador Key Sync (propostos)",
-    "Build 44: Concentration e Air Boxing após aprovação"
+    "Build44 minigames após homologação"
   ],
   "continuity_only": true,
   "live_status_required": true

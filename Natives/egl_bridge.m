@@ -6,6 +6,8 @@
 
 #include <pthread.h>
 #include <stdint.h>
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -93,8 +95,20 @@ void pojavSetWindowHint(int hint, int value) {
     }
 }
 
+// Optional, observational only: count game swap requests, not UIKit refresh ticks.
+// No synchronization with the renderer, no new presentation calls.
+static _Atomic(bool) dragonPerfCounting;
+static _Atomic(uint64_t) dragonPerfSwaps;
+void DragonPerformanceSetCounting(bool enabled) {
+    atomic_store_explicit(&dragonPerfCounting,enabled,memory_order_relaxed);
+}
+uint64_t DragonPerformanceSwapCount(void) {
+    return atomic_load_explicit(&dragonPerfSwaps,memory_order_relaxed);
+}
 void pojavSwapBuffers() {
     br_swap_buffers();
+    if(atomic_load_explicit(&dragonPerfCounting,memory_order_relaxed))
+        atomic_fetch_add_explicit(&dragonPerfSwaps,1,memory_order_relaxed);
 }
 
 void pojavMakeCurrent(basic_render_window_t* window) {

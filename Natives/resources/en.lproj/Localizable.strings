@@ -858,3 +858,9 @@
 "dragon.r10.all_mods" = "All mods";
 "dragon.r10.expand" = "actions · Open";
 "dragon.r10.collapse" = "actions · Close";
+
+"dragon.performance.nominal" = "Normal";
+"dragon.performance.fair" = "Elevated";
+"dragon.performance.serious" = "Serious";
+"dragon.performance.critical" = "Critical";
+"dragon.performance.thermal" = "Thermal state:";

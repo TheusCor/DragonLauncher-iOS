@@ -1,6 +1,11 @@
 #import <AVFoundation/AVFoundation.h>
 #import <GameController/GameController.h>
 #import <objc/runtime.h>
+#include <mach/mach.h>
+#include <stdint.h>
+#include <stdbool.h>
+extern void DragonPerformanceSetCounting(bool enabled);
+extern uint64_t DragonPerformanceSwapCount(void);
 
 #import "authenticator/BaseAuthenticator.h"
 #import "customcontrols/ControlButton.h"
@@ -518,6 +523,10 @@ extern bool isUseStackQueueCall;
 @property(nonatomic, strong) DragonFloatingStick *floatingStick;
 @property(nonatomic, strong) DragonGamepadMonitor *dragonGamepadMonitor;
 @property(nonatomic) BOOL dragonMonitorEnabled;
+@property(nonatomic) BOOL dragonPerformanceEnabled,dragonPerformanceSampling;
+@property(nonatomic,strong) UILabel *dragonPerformanceLabel;
+@property(nonatomic) CFTimeInterval dragonPerformanceLastSample;
+@property(nonatomic) uint64_t dragonPerformanceLastSwaps;
 
 @property(nonatomic) TrackedTextField *inputTextField;
 @property(nonatomic) BOOL dragonGamepadKeyboardOpened;
@@ -581,6 +590,7 @@ extern bool isUseStackQueueCall;
         [ControlJoystick tickMenuCursor];
         [ControllerInput tick];
         [weakMonitorOwner dragonTickGamepadMonitor];
+        [weakMonitorOwner dragonTickPerformance];
     };
     CADisplayLink *displayLink = [CADisplayLink displayLinkWithTarget:tickInput selector:@selector(invoke)];
     if (@available(iOS 15.0, tvOS 15.0, *)) {
@@ -639,6 +649,11 @@ extern bool isUseStackQueueCall;
     [self performSelector:@selector(setupCategory_Navigation)];
     self.dragonGamepadMonitor = [[DragonGamepadMonitor alloc] initWithFrame:CGRectZero];
     [self.view insertSubview:self.dragonGamepadMonitor aboveSubview:self.rootView];
+    self.dragonPerformanceLabel=[UILabel new];self.dragonPerformanceLabel.hidden=YES;self.dragonPerformanceLabel.userInteractionEnabled=NO;
+    self.dragonPerformanceLabel.backgroundColor=[UIColor colorWithRed:.10 green:.065 blue:.075 alpha:.87];self.dragonPerformanceLabel.textColor=[UIColor colorWithRed:.96 green:.88 blue:.81 alpha:1];
+    self.dragonPerformanceLabel.font=[UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightMedium];self.dragonPerformanceLabel.textAlignment=NSTextAlignmentCenter;self.dragonPerformanceLabel.numberOfLines=2;self.dragonPerformanceLabel.adjustsFontSizeToFitWidth=YES;self.dragonPerformanceLabel.minimumScaleFactor=.75;
+    self.dragonPerformanceLabel.layer.cornerRadius=8;self.dragonPerformanceLabel.clipsToBounds=YES;
+    [self.view insertSubview:self.dragonPerformanceLabel aboveSubview:self.rootView];
 
     
     UIHoverGestureRecognizer *hoverGesture = [[NSClassFromString(@"UIHoverGestureRecognizer") alloc] initWithTarget:self action:@selector(surfaceOnHover:)];
@@ -794,6 +809,7 @@ extern bool isUseStackQueueCall;
 }
 - (void)viewWillDisappear:(BOOL)animated {
     [self.dragonGamepadMonitor updateController:nil];
+    [self dragonStopPerformance];
     [ControlJoystick resetMenuCursor];
     [ControllerInput setGameSurfaceVisible:NO];
     [ControllerInput reset];
@@ -856,6 +872,7 @@ extern bool isUseStackQueueCall;
 - (void)updatePreferenceChanges {
     [ControllerInput reloadMenuPreferences];
     self.dragonMonitorEnabled = getPrefBool(@"control.dragon_gamepad_monitor");
+    [self dragonRefreshPerformanceVisibility];
     [self dragonLayoutGamepadMonitor];
     [self dragonTickGamepadMonitor];
     // Update UITextField auto correction
@@ -1150,7 +1167,7 @@ extern bool isUseStackQueueCall;
 }
 - (void)dragonRefreshMonitorVisibility {
     self.dragonMonitorEnabled=getPrefBool(@"control.dragon_gamepad_monitor");
-    [self dragonTickGamepadMonitor];
+    [self dragonLayoutPerformance];[self dragonTickGamepadMonitor];
 }
 - (void)dragonTickGamepadMonitor {
     if (!self.dragonGamepadMonitor) return;
@@ -1160,10 +1177,60 @@ extern bool isUseStackQueueCall;
     GCController *controller = visible ? [ControllerInput activeControllerForMonitoring] : nil;
     [self.dragonGamepadMonitor updateController:controller];
 }
+- (void)dragonLayoutPerformance {
+    if(!self.dragonPerformanceLabel)return;
+    CGRect safe=self.view.safeAreaLayoutGuide.layoutFrame;
+    CGFloat w=MIN(240,MAX(1,safe.size.width-16)),h=36;
+    // Avoid the existing input monitor at the upper left.
+    BOOL opposite=self.dragonMonitorEnabled&&[getPrefObject(@"control.dragon_gamepad_monitor_corner") isEqual:@"tl"];
+    CGFloat x=opposite?CGRectGetMaxX(safe)-w-8:CGRectGetMinX(safe)+8;
+    self.dragonPerformanceLabel.frame=CGRectMake(x,CGRectGetMinY(safe)+5,w,h);
+}
+- (void)dragonStopPerformance {
+    if(self.dragonPerformanceSampling)DragonPerformanceSetCounting(false);
+    self.dragonPerformanceSampling=NO;self.dragonPerformanceLastSample=0;self.dragonPerformanceLabel.hidden=YES;
+}
+- (void)dragonRefreshPerformanceVisibility {
+    self.dragonPerformanceEnabled=getPrefBool(@"control.dragon_performance_monitor");
+    [self dragonLayoutPerformance];[self dragonTickPerformance];
+}
+- (void)dragonTickPerformance {
+    if(!self.dragonPerformanceEnabled||!self.dragonPerformanceLabel||!self.view.window||
+        UIApplication.sharedApplication.applicationState!=UIApplicationStateActive||
+        self.presentedViewController||!self.menuView.hidden||isControlModifiable||!isGrabbing){
+        if(self.dragonPerformanceSampling)[self dragonStopPerformance];return;
+    }
+    CFTimeInterval now=CACurrentMediaTime();
+    if(!self.dragonPerformanceSampling){
+        self.dragonPerformanceSampling=YES;self.dragonPerformanceLastSwaps=DragonPerformanceSwapCount();
+        self.dragonPerformanceLastSample=now;DragonPerformanceSetCounting(true);
+        self.dragonPerformanceLabel.text=@"Dragon Performance · …";self.dragonPerformanceLabel.hidden=NO;return;
+    }
+    CFTimeInterval elapsed=now-self.dragonPerformanceLastSample;if(elapsed<1.0)return;
+    uint64_t swaps=DragonPerformanceSwapCount(),delta=swaps-self.dragonPerformanceLastSwaps;
+    self.dragonPerformanceLastSwaps=swaps;self.dragonPerformanceLastSample=now;
+    // A renderer without this swap path reports unavailable rather than fabricated FPS.
+    NSString *fps=delta?[NSString stringWithFormat:@"%.0f",delta/elapsed]:@"—";
+    task_vm_info_data_t info={0};mach_msg_type_number_t count=TASK_VM_INFO_COUNT;
+    kern_return_t result=task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&info,&count);
+    NSString *ram=result==KERN_SUCCESS&&count>=TASK_VM_INFO_REV1_COUNT?[NSString stringWithFormat:@"%.0f MB",info.phys_footprint/1048576.0]:@"—";
+    NSString *thermal=@"—";
+    switch(NSProcessInfo.processInfo.thermalState){
+        case NSProcessInfoThermalStateNominal:thermal=localize(@"dragon.performance.nominal",nil);break;
+        case NSProcessInfoThermalStateFair:thermal=localize(@"dragon.performance.fair",nil);break;
+        case NSProcessInfoThermalStateSerious:thermal=localize(@"dragon.performance.serious",nil);break;
+        case NSProcessInfoThermalStateCritical:thermal=localize(@"dragon.performance.critical",nil);break;
+        default:break;
+    }
+    self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"FPS~ %@  ·  RAM %@\n%@ %@",fps,ram,localize(@"dragon.performance.thermal",nil),thermal];
+    self.dragonPerformanceLabel.textColor=NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious?[UIColor colorWithRed:1 green:.65 blue:.52 alpha:1]:[UIColor colorWithRed:.96 green:.88 blue:.81 alpha:1];
+    self.dragonPerformanceLabel.hidden=NO;
+}
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     [self layoutDragonMenu];
     [self dragonLayoutGamepadMonitor];
+    [self dragonLayoutPerformance];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator

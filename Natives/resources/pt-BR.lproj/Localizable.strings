@@ -756,3 +756,9 @@
 "dragon.r10.all_mods" = "Todos os mods";
 "dragon.r10.expand" = "funções · Abrir";
 "dragon.r10.collapse" = "funções · Fechar";
+
+"dragon.performance.nominal" = "Normal";
+"dragon.performance.fair" = "Elevado";
+"dragon.performance.serious" = "Sério";
+"dragon.performance.critical" = "Crítico";
+"dragon.performance.thermal" = "Estado térmico:";
