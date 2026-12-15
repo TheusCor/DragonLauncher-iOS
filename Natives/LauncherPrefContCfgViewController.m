@@ -62,7 +62,8 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     NSMutableArray *quick=[NSMutableArray new],*other=[self.manual mutableCopy];
     for(NSNumber *code in priority)for(NSDictionary *entry in self.manual)if([entry[@"code"] isEqual:code]&&![entry[@"modifiers"] count]){[quick addObject:entry];[other removeObject:entry];}
     self.quick=quick;self.otherManual=other;self.shownQuick=quick;self.shownManual=other;
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,320,self.allowsMenuHold?84:38)];
+    CGFloat renameY=self.allowsMenuHold?84:38;
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,320,renameY+(self.renameBinding?36:0))];
     self.category=[[UISegmentedControl alloc] initWithItems:@[localize(@"dragon.r7.quick",nil),@"Minecraft",@"DBC",localize(@"dragon.r7.mods",nil),localize(@"dragon.r7.keys",nil)]];
     self.category.frame=CGRectMake(8,2,304,32);self.category.autoresizingMask=UIViewAutoresizingFlexibleWidth;
     self.category.selectedSegmentIndex=0;[self.category addTarget:self action:@selector(categoryChanged:) forControlEvents:UIControlEventValueChanged];[header addSubview:self.category];self.tableView.tableHeaderView=header;
@@ -73,7 +74,7 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
         toggle.on=self.holdAcrossMenu;[toggle addTarget:self action:@selector(toggleHold:) forControlEvents:UIControlEventValueChanged];
         [header addSubview:label];[header addSubview:toggle];self.tableView.tableHeaderView=header;
     }
-    if(self.renameBinding)self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:localize(@"dragon.r9.rename",nil) style:UIBarButtonItemStylePlain target:self action:@selector(renameCurrent)];
+    if(self.renameBinding){UIButton *rename=[UIButton buttonWithType:UIButtonTypeSystem];rename.frame=CGRectMake(8,renameY,304,32);rename.autoresizingMask=UIViewAutoresizingFlexibleWidth;[rename setTitle:localize(@"dragon.r9.rename",nil) forState:UIControlStateNormal];rename.backgroundColor=DragonGlassCard();rename.layer.cornerRadius=7;[rename addTarget:self action:@selector(renameCurrent) forControlEvents:UIControlEventTouchUpInside];[header addSubview:rename];}
 }
 - (void)renameCurrent{
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:localize(@"dragon.r9.rename",nil) message:nil preferredStyle:UIAlertControllerStyleAlert];
@@ -130,7 +131,11 @@ static NSString *DGButtonTitle(NSNumber *code,NSString *fallback){
     if(item[@"group"]){NSString *mid=item[@"group"];BOOL open=[self.expandedMod isEqual:mid];cell.textLabel.text=[NSString stringWithFormat:@"%@  %@",[self.favoriteMods containsObject:mid]?@"★":@"",item[@"name"]];cell.detailTextLabel.text=[NSString stringWithFormat:@"%@ · %@",item[@"value"],localize(@"dragon.r9.actions",nil)];cell.imageView.image=item[@"modIcon"]?:[UIImage systemImageNamed:@"shippingbox"];cell.accessoryType=open?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryDisclosureIndicator;return cell;}
     if(path.section==1&&self.category.selectedSegmentIndex==3&&!self.searchText.length)cell.indentationLevel=1;
     if(path.section==1)cell.imageView.image=item[@"modIcon"]?:[UIImage systemImageNamed:@"keyboard"];
-    NSString *name=item[@"display"]?:DragonBindingFriendlyName(item[@"name"]);cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;NSString *detail=[item[@"unbound"] boolValue]?localize(@"dragon.r8.unbound",nil):item[@"value"];cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
+    NSString *name=item[@"display"]?:DragonBindingFriendlyName(item[@"name"]);if(path.section!=1&&[item[@"disabled"] boolValue])name=@"NONE";cell.textLabel.text=name;cell.textLabel.numberOfLines=1;cell.textLabel.lineBreakMode=NSLineBreakByTruncatingTail;NSString *detail=[item[@"unbound"] boolValue]?localize(@"dragon.r8.unbound",nil):item[@"value"];
+    if(path.section==1&&![item[@"unbound"] boolValue]){
+        NSString *key=nil;for(NSDictionary *entry in self.manual)if([entry[@"code"] isEqual:item[@"code"]]&&![entry[@"modifiers"] count]){key=entry[@"name"];break;}
+        if(key.length){NSMutableArray *parts=[NSMutableArray new];for(NSNumber *modifier in item[@"modifiers"]){int k=modifier.intValue;[parts addObject:k==GLFW_KEY_LEFT_CONTROL?@"Ctrl":k==GLFW_KEY_LEFT_SHIFT?@"Shift":k==GLFW_KEY_LEFT_ALT?@"Alt":modifier.stringValue];}[parts addObject:key];detail=[parts componentsJoinedByString:@" + "];}
+    }cell.detailTextLabel.text=detail;cell.accessibilityLabel=[NSString stringWithFormat:@"%@ · %@",name,detail];return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path{
     NSDictionary *entry=[self entriesForSection:path.section][path.row];
@@ -418,6 +423,9 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     NSDictionary *friendly=@{@(GLFW_KEY_LEFT_SHIFT):localize(@"dragon.r6.shift_left",nil),@(GLFW_KEY_RIGHT_SHIFT):localize(@"dragon.r6.shift_right",nil),@(GLFW_KEY_LEFT_CONTROL):localize(@"dragon.r6.ctrl_left",nil),@(GLFW_KEY_RIGHT_CONTROL):localize(@"dragon.r6.ctrl_right",nil),@(DragonGamepadSlots):localize(@"dragon.r6.slots",nil),@(SPECIALBTN_MOUSEPRI):localize(@"dragon.gamepad.left_click",nil),@(SPECIALBTN_MOUSESEC):localize(@"dragon.gamepad.right_click",nil),@(SPECIALBTN_MOUSEMID):localize(@"dragon.gamepad.middle_click",nil),@(DragonGamepadKeyboard):localize(@"dragon.guide.keyboard",nil),@0:localize(@"dragon.gamepad.unassigned",nil)};
     for(NSNumber *key in friendly)labels[key]=friendly[key];
     for(NSUInteger i=0;i<entries.count;i++){NSDictionary *entry=entries[i];if(friendly[entry[@"code"]])entries[i]=@{@"name":friendly[entry[@"code"]],@"value":entry[@"value"],@"code":entry[@"code"]};}
+    BOOL hasNone=NO;for(NSDictionary *entry in entries)if([entry[@"code"] intValue]==0){hasNone=YES;break;}
+    if(!hasNone)[entries addObject:@{@"name":@"NONE",@"value":localize(@"dragon.studio.no_action",nil),@"code":@0}];
+    for(NSUInteger i=0;i<entries.count;i++)if([entries[i][@"code"] intValue]==0)entries[i]=@{@"name":@"NONE",@"value":localize(@"dragon.studio.no_action",nil),@"code":@0};
     self.manual=entries;self.codeLabels=labels;[self loadMap:DGCurrentMap()];
     self.diagramSection=self.dragonInGameStudio&&!self.dragonOpenedInGameplay?2:1;
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(1,self.tableView.bounds.size.width),308)];

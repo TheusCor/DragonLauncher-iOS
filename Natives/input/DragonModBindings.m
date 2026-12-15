@@ -50,7 +50,8 @@ NSArray<NSDictionary *> *DragonReadModBindings(void){
         NSDictionary *modifierCodes=@{@"CONTROL":@(GLFW_KEY_LEFT_CONTROL),@"SHIFT":@(GLFW_KEY_LEFT_SHIFT),@"ALT":@(GLFW_KEY_LEFT_ALT)};
         NSNumber *modifier=modifierCodes[suffix];BOOL modifierSuffix=modifier!=nil||[suffix isEqual:@"NONE"];
         NSString *bindingLine=modifierSuffix&&[line rangeOfString:@":"].location!=NSNotFound?[line substringToIndex:line.length-suffix.length-1]:line;
-        if([bindingLine rangeOfString:@":"].location==NSNotFound){bindingLine=line;modifier=nil;}
+        NSString *beforeSuffix=[[bindingLine componentsSeparatedByString:@":"] lastObject];
+        if([bindingLine rangeOfString:@":"].location==NSNotFound|| (modifierSuffix&&![beforeSuffix hasPrefix:@"key.keyboard."]&&![beforeSuffix hasPrefix:@"key.mouse."]&&![beforeSuffix hasPrefix:@"scancode."])){bindingLine=line;modifier=nil;}
         NSRange sep=[bindingLine rangeOfString:@":" options:NSBackwardsSearch];
         if(sep.location==NSNotFound||sep.location<4||sep.location+1>=line.length)continue;
         NSString *name=[line substringWithRange:NSMakeRange(4,sep.location-4)];

@@ -24,3 +24,6 @@ assert "refreshBindings" in controller and "!menuHoldButtons.count" in controlle
 assert "cachedIDs" in m and "bindingIDs containsObject" in m
 assert "self.visibleModRows=rows.copy" in e
 assert "autoName" in e and "autoName" in controller
+
+assert "rename.frame" in e and "renameCurrent" in e
+assert "hasNone" in e and "NONE" in e
