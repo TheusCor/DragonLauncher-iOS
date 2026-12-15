@@ -65,13 +65,14 @@
     }
   ],
   "device_validation": "R9_tested_partially_not_approved_R10_pending",
-  "authorized_work": "R10 corrective work: resolve reported capture conflict, landscape layout, mod identity and discoverability. Visual concept awaiting owner approval before further redesign.",
-  "next_action": "Verify R10 Alpha CI and artifacts, correct failures; validate capture LB+RB+Y in Java menus, selector landscape and mod grouping. Ask owner to approve visual concept before redesign. Thermal monitoring and Build 44 remain pending.",
+  "authorized_work": "R10 corrective work, plus owner-approved next revision of the binding picker strictly based on the red three-column iPhone reference; retain all functional corrections. Do not modify other approved screens.",
+  "next_action": "Check R10 CI and logs/artifacts; correct failures and verify capture. Next revision: implement faithful red three-column selector with no small descriptive subtitles, adaptive landscape layout and existing controller artwork; preserve R10 functionality. Verify in device before Build 44.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
-    "Conflitos de teclas",
-    "Indicador Key Sync",
-    "Diagnóstico térmico/FPS",
+    "R11: faithful visual selector approved, not implemented",
+    "Validate R10 capture, Key Sync, NONE, rename, favorites/search and icon recognition",
+    "Diagnóstico térmico/FPS (pendente; não prometer graus Celsius)",
+    "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build 44: Concentration e Air Boxing após aprovação"
   ],
   "continuity_only": true,
