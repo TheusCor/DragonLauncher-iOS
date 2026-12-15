@@ -3,7 +3,7 @@
   "checkpoint_date": "2026-12-15",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f",
+  "code_sha": "fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119",
   "revision": "43 R12",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
@@ -13,6 +13,14 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 49472049125,
+      "sha": "fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49472049125",
+      "updated_at": "2026-12-15T05:34:19Z"
+    },
     {
       "id": 49464283295,
       "sha": "9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f",
@@ -108,7 +116,7 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R11 initial tested partially by owner on iPhone, functions broadly working per report; visual not implemented, thermal serious and fluctuating swap FPS observed. No full homologation.",
+  "device_validation": "R12 pending device validation; initial R11 tested partially, R7 last explicit approval",
   "authorized_work": "Implement approved red three-column selector with compact Xbox representation, preserve existing controls and R11 Performance.",
   "next_action": "Verify R12 CI and artifacts, correct failures, then test new three-column picker in landscape and compact fallback on iPhone. Validate gamepad focus/scroll, capture, NONE/inherit/rename and Key Sync. Direct rebinding Java pending.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",

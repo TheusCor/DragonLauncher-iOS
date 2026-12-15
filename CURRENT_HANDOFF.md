@@ -3,6 +3,7 @@
 Leia [START_HERE.md](START_HERE.md) e [CURRENT_STATE.json](CURRENT_STATE.json) primeiro. Este arquivo é um resumo substituível; o histórico original permanece em HANDOFF.md e documentos complementares.
 
 ## Estado
+- R12: novo seletor de três colunas implementado em fa5fb8c0bc6ab8120b1d713cec23c07b2fc33119; CI 49472049125 in_progress. Validação no iPhone pendente. R11 continua disponível para rollback.
 - R11 incremento inicial Dragon Performance: código 9204c81378ae389ca982e4c2a1a5e2b74ac2dd9f; CI 49464283295 in_progress. Visual completo e rebinding direto Java não implementados.
 - R10 corretiva: 93266a93cb7eb94e09a53fff97f1965edd7914c7; CI 49461776989 completed/success. R9 testada parcialmente e não homologada; ver seção R10 abaixo.
 - Branch: alpha-v0.3-controls; código R9: 76619bc371caa9ab61b3088246138dbe84cdfa87.
