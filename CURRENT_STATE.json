@@ -16,10 +16,31 @@
     {
       "id": 49757557507,
       "sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "observed_date": "2026-12-16",
-      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507"
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507",
+      "job_id": 153284054559,
+      "artifacts": [
+        {
+          "id": 16980946271,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197481708,
+          "expired": false,
+          "expires": "2026-12-23T09:09:30Z",
+          "digest": "sha256:fdfa5b6a51b50c2be9361562b773063671160efdd914eb09e887ebcb18d8e82e",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980946271"
+        },
+        {
+          "id": 16980502075,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42164284,
+          "expired": false,
+          "expires": "2026-12-23T09:09:47Z",
+          "digest": "sha256:338cfe60c8101ca9b74105ef058af47ec11431e9e5db7fa049cc727cc5989a4b",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980502075"
+        }
+      ]
     },
     {
       "id": 49757481174,
@@ -224,7 +245,7 @@
   ],
   "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13 not tested; R7 remains last explicit revision approval.",
   "authorized_work": "R13 refine only binding picker premium layout and focus, mod grouping/translation/icons, Java menu cursor precision, integrate approved original intro if possible; preserve official logo, Quick Guide, Studio and prior controls.",
-  "next_action": "Verify R13 Alpha 49757557507 for 235b9aeae92752b41a4f2cabb836befb7153bd09; if failure inspect job log and fix actual cause; if successful confirm both IPA artifacts, mandatory intro hash and identity, then physical cold launch, sound, skip, no replay after background, selector/gamepad on iPhone. True Java slot detection pending. Build44 only after approval.",
+  "next_action": "Physical owner validation of R13 Alpha 49757557507: cold launch, sound, skip, no replay after background; selector, gamepad focus, favorites, DBC grouping, icons and cursor precision on iPhone 15. No Build44 before explicit approval. True Java slot detection pending.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R13 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -239,7 +260,7 @@
   "continuity_only": false,
   "live_status_required": true,
   "intro": {
-    "status": "asset_committed_ci_pending",
+    "status": "packaged_and_ci_verified_device_pending",
     "asset_path": "Natives/resources/DragonIntro.mp4",
     "asset_sha256": "3e7ef63cc7f8906aff7472307f548bab7af287e7bcaf5078c8bcbdaf8acd4a10",
     "git_blob": "06a5e3a677e2972ad328c9628e8a11c0700732ec",
@@ -261,6 +282,6 @@
       "tests/dragon_build43_r4_test.py"
     ],
     "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
-    "local_validation": "Exact readback and workflow pattern comparison only; full CI pending."
+    "local_validation": "Full Alpha CI passed after correction; both IPA identities and exact packaged intro bytes verified by CI. No on-device validation yet."
   }
 }
