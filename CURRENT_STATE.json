@@ -3,7 +3,7 @@
   "checkpoint_date": "2026-12-15",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "45c70e33abc00fec604be82e90e2b33fe6cfd0c4",
+  "code_sha": "49ba913a08f9d1b91729bb87673792aaf1b35cdf",
   "revision": "43 R13",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
@@ -14,12 +14,30 @@
   },
   "ci_snapshots": [
     {
+      "id": 49697586898,
+      "sha": "49ba913a08f9d1b91729bb87673792aaf1b35cdf",
+      "status": "queued",
+      "conclusion": null,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49697586898",
+      "observed_date": "2026-12-15"
+    },
+    {
+      "id": 49696816187,
+      "sha": "6e21318f01fc13d2f26cbf0a47d1244fd4bf6157",
+      "status": "in_progress",
+      "conclusion": null,
+      "superseded": true,
+      "observed_date": "2026-12-15",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49696816187"
+    },
+    {
       "id": 49695840994,
       "sha": "45c70e33abc00fec604be82e90e2b33fe6cfd0c4",
       "status": "in_progress",
       "conclusion": null,
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49695840994",
-      "observed_date": "2026-12-15"
+      "observed_date": "2026-12-15",
+      "superseded": true
     },
     {
       "id": 49695737867,
@@ -184,7 +202,7 @@
   ],
   "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13 not tested; R7 remains last explicit revision approval.",
   "authorized_work": "R13 refine only binding picker premium layout and focus, mod grouping/translation/icons, Java menu cursor precision, integrate approved original intro if possible; preserve official logo, Quick Guide, Studio and prior controls.",
-  "next_action": "Verify R13 Alpha 49695840994 at 45c70e33abc00fec604be82e90e2b33fe6cfd0c4; correct any CI failures, verify Full/Slim. Upload exact approved MP4 to Natives/resources/DragonIntro.mp4 (still absent, connector binary transfer blocked) and verify CI containing asset. Test R13 on iPhone 15, validate layout/focus/metadata and cursor. True Java GUI slot navigation requires separate version-specific bridge; do not claim implemented. Build44 after approval.",
+  "next_action": "Verify R13 Alpha 49697586898 with mandatory exact intro; inspect CI logs if failure, verify both IPA artifacts and test cold launch, sound, skip, no replay after background, and selector/gamepad on iPhone. True Java GUI slot detection pending. Build44 only after approval.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R13 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -194,15 +212,21 @@
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
     "Future performance phase",
-    "Startup intro code implemented; original 5 s MP4 with audio must be uploaded to Natives/resources/DragonIntro.mp4, exact SHA256 recorded; verify both IPA variants and device. WAV master remains in chat."
+    "Intro asset committed under correct name; verify mandatory SHA256 and packaged bytes in Full/Slim on CI and physical playback. Owner-uploaded 1080p variant differs from earlier chat original; original WAV/MP4 remain in chat."
   ],
   "continuity_only": false,
   "live_status_required": true,
   "intro": {
-    "status": "source_implemented_asset_missing",
+    "status": "asset_committed_ci_pending",
     "asset_path": "Natives/resources/DragonIntro.mp4",
-    "asset_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
-    "source": "Dragon_Launcher_Com_Som(1).mp4",
-    "size": 2637686
+    "asset_sha256": "3e7ef63cc7f8906aff7472307f548bab7af287e7bcaf5078c8bcbdaf8acd4a10",
+    "git_blob": "06a5e3a677e2972ad328c9628e8a11c0700732ec",
+    "source": "Owner upload Dragon_Launcher_Com_Som.mp4, commit 6e21318f01fc13d2f26cbf0a47d1244fd4bf6157",
+    "size": 7230173,
+    "duration_seconds": 5,
+    "video": "H.264 1920x1080",
+    "audio": "AAC",
+    "original_chat_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
+    "original_chat_size": 2637686
   }
 }
