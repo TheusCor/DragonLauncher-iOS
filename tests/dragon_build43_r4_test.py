@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 c=Path("Natives/input/ControllerInput.m").read_text()
 e=Path("Natives/LauncherPrefContCfgViewController.m").read_text()
 n=Path("Natives/SurfaceViewController+Navigation.m").read_text()
@@ -23,7 +24,18 @@ assert 'DGMakeLayerPicker' in e and 'editVisualButton:' in e and 'DragonGuideMak
 assert 'return section==3?2:section?0:4;' in e and 'DragonGuideStepPage' in e
 assert 'NSUUID.UUID.UUIDString' in e and 'NSDataWritingAtomic' in e and '[self.baseline isEqual:[self snapshot]]' in e
 assert 'dragonGuideBindingForButton:' in e and 'holdAcrossMenu' in e
-assert 'info["DragonBuildRevision"] = "R12"' in w
+# Historical R4 behavior must remain covered without pinning the current revision.
+# The workflow's advertised revision, generated metadata and IPA check must agree.
+revision = re.search(r'^run-name: Dragon Launcher - Build 43 (R[1-9][0-9]*)
+picker=e.split("static DragonBindingPicker *DGMakeLayerPicker",1)[1].split("return picker;",1)[0]
+assert "NSMutableArray *manual=[@[" in picker and "] mutableCopy];" in picker
+assert "arrayWithObject:" not in picker
+assert '@"dragon.layers.inherit"' in picker and '@"dragon.studio.no_action"' in picker
+print("Build 43 R4 gameplay hold, extra-slot sequencing, DBC mappings and compact Studio checks passed")
+, w, re.MULTILINE)
+assert revision and int(revision.group(1)[1:]) >= 4
+assert re.findall(r'info\["DragonBuildRevision"\] = "(R[1-9][0-9]*)"', w) == [revision.group(1)]
+assert re.findall(r'assert info\["DragonBuildRevision"\] == "(R[1-9][0-9]*)"', w) == [revision.group(1)]
 picker=e.split("static DragonBindingPicker *DGMakeLayerPicker",1)[1].split("return picker;",1)[0]
 assert "NSMutableArray *manual=[@[" in picker and "] mutableCopy];" in picker
 assert "arrayWithObject:" not in picker
