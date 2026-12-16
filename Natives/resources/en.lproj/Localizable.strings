@@ -873,3 +873,15 @@
 "dragon.r12.minecraft_key" = "Minecraft key";
 
 "dragon.intro.skip" = "Skip intro";
+
+"dragon.r13.hold_menu" = "Hold in menu";
+"dragon.r13.second_fn" = "Second function";
+"dragon.r13.third_fn" = "Third function";
+"dragon.r13.action_menu" = "Action menu";
+"dragon.r13.flight" = "Energy control / flight";
+"dragon.r13.release" = "Energy release";
+"dragon.r13.story" = "Story system";
+"dragon.r13.blood_on" = "Bloodline power on";
+"dragon.r13.blood_off" = "Bloodline power off";
+"dragon.r13.data" = "Data sheet";
+"dragon.r13.info" = "Info panel";

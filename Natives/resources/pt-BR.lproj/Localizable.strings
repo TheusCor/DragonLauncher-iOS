@@ -771,3 +771,15 @@
 "dragon.r12.minecraft_key" = "Tecla Minecraft";
 
 "dragon.intro.skip" = "Pular abertura";
+
+"dragon.r13.hold_menu" = "Manter no menu";
+"dragon.r13.second_fn" = "Função secundária";
+"dragon.r13.third_fn" = "Terceira função";
+"dragon.r13.action_menu" = "Menu de ação";
+"dragon.r13.flight" = "Controle de energia / voo";
+"dragon.r13.release" = "Liberar energia";
+"dragon.r13.story" = "Sistema de história";
+"dragon.r13.blood_on" = "Ativar poder de linhagem";
+"dragon.r13.blood_off" = "Desativar poder de linhagem";
+"dragon.r13.data" = "Ficha de dados";
+"dragon.r13.info" = "Painel de informações";

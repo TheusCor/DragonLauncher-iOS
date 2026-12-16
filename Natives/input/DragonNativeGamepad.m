@@ -15,6 +15,7 @@
 - (void)dragonCloseQuickGuide;
 - (BOOL)dragonGamepadForceSelection;
 - (BOOL)dragonGamepadPrefersFocusedScroll;
+- (NSInteger)dragonGamepadFocusLane:(UIView *)view;
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view;
 @end
 
@@ -431,6 +432,28 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         UISlider *slider=(id)current;float step=(slider.maximumValue-slider.minimumValue)/20;
         slider.value=MAX(slider.minimumValue,MIN(slider.maximumValue,slider.value+((edge&DNRight)?step:-step)));
         [slider sendActionsForControlEvents:UIControlEventValueChanged];return;
+    }
+    // Three-pane picker: deterministic lanes, one row at a time, never diagonal jumps.
+    id<DragonNativeSectionNavigation> laneOwner=(id)self.front;
+    if([laneOwner respondsToSelector:@selector(dragonGamepadFocusLane:)]){
+        NSInteger lane=[laneOwner dragonGamepadFocusLane:current];
+        unsigned d=edge&(DNUp|DNDown|DNLeft|DNRight);
+        if(lane>=0){
+            if(d&(d-1))return;
+            BOOL v=(d&(DNUp|DNDown))!=0;NSInteger step=(d&(DNDown|DNRight))?1:-1;
+            UITableView *table=[self tableFor:current];
+            if(v&&table){NSIndexPath *path=[table indexPathForCell:[self cellFor:current]];NSInteger row=path?(NSInteger)path.row+step:-1;
+                if(path&&row>=0&&row<[table numberOfRowsInSection:path.section]){NSIndexPath *next=[NSIndexPath indexPathForRow:row inSection:path.section];[table scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];[table layoutIfNeeded];UITableViewCell *cell=[table cellForRowAtIndexPath:next];if(cell)[self focus:cell];}return;}
+            NSInteger targetLane=v?lane:lane+step;
+            if(targetLane<0||targetLane>2)return;
+            CGRect from=[self visibleRect:current];UIView *target=nil;CGFloat bestLaneScore=CGFLOAT_MAX;
+            for(UIView *candidate in items){if(candidate==current||[laneOwner dragonGamepadFocusLane:candidate]!=targetLane)continue;
+                if([self tableFor:candidate]&&![candidate isKindOfClass:UITableViewCell.class])continue;
+                CGRect r=[self visibleRect:candidate];if(CGRectIsNull(r))continue;CGFloat dy=CGRectGetMidY(r)-CGRectGetMidY(from),dx=CGRectGetMidX(r)-CGRectGetMidX(from);
+                CGFloat score=v?DragonFocusScore(dx,dy,YES,(int)step):fabs(dy)+fabs(dx)*.05;
+                if(score>=0&&score<bestLaneScore){bestLaneScore=score;target=candidate;}}
+            if(target)[self focus:target];else if(v)[self scroll:step];return;
+        }
     }
     CGRect rect=[self visibleRect:current];
     CGPoint origin=CGPointMake(CGRectGetMidX(rect),CGRectGetMidY(rect));

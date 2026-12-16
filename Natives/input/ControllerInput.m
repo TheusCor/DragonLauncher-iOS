@@ -611,6 +611,8 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     double gain=inputContext==2?DragonGamepadMenuGain(x,y):DragonGamepadLookGain(x,y);
     if(gain>0&&scale>0){
         SurfaceViewController *vc=(id)UIWindow.mainWindow.rootViewController;
+        // Slot mode retains analog fine adjustment for small Java controls.
+        if(inputContext==2&&slotMode)gain*=.30+.45*fmin(1.0,hypot(x,y));
         [vc sendTouchPoint:CGPointMake(x*gain*18*scale,-y*gain*18*scale) withEvent:ACTION_MOVE_MOTION];
     }
 }
