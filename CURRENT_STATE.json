@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "checkpoint_date": "2026-12-15",
+  "checkpoint_date": "2026-12-16",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "49ba913a08f9d1b91729bb87673792aaf1b35cdf",
+  "code_sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
   "revision": "43 R13",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
@@ -14,12 +14,34 @@
   },
   "ci_snapshots": [
     {
+      "id": 49757557507,
+      "sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
+      "status": "in_progress",
+      "conclusion": null,
+      "observed_date": "2026-12-16",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507"
+    },
+    {
+      "id": 49757481174,
+      "sha": "397b3e03d7ef450cb5b70a7b23868840011af6e9",
+      "status": "in_progress",
+      "conclusion": null,
+      "superseded": true,
+      "observed_date": "2026-12-16",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757481174",
+      "note": "Intermediate insertion error detected by readback; superseded, not for installation."
+    },
+    {
       "id": 49697586898,
       "sha": "49ba913a08f9d1b91729bb87673792aaf1b35cdf",
-      "status": "queued",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49697586898",
-      "observed_date": "2026-12-15"
+      "observed_date": "2026-12-16",
+      "superseded": true,
+      "job_id": 153086637350,
+      "failure_step": "Test floating joystick movement math",
+      "failure_detail": "tests/dragon_build43_r4_test.py line 26 pinned DragonBuildRevision to R12; actual R13. IPA steps skipped, zero artifacts."
     },
     {
       "id": 49696816187,
@@ -202,7 +224,7 @@
   ],
   "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13 not tested; R7 remains last explicit revision approval.",
   "authorized_work": "R13 refine only binding picker premium layout and focus, mod grouping/translation/icons, Java menu cursor precision, integrate approved original intro if possible; preserve official logo, Quick Guide, Studio and prior controls.",
-  "next_action": "Verify R13 Alpha 49697586898 with mandatory exact intro; inspect CI logs if failure, verify both IPA artifacts and test cold launch, sound, skip, no replay after background, and selector/gamepad on iPhone. True Java GUI slot detection pending. Build44 only after approval.",
+  "next_action": "Verify R13 Alpha 49757557507 for 235b9aeae92752b41a4f2cabb836befb7153bd09; if failure inspect job log and fix actual cause; if successful confirm both IPA artifacts, mandatory intro hash and identity, then physical cold launch, sound, skip, no replay after background, selector/gamepad on iPhone. True Java slot detection pending. Build44 only after approval.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R13 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -228,5 +250,17 @@
     "audio": "AAC",
     "original_chat_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
     "original_chat_size": 2637686
+  },
+  "last_ci_correction": {
+    "date": "2026-12-16",
+    "failed_run": 49697586898,
+    "failed_job": 153086637350,
+    "initial_fix_sha": "397b3e03d7ef450cb5b70a7b23868840011af6e9",
+    "verified_fix_sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
+    "files": [
+      "tests/dragon_build43_r4_test.py"
+    ],
+    "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
+    "local_validation": "Exact readback and workflow pattern comparison only; full CI pending."
   }
 }
