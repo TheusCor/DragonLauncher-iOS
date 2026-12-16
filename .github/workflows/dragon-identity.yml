@@ -212,10 +212,8 @@ jobs:
                   assert prefix + info["CFBundleExecutable"] in z.namelist()
                   assert prefix + "Assets.car" in z.namelist()
                   intro = Path("Natives/resources/DragonIntro.mp4")
-                  if intro.is_file():
-                      assert z.read(prefix + "DragonIntro.mp4") == intro.read_bytes()
-                  else:
-                      print("::warning::Intro media absent; IPA will start without intro")
+                  assert intro.is_file(), "Required Dragon intro missing"
+                  assert z.read(prefix + "DragonIntro.mp4") == intro.read_bytes()
                   assert prefix + "AppIcon-Light60x60@2x.png" in z.namelist()
                   if "full" in target:
                       for java in ("8", "17"):
