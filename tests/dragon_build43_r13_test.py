@@ -5,6 +5,8 @@ m=Path("Natives/input/DragonModBindings.m").read_text()
 c=Path("Natives/input/ControllerInput.m").read_text()
 assert "dragonGamepadFocusLane:" in e and "lane+step" in n
 assert "scrollToRowAtIndexPath:next" in n and "if(d&(d-1))return;" in n
+assert "if(!v&&lane==2)" in n and "overlap>4" in n
+assert "dragonGamepadPickerHeaderForLane:" in n and ".r13-dbc" in e
 assert "UITableViewCellStyleSubtitle reuseIdentifier:@\"wide\"" in e
 assert "self.previewHeight.constant" in e and "secondary addArrangedSubview:self.inheritButton" in e
 assert "cat==1?@\"__dbc\"" in e and "dbcFamily" in m

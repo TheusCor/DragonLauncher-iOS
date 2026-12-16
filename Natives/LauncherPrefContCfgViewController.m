@@ -290,6 +290,12 @@ static UIButton *DGPickerButton(NSString *title,id target,SEL action){
 }
 - (void)reloadWideGroups{
     if(!self.wideWorkspace)return;
+    // Carry old DBC mod favorites into the unified family only once, after metadata loads.
+    NSString *migrationKey=[self.favoriteModsKey stringByAppendingString:@".r13-dbc"];
+    if(!self.metadataLoading&&migrationKey.length&&![NSUserDefaults.standardUserDefaults boolForKey:migrationKey]){
+        for(NSDictionary *entry in self.catalog){NSString *mid=entry[@"modID"];if(mid.length&&(DragonBindingCategory(entry[@"name"])==1||[entry[@"dbcFamily"] boolValue])&&[self.favoriteMods containsObject:mid]){[self.favoriteMods addObject:@"__dbc"];break;}}
+        [NSUserDefaults.standardUserDefaults setObject:self.favoriteMods.allObjects forKey:self.favoriteModsKey];[NSUserDefaults.standardUserDefaults setBool:YES forKey:migrationKey];
+    }
     NSInteger tab=self.wideFilters.selectedSegmentIndex;NSMutableDictionary *groups=[NSMutableDictionary new];NSMutableArray *order=[NSMutableArray new];
     void(^add)(NSString *,NSString *,UIImage *,NSDictionary *,BOOL,BOOL)=^(NSString *gid,NSString *name,UIImage *image,NSDictionary *entry,BOOL manual,BOOL favorite){
         NSMutableDictionary *group=groups[gid];if(!group){group=[@{@"group":gid,@"name":name,@"items":[NSMutableArray new],@"favoriteAllowed":@(favorite)} mutableCopy];if(image)group[@"modIcon"]=image;groups[gid]=group;[order addObject:gid];}else if(image&&!group[@"modIcon"])group[@"modIcon"]=image;
@@ -352,6 +358,7 @@ static UIButton *DGPickerButton(NSString *title,id target,SEL action){
 }
 - (void)wideInherit{if(!self.allowsMenuHold)return;for(NSDictionary *e in self.manual)if([e[@"code"] intValue]==0&&![e[@"disabled"] boolValue]){[self commitEntry:e manualChoice:YES];return;}}
 - (BOOL)dragonGamepadPrefersFocusedScroll{return self.wide;}
+- (UIView *)dragonGamepadPickerHeaderForLane:(NSInteger)lane{return lane==0?self.wideFilters:self.fixedSearch;}
 - (NSInteger)dragonGamepadFocusLane:(UIView *)view{
     if(!self.wide||!view)return -1;
     if([view isDescendantOfView:self.modPane])return 0;

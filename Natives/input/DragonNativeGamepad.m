@@ -16,6 +16,7 @@
 - (BOOL)dragonGamepadForceSelection;
 - (BOOL)dragonGamepadPrefersFocusedScroll;
 - (NSInteger)dragonGamepadFocusLane:(UIView *)view;
+- (UIView *)dragonGamepadPickerHeaderForLane:(NSInteger)lane;
 - (BOOL)dragonGamepadShortcut:(NSInteger)button focusedView:(UIView *)view;
 @end
 
@@ -443,7 +444,11 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
             BOOL v=(d&(DNUp|DNDown))!=0;NSInteger step=(d&(DNDown|DNRight))?1:-1;
             UITableView *table=[self tableFor:current];
             if(v&&table){NSIndexPath *path=[table indexPathForCell:[self cellFor:current]];NSInteger row=path?(NSInteger)path.row+step:-1;
-                if(path&&row>=0&&row<[table numberOfRowsInSection:path.section]){NSIndexPath *next=[NSIndexPath indexPathForRow:row inSection:path.section];[table scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];[table layoutIfNeeded];UITableViewCell *cell=[table cellForRowAtIndexPath:next];if(cell)[self focus:cell];}return;}
+                if(path&&row>=0&&row<[table numberOfRowsInSection:path.section]){NSIndexPath *next=[NSIndexPath indexPathForRow:row inSection:path.section];[table scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];[table layoutIfNeeded];UITableViewCell *cell=[table cellForRowAtIndexPath:next];if(cell)[self focus:cell];}else if(path&&step<0&&[laneOwner respondsToSelector:@selector(dragonGamepadPickerHeaderForLane:)]){UIView *header=[laneOwner dragonGamepadPickerHeaderForLane:lane];if(header)[self focus:header];}return;}
+            // Assignment buttons form a two-column grid within lane 2.
+            if(!v&&lane==2){CGRect from=[self visibleRect:current];UIView *peer=nil;CGFloat closest=CGFLOAT_MAX;
+                for(UIView *candidate in items){if(candidate==current||[laneOwner dragonGamepadFocusLane:candidate]!=lane)continue;CGRect r=[self visibleRect:candidate];if(CGRectIsNull(r))continue;CGFloat dx=(CGRectGetMidX(r)-CGRectGetMidX(from))*step;CGFloat overlap=MIN(CGRectGetMaxY(r),CGRectGetMaxY(from))-MAX(CGRectGetMinY(r),CGRectGetMinY(from));if(dx>4&&overlap>4&&dx<closest){closest=dx;peer=candidate;}}
+                if(peer){[self focus:peer];return;}}
             NSInteger targetLane=v?lane:lane+step;
             if(targetLane<0||targetLane>2)return;
             CGRect from=[self visibleRect:current];UIView *target=nil;CGFloat bestLaneScore=CGFLOAT_MAX;
