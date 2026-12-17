@@ -1,4 +1,4 @@
-# Dragon Launcher — comece aqui (protocolo de continuidade v2)
+# Dragon Launcher — comece aqui (protocolo de continuidade v3)
 
 Este é o ponto de entrada obrigatório para novo chat, Codex ou outro ambiente autorizado. O repositório é TheusCor/DragonLauncher-iOS. Não reiniciar o projeto nem criar uma build pela simples troca de chat.
 
@@ -39,3 +39,13 @@ Não reinicie o projeto nem crie uma nova build só pela troca de chat.
 ```
 
 A troca de chat não é automática; esta mensagem aciona a retomada. As conversas antigas e os vídeos não são copiados integralmente para o GitHub; as referências e decisões técnicas relevantes ficam registradas.
+
+## 5. Economia de contexto e retomada (v3, 17/12/2026)
+
+- Na retomada, seguir §§1–3. Ler no AGENTS as regras gerais e as seções aplicáveis. Para históricos extensos, buscar primeiro títulos e ler só os blocos relevantes. Durante a mesma tarefa, reutilizar leituras do mesmo SHA. Se HEAD mudar, comparar e atualizar o que mudou.
+- Para localizar métodos Objective-C, filtrar [.ai/CODE_INDEX.json](.ai/CODE_INDEX.json) por tópico ou prefixo do seletor. Cada par contém linha inicial e nome curto. Cobertura parcial dos sete módulos nativos da R16, apenas assinaturas de uma linha com abertura de corpo. Nomes podem se repetir. Exemplo na raiz:
+
+  `python3 .ai/index.py dragonPresentGamepadKeyboard`
+- O índice é pista. Comparar code_sha com o código vigente. Se o arquivo mudou, buscar o símbolo novamente na fonte. Sem resultado, pesquisar diretamente em todo o código pertinente. Conferir chamadas, dependências, efeitos colaterais e testes. Expandir a leitura sempre que necessário. Em um checkpoint após um commit de código, regenerar com árvore limpa dos módulos indexados: `python3 .ai/index.py --refresh`. Revisar o diff antes de publicar. Sem execução automática.
+- Priorizar diff e primeiro erro causal com contexto. Ampliar logs se houver falhas independentes. Não cortar testes, validação de segurança ou requisitos para economizar tokens. Não copiar segredos. Resumir mudanças, evidências e pendências sem reproduzir logs inteiros.
+- Quando o usuário escrever **RETOMAR LEVE**, preservar pedidos novos, registrar pendências e decisões ainda não salvas conforme §3, sem commit vazio. Recuperar pelo GitHub e continuar a ação autorizada. Se depender de teste físico, fornecer o roteiro e aguardar o relato. Se o checkpoint falhar, informar e entregar um resumo portátil. A frase é uma convenção textual, sem efeito sobre histórico, limites ou cota. Usá-la antes do limite ou em outro chat do projeto.

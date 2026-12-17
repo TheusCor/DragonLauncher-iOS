@@ -478,3 +478,8 @@ Teclado compacto inferior com material escuro, prévia local do texto desta aber
 12 testes C com GCC e UBSan e 27 em Python passaram localmente. O teste da introdução passou nas verificações de fonte e parou na ausência do arquivo original de vídeo na cópia local. O fluxo Alpha verifica o MP4 original e os IPAs. Prévia do teclado compacto e da Home aprovada pelo proprietário. R16 ainda sem teste físico. Última homologação explícita R7. Última abertura observada pelo proprietário na R13.
 
 Recuperação R15 em 6a24f8721bbb5fde6f312bd086dc883b5deed201. Consolidar as pendências físicas do gamepad no iPhone 15 com Xbox em uma sessão. Checar especialmente retorno de foco, inventário, craft e ações DBC. Preservar R7 como última homologação explícita e R15 como recuperação de código. Sem Build 44 ou Rust nesta etapa.
+
+
+## 17/12/2026 — Continuidade v3 [documentação]
+
+Base ad2117d. Atualizados AGENTS.md, START_HERE.md, CURRENT_STATE.json, CURRENT_HANDOFF.md e este histórico. Adicionados índice parcial de métodos e gerador em .ai/. Sem alteração do código iOS, workflow, escopo ou homologação da R16. Para desfazer apenas o protocolo, reverter o commit documental v3.

@@ -1,5 +1,7 @@
 # Dragon Launcher — development guidelines
 
+**Continuidade v3 (17/12/2026)** — Siga START_HERE.md, inclusive a seção 5. Para consultas de código, filtre .ai/CODE_INDEX.json por módulo ou símbolo. Confira o resultado na fonte atual. A seção v2 abaixo é histórica.
+
 > **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
 
 iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license and attribution. Main test device: iPhone 15. User-facing project language: Brazilian Portuguese.

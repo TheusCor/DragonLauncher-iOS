@@ -1,4 +1,4 @@
-# Dragon Launcher — continuidade v2
+# Dragon Launcher — continuidade v3
 
 ## 17/12/2026 — Build 43 R16
 
@@ -18,3 +18,6 @@ Recuperação R15 em 6a24f8721bbb5fde6f312bd086dc883b5deed201. Consolidar as pen
 2. Conferir Ajustes, controles dependentes, toque e HUD salvo. Conectar e desconectar o Xbox. Abrir Studio, testar preset sem salvar sobre o original e revisar camadas, favoritos, NONE e retorno.
 3. Em partida, habilitar os dois monitores e observar mapa, mira, sticks, ABXY, LT/RT e estabilidade. Abrir chat vazio e testar edição, espaço, X curto/longo, acentos, histórico, favoritos e envio. Validar retorno do foco e Ajustes via X.
 4. Conferir inventário, craft e comandos DBC, depois o perfil 1.20.1. Registrar falhas e itens não executados em um único relato.
+
+
+Continuidade v3 (17/12/2026) — apenas documentação e índice. A sessão R16 acima continua pendente. Para retomar, seguir START_HERE.md §5.
