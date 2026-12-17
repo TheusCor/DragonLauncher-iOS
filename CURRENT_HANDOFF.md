@@ -5,7 +5,8 @@ Leia START_HERE.md e CURRENT_STATE.json. Histórico completo em HANDOFF.md, CHAN
 - Branch: alpha-v0.3-controls; Build 43 R13 código/teste 235b9aeae92752b41a4f2cabb836befb7153bd09. Runtime e recurso preservados de 49ba913a.
 - CI Alpha 49757557507 completed/success; Full e Slim disponíveis, vídeo verificado em ambos. R7 última homologação explícita; R13 aguarda teste físico.
 - Preservar identidade org.theuscor.dragonlauncher, logo original branding/dragon-approved.jpg, Quick Guide/Studio aprovado, HUD, dados e perfis, controles, Java/Forge/JIT e Performance.
-- Próxima ação: teste físico R13 no iPhone 15 (intro, áudio, pular, background, seletor/gamepad); não avançar Build44 sem aprovação.
+- Próxima ação: Uma sessão consolidada da R13 no iPhone 15 conforme REGRESSION_TESTS.md. Sem Build 44 até aprovação explícita. Detecção de slots Java pendente.
+- Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.
 
 
 

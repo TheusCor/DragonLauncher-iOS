@@ -245,7 +245,7 @@
   ],
   "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13 not tested; R7 remains last explicit revision approval.",
   "authorized_work": "R13 refine only binding picker premium layout and focus, mod grouping/translation/icons, Java menu cursor precision, integrate approved original intro if possible; preserve official logo, Quick Guide, Studio and prior controls.",
-  "next_action": "Physical owner validation of R13 Alpha 49757557507: cold launch, sound, skip, no replay after background; selector, gamepad focus, favorites, DBC grouping, icons and cursor precision on iPhone 15. No Build44 before explicit approval. True Java slot detection pending.",
+  "next_action": "Uma sessão consolidada da R13 no iPhone 15 conforme REGRESSION_TESTS.md. Sem Build 44 até aprovação explícita. Detecção de slots Java pendente.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R13 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -283,5 +283,6 @@
     ],
     "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
     "local_validation": "Full Alpha CI passed after correction; both IPA identities and exact packaged intro bytes verified by CI. No on-device validation yet."
-  }
+  },
+  "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação."
 }

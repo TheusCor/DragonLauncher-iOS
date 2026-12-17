@@ -230,3 +230,9 @@ HEAD inicial a79a60529cabdc9238c59743ba914094c876d5e0 era apenas documental sobr
 
 ## Build 43 R13 — CI aprovado (16/12/2026)
 Alpha 49757557507, SHA 235b9aeae92752b41a4f2cabb836befb7153bd09, job 153284054559: completed/success. Log confirma testes históricos R4 e R13, hash do vídeo aprovado e lifecycle; MP4 empacotado nos dois IPAs, verificação de identidade e igualdade dos bytes concluída. Artefatos: Full https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980946271 (197481708 bytes), Slim https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980502075 (42164284 bytes), ambos não expirados na consulta, vencimento 23/12/2026. Não equivale a teste físico: reprodução, áudio, recortes, skip, retorno background, seletor e gameplay aguardam proprietário no iPhone 15. R7 última homologação explícita; R13 última compilação bem-sucedida. Não avançar Build44 antes da aprovação. Nenhuma mudança de runtime nesta consulta.
+
+## 16/12/2026 — Validação em lote a partir da Build 43 R13
+
+Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.
+
+Reutilizar o Full já gerado. Roteiro em REGRESSION_TESTS.md. R13 pendente de teste no aparelho. R7 segue homologada. Sem alterações de código ou workflow.
