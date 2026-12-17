@@ -16,6 +16,37 @@ static inline double DragonGamepadLookGain(double x,double y){
 static inline double DragonGamepadMenuGain(double x,double y){
     double gain=DragonGamepadLookGain(x,y);return gain*sqrt(gain);
 }
+// Cap the length of the displacement, including square-gate diagonals.
+static inline double DragonMenuDirectionScale(double x,double y){
+    double magnitude=hypot(x,y);
+    return !isfinite(magnitude)?0:1.0/fmax(1.0,magnitude);
+}
+
+typedef struct {
+    int direction;
+    double next;
+} DragonMenuScroll;
+
+// One event per flick. A held stick repeats faster near full travel.
+// The lower release threshold filters noise around the activation point.
+static inline int DragonMenuScrollStep(DragonMenuScroll *state,double axis,double now){
+    if(!isfinite(axis)||!isfinite(now)||fabs(axis)<=.40){
+        *state=(DragonMenuScroll){0};
+        return 0;
+    }
+    int direction=axis>0?1:-1;
+    if(state->direction!=direction){
+        *state=(DragonMenuScroll){0};
+        if(fabs(axis)<=.55)return 0;
+        state->direction=direction;
+        state->next=now+.30;
+        return direction;
+    }
+    if(now<state->next)return 0;
+    double strength=fmin(1.0,fmax(0.0,(fabs(axis)-.55)/.45));
+    state->next=now+.20-.11*strength;
+    return direction;
+}
 // Approximate vanilla 18-GUI-unit slot pitch in surface points. No slot detection.
 static inline double DragonGamepadSlotPitch(int width,int height,double pixelScale,int requested,int unicode){
     if(width<=0||height<=0||!isfinite(pixelScale)||pixelScale<=0)return 18;

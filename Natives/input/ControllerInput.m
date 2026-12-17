@@ -29,7 +29,8 @@ static NSMutableSet<NSNumber *> *physicalDown;
 static uint8_t movementMask;
 static BOOL shiftToggle,needsNeutral;
 static int inputContext;
-static CFTimeInterval lastFrameTime, lastMenuScroll;
+static CFTimeInterval lastFrameTime;
+static DragonMenuScroll menuScroll;
 static BOOL trainingMode,slotMode;
 static int slotDirection=-1;
 static CFTimeInterval slotRepeatAt;
@@ -342,7 +343,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     [buttonBindings removeAllObjects];[buttonBindings addEntriesFromDictionary:keep];[buttonModifiers removeAllObjects];[buttonModifiers addEntriesFromDictionary:keepModifiers];
     [menuHoldButtons removeAllObjects];[menuHoldButtons addObjectsFromArray:keep.allKeys];
     [pendingLeadActions removeAllObjects];
-    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;lastMenuScroll=0;inputContext=next;
+    movementMask=0;shiftToggle=NO;needsNeutral=YES;lastFrameTime=0;menuScroll=(DragonMenuScroll){0};inputContext=next;
     DragonLayerReset(&layerState);
     menuKeyboardShoulders=0;menuKeyboardConsumed=0;
     DragonMenuChordCancel(&centerChord);
@@ -606,11 +607,15 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
         else return;
     }
     [self updateMovement:inputContext==1?DragonGamepadMovement(lx,ly):0];
-    if(inputContext==2&&fabs(ry)>.55&&now-lastMenuScroll>=.14){CallbackBridge_nativeSendScroll(0,ry>0?1:-1);lastMenuScroll=now;}
+    if(inputContext==2){
+        int scroll=DragonMenuScrollStep(&menuScroll,ry,now);
+        if(scroll)CallbackBridge_nativeSendScroll(0,scroll);
+    }
     double x=inputContext==1?rx:lx,y=inputContext==1?ry:ly;
     double gain=inputContext==2?DragonGamepadMenuGain(x,y):DragonGamepadLookGain(x,y);
     if(gain>0&&scale>0){
         SurfaceViewController *vc=(id)UIWindow.mainWindow.rootViewController;
+        if(inputContext==2)gain*=DragonMenuDirectionScale(x,y);
         // Slot mode retains analog fine adjustment for small Java controls.
         if(inputContext==2&&slotMode)gain*=.30+.45*fmin(1.0,hypot(x,y));
         [vc sendTouchPoint:CGPointMake(x*gain*18*scale,-y*gain*18*scale) withEvent:ACTION_MOVE_MOTION];
