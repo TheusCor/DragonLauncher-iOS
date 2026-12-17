@@ -292,3 +292,11 @@ Usar o IPA Full da R13 (49757557507) já publicado, sem reinstalar entre verific
 2. Com o controle Xbox, navegar no seletor pelo direcional e conferir foco e cortes. Verificar grupos DBC, nomes, ícones e persistência de um favorito ao reabrir.
 3. No inventário do 1.7.10, mover o cursor entre itens vizinhos e testar craft. A precisão é manual, sem encaixe automático nos slots.
 Enviar um relato único com as falhas e o que ficou sem testar ou confirmar que os três passos passaram. Sem aprovação presumida.
+
+## 16/12/2026 — Build 43 R14 — sessão única opcional no iPhone 15 com Xbox
+
+1. Na abertura, conferir som e enquadramento. Tocar para pular e voltar do segundo plano sem repetir a intro.
+2. No seletor, cruzar as colunas pelo direcional, conferir nomes e ícones DBC e reabrir um favorito.
+3. Em uma lista rolável Java, dar dois toques curtos e inverter o analógico direito. Segurar com inclinação média e máxima. No inventário, comparar cursor reto e diagonal, mover itens e testar craft com L3 se atribuído. Voltar ao jogo e conferir a câmera.
+
+Registrar só falhas e lacunas em um retorno. O teste automático cobre a matemática do controle. A resposta do Minecraft depende da tela e do mod.

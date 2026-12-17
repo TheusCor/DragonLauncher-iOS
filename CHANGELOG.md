@@ -264,3 +264,13 @@ HEAD inicial a79a60529cabdc9238c59743ba914094c876d5e0 era apenas documental sobr
 
 ## Build 43 R13 — CI aprovado (16/12/2026)
 Alpha 49757557507, SHA 235b9aeae92752b41a4f2cabb836befb7153bd09, job 153284054559: completed/success. Log confirma testes históricos R4 e R13, hash do vídeo aprovado e lifecycle; MP4 empacotado nos dois IPAs, verificação de identidade e igualdade dos bytes concluída. Artefatos: Full https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980946271 (197481708 bytes), Slim https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49757557507/artifacts/16980502075 (42164284 bytes), ambos não expirados na consulta, vencimento 23/12/2026. Não equivale a teste físico: reprodução, áudio, recortes, skip, retorno background, seletor e gameplay aguardam proprietário no iPhone 15. R7 última homologação explícita; R13 última compilação bem-sucedida. Não avançar Build44 antes da aprovação. Nenhuma mudança de runtime nesta consulta.
+
+## 16/12/2026 — Build 43 R14
+
+Branch alpha-v0.3-controls, código b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. [Alpha 49960010011](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011) em andamento.
+
+Nos menus Java, o analógico direito envia um passo ao cruzar o limiar, aceita inversão imediata e repete após 300 ms conforme a inclinação. O cursor do analógico esquerdo mantém o limite de velocidade nas diagonais. Sem ajuste da câmera, detecção de slots ou alteração de perfis.
+
+12 C com GCC e UBSan + 26 Python passaram. Teste completo de intro depende do MP4 no Actions. Sem execução UIKit local. Teste de direção com 40.401 pares. Na R13 o proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita. Recuperação de código R13 em 235b9aea. Referência homologada R7 em 812194d0.
+
+Acompanhar Alpha 49960010011 até concluir. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.

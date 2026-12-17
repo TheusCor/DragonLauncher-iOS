@@ -236,3 +236,7 @@ Alpha 49757557507, SHA 235b9aeae92752b41a4f2cabb836befb7153bd09, job 15328405455
 Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.
 
 Reutilizar o Full já gerado. Roteiro em REGRESSION_TESTS.md. R13 pendente de teste no aparelho. R7 segue homologada. Sem alterações de código ou workflow.
+
+## 16/12/2026 — Build 43 R14
+
+Acompanhar Alpha 49960010011 até concluir. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida. Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.

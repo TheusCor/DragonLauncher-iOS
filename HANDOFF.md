@@ -437,3 +437,13 @@ Alpha 49757557507, SHA 235b9aeae92752b41a4f2cabb836befb7153bd09, job 15328405455
 Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.
 
 Reutilizar o Full já gerado. Roteiro em REGRESSION_TESTS.md. R13 pendente de teste no aparelho. R7 segue homologada. Sem alterações de código ou workflow.
+
+## 16/12/2026 — Build 43 R14
+
+Branch alpha-v0.3-controls, código b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. [Alpha 49960010011](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011) em andamento.
+
+Nos menus Java, o analógico direito envia um passo ao cruzar o limiar, aceita inversão imediata e repete após 300 ms conforme a inclinação. O cursor do analógico esquerdo mantém o limite de velocidade nas diagonais. Sem ajuste da câmera, detecção de slots ou alteração de perfis.
+
+12 C com GCC e UBSan + 26 Python passaram. Teste completo de intro depende do MP4 no Actions. Sem execução UIKit local. Teste de direção com 40.401 pares. Na R13 o proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita. Recuperação de código R13 em 235b9aea. Referência homologada R7 em 812194d0.
+
+Acompanhar Alpha 49960010011 até concluir. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.
