@@ -12,6 +12,7 @@ typedef NS_OPTIONS(uint32_t, DragonMonitorButtons) {
 @property(nonatomic) uint32_t buttons;
 @property(nonatomic) int lx,ly,rx,ry,lt,rt;
 @property(nonatomic) BOOL shareAvailable;
+@property(nonatomic,strong) UIImage *photo;
 @end
 
 static UIColor *DMColor(unsigned rgb) {
@@ -49,6 +50,7 @@ static void DMStick(CGFloat x,CGFloat y,int ax,int ay,BOOL down) {
 @implementation DragonGamepadMonitor
 - (instancetype)initWithFrame:(CGRect)frame {
     if((self=[super initWithFrame:frame])){
+        self.photo=[UIImage imageNamed:@"DragonXboxPhoto"];
         self.userInteractionEnabled=NO;
         self.isAccessibilityElement=NO;
         self.accessibilityElementsHidden=YES;
@@ -65,7 +67,15 @@ static void DMStick(CGFloat x,CGFloat y,int ax,int ay,BOOL down) {
     else if([corner isEqualToString:@"br"])position=2;
     else if([corner isEqualToString:@"bl"])position=3;
     DragonMonitorRect rect=DragonMonitorFrame(bounds.size.width,bounds.size.height,insets.top,insets.left,insets.bottom,insets.right,(int)size,position);
-    self.frame=CGRectMake(bounds.origin.x+rect.x,bounds.origin.y+rect.y,rect.w,rect.h);
+    if(self.photo.size.width>0 && self.photo.size.height>0){
+        // Preserve the corner preference. Leave room for a minimap in the upper corners.
+        CGFloat ratio=self.photo.size.height/self.photo.size.width;
+        CGFloat w=MIN(rect.w*.46,rect.h/ratio),h=w*ratio;
+        CGFloat gap=position<2?MIN(rect.w-w,bounds.size.width*.075):0;
+        CGFloat x=(position&1)?rect.x+gap:rect.x+rect.w-w-gap;
+        CGFloat y=(position&2)?rect.y+rect.h-h:rect.y;
+        self.frame=CGRectMake(bounds.origin.x+x,bounds.origin.y+y,w,h);
+    }else self.frame=CGRectMake(bounds.origin.x+rect.x,bounds.origin.y+rect.y,rect.w,rect.h);
     self.alpha=DragonMonitorClamp(opacity,25,100)/100;
 }
 - (void)updateController:(GCController *)controller {
@@ -89,6 +99,28 @@ static void DMStick(CGFloat x,CGFloat y,int ax,int ay,BOOL down) {
     int lt=DragonMonitorTrigger(pad.leftTrigger.value),rt=DragonMonitorTrigger(pad.rightTrigger.value);
     BOOL available=share!=nil;
     if(self.hidden||b!=self.buttons||lx!=self.lx||ly!=self.ly||rx!=self.rx||ry!=self.ry||lt!=self.lt||rt!=self.rt||available!=self.shareAvailable){
+        uint32_t fresh=b & ~self.buttons & 15u;
+        if(fresh && self.photo && !UIAccessibilityIsReduceMotionEnabled()){
+            const CGPoint centers[]={{.802,.420},{.867,.312},{.738,.312},{.794,.213}};
+            for(unsigned i=0;i<4;i++)if(fresh&(1u<<i)){
+                CAShapeLayer *pulse=[CAShapeLayer layer];
+                CGFloat d=self.bounds.size.width*.08;
+                pulse.bounds=CGRectMake(0,0,d,d);
+                pulse.position=CGPointMake(centers[i].x*self.bounds.size.width,centers[i].y*self.bounds.size.height);
+                pulse.path=[UIBezierPath bezierPathWithOvalInRect:pulse.bounds].CGPath;
+                pulse.fillColor=UIColor.clearColor.CGColor;
+                pulse.strokeColor=UIColor.whiteColor.CGColor;
+                [self.layer addSublayer:pulse];
+                [CATransaction begin];
+                [CATransaction setCompletionBlock:^{[pulse removeFromSuperlayer];}];
+                CABasicAnimation *grow=[CABasicAnimation animationWithKeyPath:@"transform.scale"];
+                grow.fromValue=@1;grow.toValue=@1.6;grow.duration=.16;
+                CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];
+                fade.fromValue=@0.9;fade.toValue=@0;fade.duration=.16;
+                [pulse addAnimation:grow forKey:@"press"];[pulse addAnimation:fade forKey:@"fade"];
+                [CATransaction commit];
+            }
+        }
         self.buttons=b;self.lx=lx;self.ly=ly;self.rx=rx;self.ry=ry;self.lt=lt;self.rt=rt;self.shareAvailable=available;
         self.hidden=NO;[self setNeedsDisplay];
     }
@@ -97,11 +129,41 @@ static void DMStick(CGFloat x,CGFloat y,int ax,int ay,BOOL down) {
     (void)rect;
     CGContextRef ctx=UIGraphicsGetCurrentContext();
     if(!ctx||self.bounds.size.width<=0||self.bounds.size.height<=0)return;
+    if(self.photo){
+        [self.photo drawInRect:self.bounds];
+        CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
+        // Same physical landmarks as DragonXboxDiagram, including simultaneous chords.
+        const CGPoint centers[]={{.802,.420},{.867,.312},{.738,.312},{.794,.213},
+            {.22,.134},{.80,.130},{.268,.274},{.665,.552},{.403,.460},{.403,.627},
+            {.345,.544},{.461,.544},{.459,.290},{.611,.290},{.536,.161},{.535,.39}};
+        const unsigned colors[]={0x68ff82,0xff5357,0x68bdff,0xffdf56};
+        for(unsigned i=0;i<16;i++){
+            BOOL pressed=(self.buttons&(1u<<i))!=0;
+            CGPoint c=centers[i];
+            if(i==6||i==7){
+                int x=i==6?self.lx:self.rx,y=i==6?self.ly:self.ry;
+                if(!pressed && !x && !y)continue;
+                c.x+=.045*x/100.;c.y-=.06*y/100.;
+            }else if(!pressed)continue;
+            UIColor *color=DMColor(i<4?colors[i]:0xffcd88);
+            CGFloat radius=w*((i==6||i==7)?.059:.039);
+            CGContextSaveGState(ctx);
+            CGContextSetShadowWithColor(ctx,CGSizeZero,4,color.CGColor);
+            DMCircle(c.x*w,c.y*h,radius,[color colorWithAlphaComponent:pressed?.42:.19],color);
+            DMCircle(c.x*w,c.y*h,radius+1.4,UIColor.clearColor,[color colorWithAlphaComponent:.55]);
+            CGContextRestoreGState(ctx);
+        }
+        for(int i=0;i<2;i++){
+            CGFloat pressure=(i?self.rt:self.lt)/100.;
+            if(pressure>0)DMRound(CGRectMake((i?.67:.21)*w,.035*h,.14*w*pressure,3),1.5,DMColor(0xffb867),nil);
+        }
+        return;
+    }
     CGContextSaveGState(ctx);
     CGContextScaleCTM(ctx,self.bounds.size.width/180,self.bounds.size.height/110);
     UIColor *gold=DMColor(0xe9bd77),*border=DMColor(0x77777d),*muted=DMColor(0x303035);
     DMRound(CGRectMake(.5,.5,179,109),8,[DMColor(0x0a0a0d) colorWithAlphaComponent:.7],border);
-    DMText(@"DRAGON INPUT",37,8,6.5,DMColor(0xe7c2a0));
+
     DMCircle(168,9,2.4,DMColor(0x4ade80),nil);
     // Trigger and shoulder bars are independent; trigger fill is proportional.
     for(int i=0;i<2;i++){

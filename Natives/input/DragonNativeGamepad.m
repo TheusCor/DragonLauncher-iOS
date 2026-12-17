@@ -11,6 +11,7 @@
 
 @protocol DragonNativeSectionNavigation <NSObject>
 @optional
+- (BOOL)dragonRepeatDelete;
 - (BOOL)dragonGamepadStepSection:(NSInteger)direction;
 - (void)dragonCloseQuickGuide;
 - (BOOL)dragonGamepadForceSelection;
@@ -37,7 +38,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
 @property(nonatomic,weak) UITableView *focusedTable;
 @property(nonatomic,copy) NSIndexPath *focusedPath;
 @property(nonatomic) unsigned repeatDirection;
-@property(nonatomic) CFTimeInterval repeatAt;
+@property(nonatomic) CFTimeInterval repeatAt, deleteAt;
 @property(nonatomic) CFTimeInterval lastTick;
 @end
 @implementation DragonNativeGamepad
@@ -55,7 +56,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     [self.outline removeFromSuperview];self.outline=nil;self.selected=nil;self.focusedTable=nil;self.focusedPath=nil;
 }
 - (void)clear {
-    [self clearFocus];[self.cursor removeFromSuperview];self.cursor=nil;self.repeatDirection=0;self.repeatAt=0;
+    [self clearFocus];[self.cursor removeFromSuperview];self.cursor=nil;self.deleteAt=0;self.repeatDirection=0;self.repeatAt=0;
 }
 - (void)stop {
     [self.link invalidate];self.link=nil;[self clear];self.scope=nil;self.controller=nil;self.armed=NO;self.previous=0;self.lastTick=0;
@@ -151,6 +152,11 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         self.outline.layer.borderColor=[UIColor colorWithRed:1 green:.66 blue:.29 alpha:1].CGColor;
         [self.window addSubview:self.outline];
     }
+    if([self.front respondsToSelector:@selector(dragonRepeatDelete)]){
+        self.outline.backgroundColor=[UIColor colorWithRed:1 green:.02 blue:.11 alpha:.32];
+        self.outline.layer.borderColor=[UIColor colorWithRed:1 green:.35 blue:.4 alpha:1].CGColor;
+        self.outline.layer.cornerRadius=6;
+    }
     self.outline.frame=[self visibleRect:view];
     [self.window bringSubviewToFront:self.outline];
 }
@@ -175,6 +181,11 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     return best;
 }
 - (UIView *)firstContentItem:(NSArray<UIView *> *)items {
+    if([self.front respondsToSelector:@selector(dragonRepeatDelete)]){
+        for(UIView *item in items)if([item.accessibilityIdentifier.lowercaseString isEqual:@"a"]||
+            [item.accessibilityIdentifier isEqual:@"1"]||[item.accessibilityIdentifier isEqual:@"fav:0"]||
+            [item.accessibilityIdentifier isEqual:@"history:up"])return item;
+    }
     CGRect safe=[self visibleRect:self.front.view];
     if(CGRectIsNull(safe))return items.firstObject;
     UIView *best=nil;CGFloat score=CGFLOAT_MAX;
@@ -373,6 +384,15 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
     if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[(id<DragonNativeSectionNavigation>)front dragonCloseQuickGuide];[self clear];self.armed=NO;return;}
+    if([front respondsToSelector:@selector(dragonRepeatDelete)]){
+        if(held!=DNX||![(id<DragonNativeSectionNavigation>)front dragonRepeatDelete])self.deleteAt=0;
+        else if(edge&DNX)self.deleteAt=now+.44;
+        else if(self.deleteAt>0&&now>=self.deleteAt){edge|=DNX;self.deleteAt=now+.09;}
+        if(!self.selected&&!edge){
+            UIView *initial=[self firstContentItem:[self focusItems]];
+            if(initial)[self focus:initial];
+        }
+    }
     // Only the foreground keyboard/guide owns its explicit shortcuts.
     if(shortcuts){const unsigned bits[]={DNB,DNL3,DNX,DNY,DNQuickMenu,DNL,DNR,DNLT,DNRT};const int buttons[]={GLFW_GAMEPAD_BUTTON_B,GLFW_GAMEPAD_BUTTON_LEFT_THUMB,GLFW_GAMEPAD_BUTTON_X,GLFW_GAMEPAD_BUTTON_Y,GLFW_GAMEPAD_BUTTON_START,GLFW_GAMEPAD_BUTTON_LEFT_BUMPER,GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER,GLFW_GAMEPAD_BUTTON_LEFT_TRIGGER,GLFW_GAMEPAD_BUTTON_RIGHT_TRIGGER};
         for(NSUInteger i=0;i<sizeof(bits)/sizeof(bits[0]);i++)if((edge&bits[i])&&[(id<DragonNativeSectionNavigation>)front dragonGamepadShortcut:buttons[i] focusedView:self.selected])return;
