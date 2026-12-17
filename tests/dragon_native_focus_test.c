@@ -3,6 +3,12 @@
 #include <stdio.h>
 static int near(double a,double b){return fabs(a-b)<1e-8;}
 int main(void){
+    // M -> Back and Z -> Shift on narrow keyboards. No horizontal fallthrough.
+    assert(DragonNavigationScore(10,24,0,1,1,0)<0);
+    assert(DragonNavigationScore(-10,24,0,-1,1,0)<0);
+    assert(DragonNavigationScore(-60,0,0,-1,1,1)==60);
+    assert(DragonNavigationScore(10,24,1,1,1,0)>0);
+    assert(DragonNavigationScore(10,24,0,1,0,0)>0);
     assert(near(DragonScrollLow(44),-44));
     assert(near(DragonScrollHigh(150,300,44,20),-44));
     assert(near(DragonScrollClamp(5000,1200,300,44,80),980));

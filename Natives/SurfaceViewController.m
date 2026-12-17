@@ -1,4 +1,5 @@
 #import <AVFoundation/AVFoundation.h>
+#import "input/DragonSelectionDot.h"
 #import <GameController/GameController.h>
 #import <objc/runtime.h>
 #include <mach/mach.h>
@@ -491,12 +492,24 @@ extern bool isUseStackQueueCall;
             [legend addAttribute:NSForegroundColorAttributeName value:accent range:NSMakeRange(0,1)];
             [button setAttributedTitle:legend forState:UIControlStateNormal];
         }
+        if([key hasPrefix:@"fav:"]){
+            UILongPressGestureRecognizer *edit=[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(editFavoriteByTouch:)];
+            edit.cancelsTouchesInView=YES;
+            [button addGestureRecognizer:edit];
+        }
         [button addTarget:self action:@selector(pressKeyboardKey:) forControlEvents:UIControlEventTouchUpInside];[row addArrangedSubview:button];
     }
     [self.rows addArrangedSubview:row];
 }
 - (void)refreshCommandHint{
     if(self.assignmentOpen){self.commandHint.text=localize(self.legacyAssignment?@"dragon.r10.legacy_capture":@"dragon.r9.assign_hint",nil);return;}
+    if(self.commandsOpen && self.editingFavorite<0){
+        self.commandHint.text=@"A inserir · X editar · Segure para editar";
+        self.commandHint.accessibilityHint=@"Mantenha o toque no comando para editar";
+        self.commandHint.adjustsFontSizeToFitWidth=YES;
+        self.commandHint.minimumScaleFactor=.75;
+        return;
+    }
     NSString *draft=self.editingFavorite>=0?self.favoriteDraft:self.typed;
     NSString *prefix=self.externalText&&self.editingFavorite<0?@"Histórico no jogo · ":@"";
     self.commandHint.text=[NSString stringWithFormat:@"%@%@│",prefix,draft?:@""];
@@ -553,6 +566,10 @@ extern bool isUseStackQueueCall;
     else if(button==GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)key=self.keyPage==0?@"123":self.keyPage==1?@"ÁÉÍ":@"ABC";
     if(!key)return NO;[self performKeyboardKey:key];return YES;
 }
+- (void)editFavoriteByTouch:(UILongPressGestureRecognizer *)press {
+    if(press.state==UIGestureRecognizerStateBegan && self.commandsOpen && self.editingFavorite<0)
+        [self dragonGamepadShortcut:GLFW_GAMEPAD_BUTTON_X focusedView:press.view];
+}
 - (void)pressKeyboardKey:(UIButton *)sender{[self performKeyboardKey:sender.accessibilityIdentifier];}
 - (void)performKeyboardKey:(NSString *)key{
     if(isGrabbing){[self dismissViewControllerAnimated:YES completion:nil];return;}
@@ -584,7 +601,7 @@ extern bool isUseStackQueueCall;
     }
     if([key isEqual:@"LB:ABC"]){self.commandsOpen=NO;self.browsingHistory=NO;self.keyPage=0;[self rebuildKeys];return;}
     if([key isEqual:@"LB:CMD"]&&self.editingFavorite<0){self.browsingHistory=NO;self.commandsOpen=!self.commandsOpen;[self rebuildKeys];return;}
-    if([key hasPrefix:@"fav:"]){NSUInteger i=[[key substringFromIndex:4] integerValue];if(i<self.favorites.count){[self emitKeyboardText:self.favorites[i]];self.commandsOpen=NO;[self rebuildKeys];}return;}
+    if([key hasPrefix:@"fav:"]){if(!self.commandsOpen||self.editingFavorite>=0)return;NSUInteger i=[[key substringFromIndex:4] integerValue];if(i<self.favorites.count){[self emitKeyboardText:self.favorites[i]];self.commandsOpen=NO;[self rebuildKeys];}return;}
     if([key isEqual:localize(@"dragon.r5.close",nil)]){if(self.editingFavorite>=0){self.editingFavorite=-1;self.favoriteDraft=nil;self.commandsOpen=YES;[self rebuildKeys];}else [self dismissViewControllerAnimated:YES completion:nil];return;}
     if([key isEqual:@"123"]||[key isEqual:@"ÁÉÍ"]||[key isEqual:@"ABC"]){self.keyPage=(self.keyPage+1)%3;[self rebuildKeys];return;}
     if([key isEqual:@"Shift"]){self.upper=!self.upper;
@@ -808,8 +825,8 @@ extern bool isUseStackQueueCall;
     self.mousePointerView = [[UIImageView alloc] initWithFrame:virtualMouseFrame];
     self.mousePointerView.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleRightMargin |UIViewAutoresizingFlexibleBottomMargin;
     self.mousePointerView.hidden = !virtualMouseEnabled;
-    self.mousePointerView.image = [UIImage imageNamed:@"MousePointer"];
     self.mousePointerView.userInteractionEnabled = NO;
+    DragonInstallSelectionDot(self.mousePointerView);
     [self.touchView addSubview:self.mousePointerView];
 
     self.inputTextField = [[TrackedTextField alloc] initWithFrame:CGRectMake(0, -32.0, self.view.frame.size.width, 30.0)];

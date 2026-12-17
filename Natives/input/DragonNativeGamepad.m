@@ -7,6 +7,7 @@
 #import "../LauncherNavigationController.h"
 #import "DragonTabNavigation.h"
 #import "DragonNativeFocusMath.h"
+#import "DragonSelectionDot.h"
 #import "../glfw_keycodes.h"
 
 @protocol DragonNativeSectionNavigation <NSObject>
@@ -408,7 +409,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     BOOL scrolled=fabs(delta)>.05&&[self scrollAmount:delta];
     if(mouse){
         if(edge&DNB){[self back:scope];[self clear];self.armed=NO;return;}
-        if(!self.cursor){self.cursor=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MousePointer"]];self.cursor.userInteractionEnabled=NO;[self.window addSubview:self.cursor];}
+        if(!self.cursor){self.cursor=[UIImageView new];self.cursor.userInteractionEnabled=NO;DragonInstallSelectionDot(self.cursor);[self.window addSubview:self.cursor];}
         float dx=fabs(x)>.18?x:0,dy=fabs(y)>.18?y:0;
         if(p.dpad.left.pressed)dx=-1;if(p.dpad.right.pressed)dx=1;if(p.dpad.up.pressed)dy=1;if(p.dpad.down.pressed)dy=-1;
         CGRect bounds=self.window.bounds;
@@ -484,13 +485,15 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     CGPoint origin=CGPointMake(CGRectGetMidX(rect),CGRectGetMidY(rect));
     UIView *best=nil;CGFloat bestScore=CGFLOAT_MAX;
     BOOL vertical=(edge&(DNUp|DNDown))!=0;
-    int sign=(edge&(DNDown|DNRight))?1:-1;
+    BOOL keyboard=[front respondsToSelector:@selector(dragonRepeatDelete)];
+    int sign=(edge&(vertical?DNDown:DNRight))?1:-1;
     UIScrollView *page=vertical?[self directionalScroll]:nil;
     BOOL insidePage=page&&[current isDescendantOfView:page];
     UIView *outside=nil;CGFloat outsideScore=CGFLOAT_MAX;
     for(UIView *v in items){
         if(v==current)continue;CGRect r=[self visibleRect:v];if(CGRectIsNull(r))continue;
-        CGFloat score=DragonFocusScore(CGRectGetMidX(r)-origin.x,CGRectGetMidY(r)-origin.y,vertical,sign);
+        CGFloat score=DragonNavigationScore(CGRectGetMidX(r)-origin.x,CGRectGetMidY(r)-origin.y,
+                                            vertical,sign,keyboard,v.superview==current.superview);
         if(score<0)continue;
         if(insidePage&&![v isDescendantOfView:page]){
             if(score<outsideScore){outside=v;outsideScore=score;}continue;

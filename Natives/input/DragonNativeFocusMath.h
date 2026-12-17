@@ -20,6 +20,12 @@ static inline double DragonFocusScore(double dx,double dy,int vertical,int sign)
     if(along<4)return -1;
     return along+across*2.4;
 }
+// Each keyboard row has its own stack. Wide keys on nearby rows must
+// never outrank the adjacent key or steal focus at a horizontal edge.
+static inline double DragonNavigationScore(double dx,double dy,int vertical,int sign,int keyboard,int sameRow){
+    if(keyboard && !vertical && !sameRow)return -1;
+    return DragonFocusScore(dx,dy,vertical,sign);
+}
 static inline double DragonFocusAnchorScore(double dx,double dy){
     return fabs(dy)+fabs(dx)*.65;
 }
