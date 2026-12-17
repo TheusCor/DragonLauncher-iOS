@@ -310,3 +310,12 @@ Registrar só falhas e lacunas em um retorno. O teste automático cobre a matem�
 ### Gamepad — complemento à mesma sessão R15
 
 No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e seleção, usar o teclado e voltar ao jogo sem teclas presas. Mover itens e fazer uma receita, testar rolagem e confirmar acesso aos comandos configurados de DBC (inventário, habilidades e sagas). Reabrir o perfil e verificar favoritos, remapeamentos e NONE. Registrar falhas e itens não testados em um único retorno.
+
+## 17/12/2026 — Build 43 R16
+
+12 testes C com GCC e UBSan e 27 em Python passaram localmente. O teste da introdução passou nas verificações de fonte e parou na ausência do arquivo original de vídeo na cópia local. O fluxo Alpha verifica o MP4 original e os IPAs. [Alpha 50149997768](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50149997768) · completed / success. Suíte completa de 40 testes aprovada. Foto Xbox licenciada preparada. Identidade e vídeo dos pacotes Full e Slim verificados pelo workflow. As imagens de interface são ilustrativas.
+
+1. Abrir, assistir e pular a introdução. Girar a Home e alternar abas por toque e LB/RB. Conferir sino, menu de ferramentas, perfil ativo e retorno ao trocar abas.
+2. Conferir Ajustes, controles dependentes, toque e HUD salvo. Conectar e desconectar o Xbox. Abrir Studio, testar preset sem salvar sobre o original e revisar camadas, favoritos, NONE e retorno.
+3. Em partida, habilitar os dois monitores e observar mapa, mira, sticks, ABXY, LT/RT e estabilidade. Abrir chat vazio e testar edição, espaço, X curto/longo, acentos, histórico, favoritos e envio. Validar retorno do foco e Ajustes via X.
+4. Conferir inventário, craft e comandos DBC, depois o perfil 1.20.1. Registrar falhas e itens não executados em um único relato.

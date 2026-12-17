@@ -284,3 +284,11 @@ Ajustes e a folha aberta via X usam DragonBackdrop, cartões, ícones e realces 
 12 C com GCC e UBSan e 26 Python passaram. As novas verificações de código passaram antes do teste do MP4, ausente no ambiente local. Sem execução local de UIKit. R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita. Recuperação de código R14 em b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. Referência homologada R7 em 812194d0.
 
 Manter a R15 como candidata. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.
+
+## 17/12/2026 — Build 43 R16
+
+Home com logo preservada, paisagem e perfil em colunas quando a área útil permite. O menu no iPhone lista ferramentas sem as quatro abas. Notícias continuam no sino. Perfis destaca a seleção. Ajustes mantém os controles avançados e a folha em jogo. A aba Controles concentra o analógico flutuante, Dragon Input e o acesso ao Studio. O preset DBC fica no Studio. Toque tem uma nova ilustração sem alterar o HUD salvo. A tela de gamepad usa o nome informado pelo dispositivo e evita ler mapeamentos na aba de toque.
+
+Teclado compacto inferior com material escuro, prévia local do texto desta abertura, X repetido, Y espaço, L3 Shift, B voltar, Menu enviar, LB/RB para páginas, LT/RT histórico. O bridge não permite ler o texto já existente ou retornado pelo histórico Java. Dragon Input usa DragonXboxPhoto quando disponível, com destaque dos botões, eixos e gatilhos. Há alternativa vetorial. Dragon Performance exibe FPS aproximado, memória do processo e estado térmico em uma linha. Os dois monitores continuam opcionais.
+
+[Alpha 50149997768](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50149997768) · completed / success. Suíte completa de 40 testes aprovada. Foto Xbox licenciada preparada. Identidade e vídeo dos pacotes Full e Slim verificados pelo workflow. As imagens de interface são ilustrativas.

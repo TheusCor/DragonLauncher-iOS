@@ -253,3 +253,7 @@ Priorizar o fechamento do gamepad na Build 43. Revisar em lote o fluxo de jogo c
 No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e seleção, usar o teclado e voltar ao jogo sem teclas presas. Mover itens e fazer uma receita, testar rolagem e confirmar acesso aos comandos configurados de DBC (inventário, habilidades e sagas). Reabrir o perfil e verificar favoritos, remapeamentos e NONE. Registrar falhas e itens não testados em um único retorno.
 
 Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.
+
+## 17/12/2026 — Build 43 R16
+
+Consolidar as pendências físicas do gamepad no iPhone 15 com Xbox em uma sessão. Checar especialmente retorno de foco, inventário, craft e ações DBC. Preservar R7 como última homologação explícita e R15 como recuperação de código. Sem Build 44 ou Rust nesta etapa.
