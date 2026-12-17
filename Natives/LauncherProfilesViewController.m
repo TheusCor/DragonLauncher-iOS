@@ -8,6 +8,7 @@
 #import "LauncherProfileEditorViewController.h"
 #import "LauncherProfilesViewController.h"
 #import "DragonGlassStyle.h"
+#import "DragonLobby.h"
 #import <GameController/GameController.h>
 #import "input/DragonNavigationMode.h"
 #import "input/DragonModBindings.h"
@@ -329,6 +330,16 @@ static UIColor *DragonPanel(void) {
 
 @interface DragonHomeViewController () <UIScrollViewDelegate>
 @property(nonatomic, weak) UIStackView *dragonHomeBody;
+@property(nonatomic,strong) UIView *lobby;
+@property(nonatomic,strong) UIScrollView *classicScroll;
+@property(nonatomic,strong) DragonLobbyAvatar *figure;
+@property(nonatomic,strong) UIImageView *scenery,*mark;
+@property(nonatomic,strong) CAGradientLayer *shade;
+@property(nonatomic,strong) UILabel *wordmark,*versionLine;
+@property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*detailButton,*pick,*start,*exitDetails;
+@property(nonatomic,strong) NSArray<UIButton *> *shortcuts;
+@property(nonatomic) NSInteger sceneIndex;
+@property(nonatomic) BOOL showDetailsPage;
 @property(nonatomic, strong) NSLayoutConstraint *bannerHeight;
 @property(nonatomic, strong) UIScrollView *landscapeScroll;
 @property(nonatomic, strong) UIPageControl *landscapePages;
@@ -596,8 +607,121 @@ static UIColor *DragonPanel(void) {
     NSInteger page = (NSInteger)round(scrollView.contentOffset.x / scrollView.bounds.size.width);
     self.landscapePages.currentPage = MAX(0, MIN(self.landscapePages.numberOfPages - 1, page));
 }
+- (UIButton *)lobbyButton:(NSString *)name icon:(NSString *)icon action:(SEL)action {
+    UIButton *btn=[UIButton buttonWithType:UIButtonTypeSystem];
+    btn.accessibilityLabel=name;
+    btn.backgroundColor=[UIColor colorWithRed:.055 green:.045 blue:.075 alpha:.86];
+    btn.layer.cornerRadius=13;btn.layer.borderWidth=1;
+    btn.layer.borderColor=[UIColor colorWithWhite:1 alpha:.17].CGColor;
+    btn.tintColor=UIColor.whiteColor;
+    [btn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    btn.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+    if(icon)[btn setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
+    else [btn setTitle:name forState:UIControlStateNormal];
+    [btn addTarget:self action:action forControlEvents:UIControlEventPrimaryActionTriggered];
+    [self.lobby addSubview:btn];
+    return btn;
+}
+- (void)makeLobby {
+    self.lobby=[[UIView alloc] initWithFrame:self.view.bounds];
+    self.lobby.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    self.lobby.backgroundColor=UIColor.blackColor;
+    [self.view addSubview:self.lobby];
+    self.scenery=[UIImageView new];
+    self.scenery.contentMode=UIViewContentModeScaleAspectFill;self.scenery.clipsToBounds=YES;
+    [self.lobby addSubview:self.scenery];
+    [self updateScenery];
+    self.shade=[CAGradientLayer layer];
+    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.69].CGColor,(id)[UIColor colorWithWhite:0 alpha:.04].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.78].CGColor];
+    [self.scenery.layer addSublayer:self.shade];
+    self.mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    self.mark.contentMode=UIViewContentModeScaleAspectFit;[self.lobby addSubview:self.mark];
+    self.wordmark=[self label:@"DRAGON LAUNCHER" style:UIFontTextStyleHeadline color:UIColor.whiteColor];
+    self.wordmark.font=[UIFont systemFontOfSize:17 weight:UIFontWeightBlack];
+    self.wordmark.adjustsFontSizeToFitWidth=YES;self.wordmark.numberOfLines=1;
+    [self.lobby addSubview:self.wordmark];
+    self.shortcuts=@[[self lobbyButton:@"Notícias" icon:@"bell.fill" action:@selector(openNews)],
+        [self lobbyButton:@"Perfis" icon:@"person.crop.rectangle" action:@selector(openProfiles)],
+        [self lobbyButton:@"Controles" icon:@"gamecontroller.fill" action:@selector(openControls)],
+        [self lobbyButton:@"Ajustes" icon:@"gearshape.fill" action:@selector(openSettings)]];
+    self.figure=[DragonLobbyAvatar new];[self.lobby addSubview:self.figure];
+    self.gestureButton=[self lobbyButton:@"Emotes" icon:@"face.smiling" action:@selector(showGestures:)];
+    self.sceneButton=[self lobbyButton:@"Mudar paisagem" icon:@"photo" action:@selector(cycleScenery)];
+    self.detailButton=[self lobbyButton:@"Mais opções" icon:@"ellipsis" action:@selector(toggleLobby)];
+    self.accountShortcut=[self lobbyButton:@"Conta" icon:nil action:@selector(lobbyAccount:)];
+    self.accountShortcut.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
+    self.pick=[self lobbyButton:@"Perfil" icon:nil action:@selector(chooseProfile:)];
+    self.pick.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
+    self.start=[self lobbyButton:@"Jogar" icon:nil action:@selector(play:)];
+    self.start.backgroundColor=DragonRed();
+    self.start.titleLabel.font=[UIFont systemFontOfSize:19 weight:UIFontWeightHeavy];
+    [self.start setImage:[UIImage systemImageNamed:@"play.fill"] forState:UIControlStateNormal];
+    self.versionLine=[self label:@"" style:UIFontTextStyleFootnote color:UIColor.whiteColor];
+    self.versionLine.textAlignment=NSTextAlignmentCenter;self.versionLine.numberOfLines=1;
+    [self.lobby addSubview:self.versionLine];
+    self.exitDetails=[UIButton buttonWithType:UIButtonTypeSystem];
+    [self.exitDetails setTitle:@"‹  Voltar ao personagem" forState:UIControlStateNormal];
+    [self.exitDetails addTarget:self action:@selector(toggleLobby) forControlEvents:UIControlEventPrimaryActionTriggered];
+    self.exitDetails.tintColor=UIColor.whiteColor;
+    [self.exitDetails sizeToFit];
+}
+- (void)lobbyAccount:(UIButton *)sender {
+    sender.accessibilityIdentifier=@"dragon.lobby.account";
+    [sidebarViewController selectAccount:sender];
+}
+- (void)updateScenery {
+    self.scenery.image=[UIImage imageNamed:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
+}
+- (void)cycleScenery {
+    self.sceneIndex=(self.sceneIndex+1)%3;[self updateScenery];
+}
+- (void)showGestures:(UIButton *)sender {
+    UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Emotes" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar"];
+    for(NSInteger i=0;i<3;i++){
+        [sheet addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){
+            [self.figure performEmote:i];
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView=sender;sheet.popoverPresentationController.sourceRect=sender.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)toggleLobby {
+    self.showDetailsPage=!self.showDetailsPage;
+    self.navigationItem.titleView=self.showDetailsPage?self.exitDetails:nil;
+    [self.exitDetails sizeToFit];
+    [self.navigationController setNavigationBarHidden:!self.showDetailsPage animated:NO];
+    [self.view setNeedsLayout];
+}
+- (void)layoutLobby {
+    if(!self.lobby)return;
+    CGRect r=CGRectInset(self.view.safeAreaLayoutGuide.layoutFrame,10,6);
+    CGFloat w=r.size.width,h=r.size.height,x=r.origin.x,y=r.origin.y,b=CGRectGetMaxY(r),right=CGRectGetMaxX(r);
+    BOOL compact=w<480||h<210;
+    self.lobby.hidden=compact||self.showDetailsPage;
+    self.classicScroll.hidden=!self.lobby.hidden;
+    if(self.lobby.hidden)return;
+    self.scenery.frame=self.lobby.bounds;
+    [CATransaction begin];[CATransaction setDisableActions:YES];self.shade.frame=self.scenery.bounds;[CATransaction commit];
+    self.mark.frame=CGRectMake(x,y,44,44);
+    self.wordmark.frame=CGRectMake(x+47,y,MIN(200,w-255),44);
+    NSInteger j=0;
+    for(UIButton *btn in self.shortcuts)btn.frame=CGRectMake(right-194+50*j++,y,44,44);
+    CGFloat pw=MIN(264,floor(w*.325));
+    self.pick.frame=CGRectMake(right-pw,b-104,pw,44);
+    self.start.frame=CGRectMake(right-pw,b-54,pw,54);
+    self.versionLine.frame=CGRectMake(right-pw,b-130,pw,24);
+    self.detailButton.frame=CGRectMake(x,b-44,44,44);
+    self.sceneButton.frame=CGRectMake(x+50,b-44,44,44);
+    self.gestureButton.frame=CGRectMake(x+100,b-44,44,44);
+    self.accountShortcut.frame=CGRectMake(x,b-94,MIN(210,w*.31),44);
+    self.figure.frame=CGRectMake(x+w*.33,y+30,w*.34,h-32);
+}
+
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [self layoutLobby];
     CGRect safe = self.view.safeAreaLayoutGuide.layoutFrame;
     BOOL wide = safe.size.width >= 660 && safe.size.width > safe.size.height &&
         !UIContentSizeCategoryIsAccessibilityCategory(self.traitCollection.preferredContentSizeCategory);
@@ -757,6 +881,8 @@ static UIColor *DragonPanel(void) {
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     [scroll addSubview:outer];
     [self.view addSubview:scroll];
+    self.classicScroll=scroll;
+    if(UIDevice.currentDevice.userInterfaceIdiom==UIUserInterfaceIdiomPhone)[self makeLobby];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
@@ -778,6 +904,7 @@ static UIColor *DragonPanel(void) {
 - (void)dragonRevealHome:(NSNotification *)note {
     if (!self.isViewLoaded || !self.view.window || self.view.window != note.object ||
         self.presentedViewController || UIAccessibilityIsReduceMotionEnabled()) return;
+    if(self.lobby&&!self.lobby.hidden){[self.figure performEmote:0];return;}
     NSUInteger index = 0;
     for (UIView *part in self.dragonHomeBody.arrangedSubviews) {
         if (part.hidden || part.alpha <= 0) continue;
@@ -815,11 +942,25 @@ static UIColor *DragonPanel(void) {
             style:UIBarButtonItemStylePlain target:self action:@selector(openNews)];
         self.newsItem.accessibilityLabel = localize(@"dragon.news_button", nil);
     }
+    if(self.lobby){
+        [self.navigationController setNavigationBarHidden:!self.showDetailsPage animated:NO];
+        [self.view setNeedsLayout];
+    }
     UIBarButtonItem *account = [sidebarViewController drawAccountButton];
     self.navigationItem.rightBarButtonItems = account ? @[account, self.newsItem] : @[self.newsItem];
     [self refreshDashboard];
 }
 
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    if(self.lobby){
+        [self.navigationController setNavigationBarHidden:NO animated:NO];
+        if(!self.presentedViewController){
+            self.showDetailsPage=NO;
+            self.navigationItem.titleView=nil;
+        }
+    }
+}
 - (void)refreshDashboard {
     if (!self.isViewLoaded) return;
     LauncherNavigationController *nav = self.dragonNav;
@@ -848,6 +989,16 @@ static UIColor *DragonPanel(void) {
         }
     } else {
         [self.playButton setTitle:[nav dragonPlayTitle] forState:UIControlStateNormal];
+    }
+    if(self.lobby){
+        NSString *name=getPrefObject(@"internal.selected_account");
+        [self.accountShortcut setTitle:name.length?name:@"Selecionar conta" forState:UIControlStateNormal];
+        [self.pick setTitle:[NSString stringWithFormat:@"  %@  ▾",self.profileName.text] forState:UIControlStateNormal];
+        self.pick.enabled=self.profileButton.enabled;
+        self.versionLine.text=self.profileVersion.text;
+        self.start.enabled=self.playButton.enabled;
+        [self.start setTitle:[NSString stringWithFormat:@"  %@",[nav dragonPlayTitle]] forState:UIControlStateNormal];
+        self.start.alpha=self.start.enabled?1:.58;
     }
     [nav dragonUpdateChrome];
 }

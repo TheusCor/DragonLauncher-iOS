@@ -52,6 +52,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic, weak) UIViewController *dragonInsetOwner;
 @property(nonatomic) UIEdgeInsets dragonOriginalInsets;
 @property(nonatomic) BOOL dragonUpdatingChrome;
+@property(nonatomic,strong) UIView *dragonLoading;
+@property(nonatomic,weak) UIProgressView *dragonLoadingProgress;
 
 @end
 
@@ -304,10 +306,11 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     return -1;
 }
 - (BOOL)dragonGamepadStepTab:(NSInteger)direction {
+    if(self.dragonLoading)return NO;
     // The sidebar deliberately preserves each tab's navigation stack.
     // Match touch tab switching even when a settings/detail screen is open.
     // The actual root, not the animated highlight, is the source of truth.
-    if(!self.isViewLoaded||!self.view.window||!self.dragonTabGlass||self.dragonTabGlass.hidden||
+    if(!self.isViewLoaded||!self.view.window||!self.dragonTabGlass||(self.dragonTabGlass.hidden && UIDevice.currentDevice.userInterfaceIdiom!=UIUserInterfaceIdiomPhone)||
         self.dragonDraggingSelection||self.presentedViewController||self.topViewController.presentedViewController)return NO;
     NSInteger next=DragonTabStep((int)[self dragonCurrentRootTab],(int)direction);
     if(next<0||next>=self.dragonTabs.count)return NO;
@@ -435,6 +438,8 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     if (show && self.toolbarHidden == showToolbar) {
         [self setToolbarHidden:!showToolbar animated:NO];
     }
+    // Keep the routes and shoulder navigation, remove only the phone tab bar.
+    if(UIDevice.currentDevice.userInterfaceIdiom==UIUserInterfaceIdiomPhone)show=NO;
     if (self.dragonInsetOwner != top || !show) {
         if (self.dragonInsetOwner) self.dragonInsetOwner.additionalSafeAreaInsets = self.dragonOriginalInsets;
         self.dragonInsetOwner = nil;
@@ -594,7 +599,49 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     [self enterModInstallerWithPath:url.path hitEnterAfterWindowShown:NO];
 }
 
+- (void)showDragonLoading {
+    if(UIDevice.currentDevice.userInterfaceIdiom!=UIUserInterfaceIdiomPhone||self.dragonLoading)return;
+    UIView *cover=[[UIView alloc] initWithFrame:self.view.bounds];
+    cover.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    cover.backgroundColor=[UIColor colorWithRed:.055 green:.021 blue:.04 alpha:1];
+    self.dragonLoading=cover;
+    UIImageView *logo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    logo.contentMode=UIViewContentModeScaleAspectFit;
+    [logo.heightAnchor constraintEqualToConstant:72].active=YES;
+    UILabel *title=[UILabel new];title.text=@"DRAGON LAUNCHER";
+    title.font=[UIFont systemFontOfSize:28 weight:UIFontWeightBlack];
+    title.textColor=UIColor.whiteColor;title.textAlignment=NSTextAlignmentCenter;
+    title.adjustsFontSizeToFitWidth=YES;
+    UIProgressView *bar=[[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
+    bar.progressTintColor=[UIColor colorWithRed:.95 green:.08 blue:.14 alpha:1];
+    bar.trackTintColor=[UIColor colorWithWhite:1 alpha:.17];
+    self.dragonLoadingProgress=bar;
+    UIButton *details=[UIButton buttonWithType:UIButtonTypeSystem];
+    [details setTitle:@"Preparando o jogo  ·  Detalhes ›" forState:UIControlStateNormal];
+    details.tintColor=UIColor.whiteColor;
+    [details.heightAnchor constraintEqualToConstant:44].active=YES;
+    [details addTarget:self action:@selector(dragonLoadingDetails:) forControlEvents:UIControlEventPrimaryActionTriggered];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[logo,title,bar,details]];
+    stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;
+    stack.translatesAutoresizingMaskIntoConstraints=NO;[cover addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.centerXAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.centerXAnchor],
+        [stack.centerYAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.centerYAnchor],
+        [stack.widthAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.widthAnchor multiplier:.58]
+    ]];
+    [self.view addSubview:cover];
+}
+- (void)dragonLoadingDetails:(UIButton *)sender {
+    if(self.task)[self performInstallOrShowDetails:sender];
+}
+- (void)hideDragonLoading {
+    self.dragonLoadingProgress.observedProgress=nil;
+    [self.dragonLoading removeFromSuperview];
+    self.dragonLoading=nil;
+}
+
 - (void)setInteractionEnabled:(BOOL)enabled forDownloading:(BOOL)downloading {
+    if(enabled)[self hideDragonLoading];
     self.versionTextField.alpha = enabled ? 1 : 0.2;
     self.versionTextField.enabled = enabled;
     self.progressViewMain.hidden = enabled;
@@ -631,6 +678,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 
     [self setInteractionEnabled:NO forDownloading:YES];
 
+    [self showDragonLoading];
     NSString *versionId = PLProfiles.current.profiles[self.versionTextField.text][@"lastVersionId"];
     NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"(id == %@)", versionId]].firstObject;
     if (!object) {
@@ -653,6 +701,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         [self.task downloadVersion:object];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.progressViewMain.observedProgress = self.task.progress;
+            self.dragonLoadingProgress.observedProgress=self.task.progress;
             [self.task.progress addObserver:self
                 forKeyPath:@"fractionCompleted"
                 options:NSKeyValueObservingOptionInitial
@@ -719,6 +768,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         self.progressText.text = progress.localizedAdditionalDescription;
 
         if (!progress.finished) return;
+        [self hideDragonLoading];
         [self.progressVC dismissModalViewControllerAnimated:NO];
 
         self.progressViewMain.observedProgress = nil;

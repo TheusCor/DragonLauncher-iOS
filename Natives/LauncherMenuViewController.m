@@ -310,9 +310,16 @@
             item.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
             item.leftItemsSupplementBackButton = YES;
         }
+        if(UIDevice.currentDevice.userInterfaceIdiom==UIUserInterfaceIdiomPhone && route>0 && route<=4){
+            UIBarButtonItem *home=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"house.fill"] style:UIBarButtonItemStylePlain target:self action:@selector(dragonReturnHome)];
+            home.accessibilityLabel=@"Início";
+            item.leftBarButtonItems=item.leftBarButtonItem?@[home,item.leftBarButtonItem]:@[home];
+        }
         [contentNavigationController dragonUpdateChrome];
     }
 }
+
+- (void)dragonReturnHome { [self openDragonPage:0]; }
 
 - (void)selectAccount:(UIButton *)sender {
     AccountListViewController *vc = [[AccountListViewController alloc] init];
@@ -321,12 +328,16 @@
             BaseAuthenticator.current = nil;
             setPrefObject(@"internal.selected_account", @"");
             [self updateAccountInfo];
+            if([sender.accessibilityIdentifier isEqual:@"dragon.lobby.account"])
+                [sender setTitle:@"Selecionar conta" forState:UIControlStateNormal];
         }
     };
     vc.whenItemSelected = ^void() {
         setPrefObject(@"internal.selected_account", BaseAuthenticator.current.authData[@"username"]);
         [self updateAccountInfo];
-        if (sender != self.accountButton) {
+        if ([sender.accessibilityIdentifier isEqual:@"dragon.lobby.account"]) {
+            [sender setTitle:getPrefObject(@"internal.selected_account") forState:UIControlStateNormal];
+        } else if (sender != self.accountButton) {
             // Called from the play button, so call back to continue
             [sender sendActionsForControlEvents:UIControlEventPrimaryActionTriggered];
         }
