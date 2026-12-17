@@ -100,53 +100,12 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
 
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
-    DragonStyleTable(self.tableView, @"DragonProfileBackdrop");
+    DragonStyleTable(self.tableView, @"DragonBackdrop");
+    self.tableView.rowHeight=UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight=70;
+    self.tableView.tintColor=[UIColor colorWithRed:.89 green:.76 blue:.62 alpha:1];
+    self.createButtonItem.accessibilityLabel=localize(@"profile.title.create",nil);
     if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 12;
-}
-
-- (void)setupDragonHeader {
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 108)];
-    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
-    logo.contentMode = UIViewContentModeScaleAspectFit;
-    logo.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [logo.widthAnchor constraintEqualToConstant:64],
-        [logo.heightAnchor constraintEqualToConstant:64]
-    ]];
-
-    UILabel *brand = [UILabel new];
-    brand.text = @"Dragon Launcher";
-    brand.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
-    brand.adjustsFontForContentSizeCategory = YES;
-    brand.textColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
-    brand.adjustsFontSizeToFitWidth = YES;
-    brand.minimumScaleFactor = 0.7;
-    brand.accessibilityTraits = UIAccessibilityTraitHeader;
-
-    UILabel *subtitle = [UILabel new];
-    NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"0.2.1";
-    subtitle.text = [NSString stringWithFormat:@"Minecraft Java  •  v%@ Alpha", version];
-    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    subtitle.textColor = UIColor.secondaryLabelColor;
-    subtitle.adjustsFontForContentSizeCategory = YES;
-    subtitle.adjustsFontSizeToFitWidth = YES;
-    subtitle.minimumScaleFactor = 0.7;
-    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[brand, subtitle]];
-    labels.axis = UILayoutConstraintAxisVertical;
-    labels.spacing = 4;
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[logo, labels]];
-    row.axis = UILayoutConstraintAxisHorizontal;
-    row.alignment = UIStackViewAlignmentCenter;
-    row.spacing = 14;
-    row.translatesAutoresizingMaskIntoConstraints = NO;
-    [header addSubview:row];
-    [NSLayoutConstraint activateConstraints:@[
-        [row.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:24],
-        [row.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-24],
-        [row.centerYAnchor constraintEqualToAnchor:header.centerYAnchor]
-    ]];
-    self.tableView.tableHeaderView = header;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -278,15 +237,20 @@ typedef NS_ENUM(NSUInteger, LauncherProfilesTableSection) {
     }
 
     cell.backgroundColor = DragonGlassCard();
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(13,15,13,15);
+    cell.textLabel.numberOfLines=0;
+    cell.imageView.tintColor=self.tableView.tintColor;
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
     cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.accessoryType = cell.accessoryView?UITableViewCellAccessoryNone:UITableViewCellAccessoryDisclosureIndicator;
+    cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
     if (indexPath.section == kProfiles) {
         BOOL selected = [PLProfiles.current.selectedProfileName isEqualToString:PLProfiles.current.profiles.allValues[indexPath.row][@"name"]];
         if (selected) {
             cell.backgroundColor = DragonGlassSelected();
+            cell.detailTextLabel.textColor=self.tableView.tintColor;
             cell.accessoryType = UITableViewCellAccessoryCheckmark;
             cell.accessibilityTraits |= UIAccessibilityTraitSelected;
         } else {
@@ -365,6 +329,7 @@ static UIColor *DragonPanel(void) {
 
 @interface DragonHomeViewController () <UIScrollViewDelegate>
 @property(nonatomic, weak) UIStackView *dragonHomeBody;
+@property(nonatomic, strong) NSLayoutConstraint *bannerHeight;
 @property(nonatomic, strong) UIScrollView *landscapeScroll;
 @property(nonatomic, strong) UIPageControl *landscapePages;
 @property(nonatomic) CGFloat landscapeWidth;
@@ -582,8 +547,7 @@ static UIColor *DragonPanel(void) {
     shade.userInteractionEnabled = NO;
     [container addSubview:shade];
     UILabel *title = [self label:@"Minecraft Java" style:UIFontTextStyleTitle2 color:UIColor.whiteColor];
-    UILabel *subtitle = [self label:localize(@"dragon.landscape_subtitle", nil) style:UIFontTextStyleFootnote color:UIColor.whiteColor];
-    UIStackView *caption = [self column:@[title, subtitle] spacing:3];
+    UIStackView *caption = [self column:@[title] spacing:0];
     caption.translatesAutoresizingMaskIntoConstraints = NO;
     caption.userInteractionEnabled = NO;
     [shade addSubview:caption];
@@ -597,11 +561,12 @@ static UIColor *DragonPanel(void) {
     self.landscapePages = dots;
     [container addSubview:dots];
     // Prefer a compact banner but allow it to grow for accessibility text sizes.
-    NSLayoutConstraint *compactHeight = [container.heightAnchor constraintEqualToConstant:164];
+    NSLayoutConstraint *compactHeight = [container.heightAnchor constraintEqualToConstant:180];
+    self.bannerHeight = compactHeight;
     compactHeight.priority = 999;
     compactHeight.active = YES;
     [NSLayoutConstraint activateConstraints:@[
-        [container.heightAnchor constraintGreaterThanOrEqualToConstant:152],
+        [container.heightAnchor constraintGreaterThanOrEqualToConstant:104],
         [scroll.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:container.topAnchor],
@@ -633,6 +598,16 @@ static UIColor *DragonPanel(void) {
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    CGRect safe = self.view.safeAreaLayoutGuide.layoutFrame;
+    BOOL wide = safe.size.width >= 660 && safe.size.width > safe.size.height &&
+        !UIContentSizeCategoryIsAccessibilityCategory(self.traitCollection.preferredContentSizeCategory);
+    UILayoutConstraintAxis axis = wide ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
+    if (self.dragonHomeBody.axis != axis) {
+        self.dragonHomeBody.axis = axis;
+        self.dragonHomeBody.alignment = wide ? UIStackViewAlignmentTop : UIStackViewAlignmentFill;
+        self.dragonHomeBody.distribution = wide ? UIStackViewDistributionFillEqually : UIStackViewDistributionFill;
+        self.bannerHeight.constant = wide ? 158 : 180;
+    }
     CGFloat width = self.landscapeScroll.bounds.size.width;
     if (width > 0 && fabs(width - self.landscapeWidth) > 0.5) {
         self.landscapeWidth = width;
@@ -655,9 +630,8 @@ static UIColor *DragonPanel(void) {
     [logo.widthAnchor constraintEqualToConstant:44].active = YES;
     [logo.heightAnchor constraintEqualToConstant:44].active = YES;
     UILabel *brand = [self label:@"Dragon Launcher" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
-    NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"0.2.2";
-    UILabel *subtitle = [self label:[NSString stringWithFormat:@"Minecraft Java  •  v%@ Alpha", version] style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
-    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[logo, [self column:@[brand, subtitle] spacing:4]]];
+    brand.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle1];
+    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[logo,brand]];
     header.axis = UILayoutConstraintAxisHorizontal;
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
@@ -703,7 +677,8 @@ static UIColor *DragonPanel(void) {
     [self.playButton.heightAnchor constraintGreaterThanOrEqualToConstant:58].active = YES;
     [self.profileButton.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     [self.playButton addTarget:self action:@selector(play:) forControlEvents:UIControlEventPrimaryActionTriggered];
-    UIImageView *profileIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
+    UIImageView *profileIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"cube"]];
+    profileIcon.tintColor = DragonGold();
     profileIcon.contentMode = UIViewContentModeScaleAspectFit;
     [profileIcon.widthAnchor constraintEqualToConstant:48].active = YES;
     [profileIcon.heightAnchor constraintEqualToConstant:48].active = YES;
@@ -770,13 +745,17 @@ static UIColor *DragonPanel(void) {
     self.gameConfigDetails.hidden = !self.detailsExpanded;
     self.modpacksDetails.accessibilityElementsHidden = !self.detailsExpanded;
     self.gameConfigDetails.accessibilityElementsHidden = !self.detailsExpanded;
-    UIStackView *body = [self column:@[header, landscape, hero, self.gameConfigDetails] spacing:13];
+    UIStackView *identity = [self column:@[header, landscape] spacing:10];
+    UIStackView *body = [self column:@[identity, hero] spacing:13];
+    // Keep details below both columns regardless of orientation.
+    UIStackView *outer = [self column:@[body, self.gameConfigDetails] spacing:12];
+    outer.translatesAutoresizingMaskIntoConstraints = NO;
     self.dragonHomeBody = body;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonRevealHome:) name:@"DragonHomeReveal" object:nil];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:body];
+    [scroll addSubview:outer];
     [self.view addSubview:scroll];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
@@ -785,11 +764,11 @@ static UIColor *DragonPanel(void) {
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
-        [body.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],
-        [body.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
-        [body.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:12],
-        [body.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
-        [body.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
+        [outer.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],
+        [outer.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
+        [outer.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:12],
+        [outer.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
+        [outer.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
     ]];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
 }
@@ -920,10 +899,11 @@ static UIColor *DragonPanel(void) {
 @property(nonatomic, strong) UIImageView *previewSymbol;
 @property(nonatomic,strong) UIImageView *controlHero;
 @property(nonatomic,strong) UIStackView *gamepadInfo;
-@property(nonatomic,strong) UILabel *gamepadStatus;
+@property(nonatomic,strong) UILabel *gamepadStatus,*gamepadName;
 @property(nonatomic,strong) UILabel *gamepadProfile;
 @property(nonatomic,strong) NSArray *mappingSummary;
 @property(nonatomic, strong) UIStackView *touchPreview;
+@property(nonatomic, weak) UIImageView *touchCross;
 @end
 
 @implementation DragonControlsViewController
@@ -940,7 +920,7 @@ static UIColor *DragonPanel(void) {
     DragonStyleTable(self.tableView, @"DragonBackdrop");
     self.selectedMode = 0;
     NSMutableArray<UIButton *> *buttons = [NSMutableArray new];
-    NSArray *titles = @[@"HUD", localize(@"dragon.gamepad", nil)];
+    NSArray *titles = @[localize(@"dragon.touch",nil), localize(@"dragon.gamepad", nil)];
     NSArray *icons = @[@"hand.tap", @"gamecontroller"];
     for (NSInteger index = 0; index < titles.count; index++) {
         UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -951,7 +931,7 @@ static UIColor *DragonPanel(void) {
         button.titleLabel.adjustsFontSizeToFitWidth = YES;
         button.titleLabel.minimumScaleFactor = 0.7;
         button.imageEdgeInsets = UIEdgeInsetsMake(0, -6, 0, 0);
-        button.layer.cornerRadius = 9;
+        button.layer.cornerRadius = 19;
         [button addTarget:self action:@selector(modeChanged:) forControlEvents:UIControlEventPrimaryActionTriggered];
         [buttons addObject:button];
     }
@@ -965,7 +945,7 @@ static UIColor *DragonPanel(void) {
     mode.backgroundColor = DragonPanel();
     mode.layer.borderWidth = 0.5;
     mode.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.17].CGColor;
-    mode.layer.cornerRadius = 12;
+    mode.layer.cornerRadius = 22;
     mode.translatesAutoresizingMaskIntoConstraints = NO;
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 200)];
     UIImageView *preview = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DragonControlLandscape"]];
@@ -984,27 +964,47 @@ static UIColor *DragonPanel(void) {
     [header addSubview:preview];
     [preview addSubview:symbol];
     self.controlHero=preview;
-    UIImageView *mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];mark.contentMode=UIViewContentModeScaleAspectFit;[mark.widthAnchor constraintEqualToConstant:36].active=YES;[mark.heightAnchor constraintEqualToConstant:36].active=YES;
-    UILabel *headline=[UILabel new];headline.text=@"Xbox Wireless\nController";headline.font=[UIFont systemFontOfSize:20 weight:UIFontWeightBold];headline.textColor=UIColor.whiteColor;headline.numberOfLines=2;headline.adjustsFontSizeToFitWidth=YES;headline.minimumScaleFactor=.65;
+    self.gamepadName=[UILabel new];
+    self.gamepadName.font=[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    self.gamepadName.textColor=UIColor.whiteColor;
+    self.gamepadName.numberOfLines=2;
+    self.gamepadName.adjustsFontSizeToFitWidth=YES;
+    self.gamepadName.minimumScaleFactor=.72;
     self.gamepadStatus=[UILabel new];self.gamepadStatus.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     self.gamepadProfile=[UILabel new];self.gamepadProfile.font=[UIFont systemFontOfSize:12 weight:UIFontWeightMedium];self.gamepadProfile.textColor=DragonGold();self.gamepadProfile.numberOfLines=2;
-    UILabel *hint=[UILabel new];hint.text=@"LB/RB · RS ↕";hint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];hint.textColor=DragonGold();
-    self.gamepadInfo=[[UIStackView alloc] initWithArrangedSubviews:@[mark,headline,self.gamepadStatus,self.gamepadProfile,hint]];self.gamepadInfo.axis=UILayoutConstraintAxisVertical;self.gamepadInfo.alignment=UIStackViewAlignmentLeading;self.gamepadInfo.spacing=4;self.gamepadInfo.translatesAutoresizingMaskIntoConstraints=NO;[preview addSubview:self.gamepadInfo];
-    [NSLayoutConstraint activateConstraints:@[[self.gamepadInfo.leadingAnchor constraintEqualToAnchor:preview.leadingAnchor constant:14],[self.gamepadInfo.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],[self.gamepadInfo.widthAnchor constraintLessThanOrEqualToAnchor:preview.widthAnchor multiplier:.48]]];
-    UIImageView *stick = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"circle.circle"]];
-    UIImageView *jump = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.circle"]];
-    UIImageView *attack = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"scope"]];
-    for (UIImageView *control in @[stick, jump, attack]) {
-        control.tintColor = DragonGold();
-        control.contentMode = UIViewContentModeScaleAspectFit;
-    }
-    UIView *space = [UIView new];
-    [stick.widthAnchor constraintEqualToConstant:64].active = YES;
-    [jump.widthAnchor constraintEqualToConstant:34].active = YES;
-    [attack.widthAnchor constraintEqualToConstant:34].active = YES;
-    [jump.heightAnchor constraintEqualToConstant:34].active = YES;
-    [attack.heightAnchor constraintEqualToConstant:34].active = YES;
-    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[jump, attack]];
+    self.gamepadInfo=[[UIStackView alloc] initWithArrangedSubviews:@[self.gamepadName,self.gamepadStatus,self.gamepadProfile]];self.gamepadInfo.axis=UILayoutConstraintAxisVertical;self.gamepadInfo.alignment=UIStackViewAlignmentLeading;self.gamepadInfo.spacing=4;self.gamepadInfo.translatesAutoresizingMaskIntoConstraints=NO;[preview addSubview:self.gamepadInfo];
+    [NSLayoutConstraint activateConstraints:@[[self.gamepadInfo.leadingAnchor constraintEqualToAnchor:preview.leadingAnchor constant:14],[self.gamepadInfo.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor],[self.gamepadInfo.widthAnchor constraintLessThanOrEqualToAnchor:preview.widthAnchor multiplier:.41]]];
+    // Illustrate the HUD without reading or overwriting the user's layout.
+    UIView *(^disc)(NSString *,CGFloat)=^UIView *(NSString *name,CGFloat diameter){
+        UIVisualEffectView *glass=DragonGlassBar();
+        glass.layer.cornerRadius=diameter/2;
+        glass.clipsToBounds=YES;
+        glass.layer.borderWidth=1;
+        glass.layer.borderColor=[UIColor colorWithWhite:1 alpha:.44].CGColor;
+        UIImageView *glyph=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:name]];
+        glyph.tintColor=UIColor.whiteColor;
+        glyph.contentMode=UIViewContentModeScaleAspectFit;
+        glyph.translatesAutoresizingMaskIntoConstraints=NO;
+        [glass.contentView addSubview:glyph];
+        [NSLayoutConstraint activateConstraints:@[
+            [glass.widthAnchor constraintEqualToConstant:diameter],
+            [glass.heightAnchor constraintEqualToConstant:diameter],
+            [glyph.centerXAnchor constraintEqualToAnchor:glass.contentView.centerXAnchor],
+            [glyph.centerYAnchor constraintEqualToAnchor:glass.contentView.centerYAnchor],
+            [glyph.widthAnchor constraintEqualToConstant:diameter*.53],
+            [glyph.heightAnchor constraintEqualToConstant:diameter*.53]
+        ]];
+        return glass;
+    };
+    UIView *stick=disc(@"circle.fill",66);
+    UIView *space=[UIView new];
+    UIImageView *cross=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"plus"]];
+    cross.tintColor=UIColor.whiteColor;cross.translatesAutoresizingMaskIntoConstraints=NO;
+    [preview addSubview:cross];
+    [cross.centerXAnchor constraintEqualToAnchor:preview.centerXAnchor].active=YES;
+    [cross.centerYAnchor constraintEqualToAnchor:preview.centerYAnchor].active=YES;
+    self.touchCross=cross;
+    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[disc(@"arrow.up",38),disc(@"scope",38)]];
     actions.axis = UILayoutConstraintAxisVertical;
     actions.spacing = 6;
     UIStackView *touch = [[UIStackView alloc] initWithArrangedSubviews:@[stick, space, actions]];
@@ -1043,7 +1043,10 @@ static UIColor *DragonPanel(void) {
     (void)notification;__weak typeof(self) owner=self;dispatch_async(dispatch_get_main_queue(),^{[owner refreshGamepadStatus];});
 }
 - (void)refreshGamepadStatus{
-    BOOL connected=NO;for(GCController *c in GCController.controllers)if(c.extendedGamepad){connected=YES;break;}
+    GCController *pad=nil;
+    for(GCController *c in GCController.controllers)if(c.extendedGamepad){pad=c;break;}
+    BOOL connected=pad!=nil;
+    self.gamepadName.text=pad.vendorName.length?pad.vendorName:localize(@"dragon.gamepad",nil);
     self.gamepadStatus.text=localize(connected?@"dragon.gamepad.connected":@"dragon.gamepad.disconnected",nil);self.gamepadStatus.textColor=connected?UIColor.systemGreenColor:UIColor.lightGrayColor;
 }
 - (void)viewWillAppear:(BOOL)animated {
@@ -1052,6 +1055,7 @@ static UIColor *DragonPanel(void) {
     [self updateControlMode];[self refreshGamepadSummary];[self.tableView reloadData];
 }
 - (void)refreshGamepadSummary {
+    if(!self.selectedMode)return;
     [self refreshGamepadStatus];
     self.gamepadProfile.text=[NSString stringWithFormat:@"%@: %@",localize(@"dragon.gamepad.profile",nil),PLProfiles.current.selectedProfileName?:@"Default"];
     NSString *file=[PLProfiles resolveKeyForCurrentProfile:@"defaultGamepadCtrl"]?:@"default.json";NSString *folder=[NSString stringWithFormat:@"%s/controlmap/gamepads",getenv("AME_HOME")];
@@ -1068,13 +1072,14 @@ static UIColor *DragonPanel(void) {
         [button setTitleColor:button.tintColor forState:UIControlStateNormal];
         button.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);
     }
+    self.touchCross.hidden=self.selectedMode!=0;
     self.touchPreview.hidden = self.selectedMode != 0;
     self.previewSymbol.hidden = self.selectedMode == 0;
     self.gamepadInfo.hidden=self.selectedMode==0;
     self.controlHero.image=[UIImage imageNamed:self.selectedMode?@"DragonGamepadHero":@"DragonControlLandscape"];
     self.controlHero.contentMode=UIViewContentModeScaleAspectFill;
-    self.controlHero.layer.borderWidth=self.selectedMode?.8:0;self.controlHero.layer.borderColor=[DragonRed() colorWithAlphaComponent:.65].CGColor;
-    UIView *header=self.tableView.tableHeaderView;CGRect frame=header.frame;CGFloat height=self.selectedMode?248:200;if(frame.size.height!=height){frame.size.height=height;header.frame=frame;self.tableView.tableHeaderView=header;}
+    self.controlHero.layer.borderWidth=self.selectedMode?.8:.7;self.controlHero.layer.borderColor=[DragonRed() colorWithAlphaComponent:.65].CGColor;
+    UIView *header=self.tableView.tableHeaderView;CGRect frame=header.frame;CGFloat height=self.selectedMode?212:200;if(frame.size.height!=height){frame.size.height=height;header.frame=frame;self.tableView.tableHeaderView=header;}
 }
 - (void)dragonModeChanged:(UISegmentedControl *)sender{DragonSetNavigationSelection(sender.selectedSegmentIndex==1);[self.tableView reloadData];}
 - (void)dragonMonitorChanged:(UISwitch *)sender{setPrefBool(@"control.dragon_gamepad_monitor",sender.on);}
@@ -1082,30 +1087,32 @@ static UIColor *DragonPanel(void) {
     setPrefBool(@"control.dragon_floating_joystick", sender.on);
 }
 - (void)modeChanged:(UIButton *)sender {
+    if(self.selectedMode==sender.tag)return;
     self.selectedMode = sender.tag;
+    [self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];
     [self updateControlMode];[self refreshGamepadSummary];
     [self.tableView reloadData];
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.selectedMode?2:1; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section?self.mappingSummary.count:(self.selectedMode?5:3); }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section?self.mappingSummary.count:(self.selectedMode?3:2); }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section?localize(@"dragon.gamepad.mapping_summary",nil):(self.selectedMode == 0 ? localize(@"dragon.touch", nil) : localize(@"dragon.gamepad", nil));
+    return section?localize(@"dragon.gamepad.mapping_summary",nil):nil;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    return self.selectedMode==0?localize(@"dragon.touch_next",nil):nil;
+    return nil;
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if(indexPath.section){NSArray *entry=self.mappingSummary[indexPath.row];UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=entry[0];cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightBold];cell.textLabel.textColor=DragonGold();cell.detailTextLabel.text=entry[1];cell.detailTextLabel.numberOfLines=2;cell.backgroundColor=DragonPanel();cell.selectionStyle=UITableViewCellSelectionStyleNone;return cell;}
-    if(self.selectedMode&&indexPath.row==3){UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=localize(@"dragon.gamepad.navigation_mode",nil);cell.detailTextLabel.text=DragonNavigationIsSelection()?localize(@"dragon.gamepad.select_short",nil):@"Mouse";cell.imageView.image=[UIImage systemImageNamed:@"cursorarrow"];cell.imageView.tintColor=DragonGold();cell.backgroundColor=DragonPanel();cell.accessoryView=DragonNavigationSegment(self,@selector(dragonModeChanged:));return cell;}
-    if (self.selectedMode == 1 && indexPath.row == 2) {
-        UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=@"Dragon Input";cell.detailTextLabel.text=localize(@"preference.detail.dragon_gamepad_monitor",nil);cell.detailTextLabel.numberOfLines=0;cell.backgroundColor=DragonPanel();cell.selectionStyle=UITableViewCellSelectionStyleNone;
+    if(self.selectedMode&&indexPath.row==2){UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=localize(@"dragon.gamepad.navigation_mode",nil);cell.detailTextLabel.text=nil;cell.imageView.image=[UIImage systemImageNamed:@"cursorarrow"];cell.imageView.tintColor=DragonGold();cell.backgroundColor=DragonPanel();cell.accessoryView=DragonNavigationSegment(self,@selector(dragonModeChanged:));return cell;}
+    if (self.selectedMode == 1 && indexPath.row == 1) {
+        UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];cell.textLabel.text=@"Dragon Input";cell.imageView.image=[UIImage systemImageNamed:@"gamecontroller.fill"];cell.imageView.tintColor=DragonGold();cell.detailTextLabel.numberOfLines=0;cell.backgroundColor=DragonPanel();cell.selectionStyle=UITableViewCellSelectionStyleNone;
         UISwitch *toggle=[UISwitch new];toggle.on=getPrefBool(@"control.dragon_gamepad_monitor");toggle.onTintColor=DragonRed();[toggle addTarget:self action:@selector(dragonMonitorChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=toggle;return cell;
     }
-    if (self.selectedMode == 0 && indexPath.row == 2) {
+    if (self.selectedMode == 0 && indexPath.row == 1) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
         cell.textLabel.text = localize(@"preference.title.dragon_floating_joystick", nil);
         cell.textLabel.numberOfLines = 0;
-        cell.detailTextLabel.text = localize(@"dragon.floating_short", nil);
+        cell.detailTextLabel.text = nil;
         cell.detailTextLabel.numberOfLines = 0;
         cell.imageView.image = [UIImage systemImageNamed:@"circle.circle"];
         cell.imageView.tintColor = DragonGold();
@@ -1122,13 +1129,12 @@ static UIColor *DragonPanel(void) {
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dragonControl"];
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"dragonControl"];
     BOOL gamepad = self.selectedMode == 1;
-    NSString *key = indexPath.row == 0 ? (gamepad ? @"dragon.gamepad.studio_open" : @"dragon.touch_edit") : gamepad&&indexPath.row==1?@"dragon.gamepad.dbc_preset":@"dragon.control_settings";
-    cell.textLabel.text = localize(key, nil);
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.textLabel.text = localize(gamepad?@"dragon.gamepad.studio_open":@"dragon.touch_edit",nil);
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     cell.textLabel.numberOfLines = 0;
-    cell.detailTextLabel.text = indexPath.row == 0 ? [PLProfiles resolveKeyForCurrentProfile:gamepad?@"defaultGamepadCtrl":@"defaultTouchCtrl"] : nil;
-    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    cell.imageView.image = [UIImage systemImageNamed:indexPath.row == 0 ? (gamepad ? @"gamecontroller" : @"hand.tap") : @"gearshape"];
+    cell.detailTextLabel.text=nil;
+    cell.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(15,16,15,16);
+    cell.imageView.image = [UIImage systemImageNamed:gamepad?@"gamecontroller":@"hand.tap"];
     cell.imageView.tintColor = DragonGold();
     cell.backgroundColor = DragonPanel();
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -1136,17 +1142,13 @@ static UIColor *DragonPanel(void) {
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if(indexPath.section||indexPath.row==2)return;
-    if(self.selectedMode&&indexPath.row==3){DragonSetNavigationSelection(!DragonNavigationIsSelection());[self.tableView reloadData];return;}
-    if ((!self.selectedMode&&indexPath.row==1)||(self.selectedMode&&indexPath.row==4)) {
-        [sidebarViewController openDragonPage:2];
-        return;
-    }
+    if(indexPath.section||indexPath.row==1)return;
+    if(self.selectedMode&&indexPath.row==2){DragonSetNavigationSelection(!DragonNavigationIsSelection());[self.tableView reloadData];return;}
     if (self.selectedMode == 0) {
         [(LauncherNavigationController *)self.navigationController enterCustomControls];
     } else {
         LauncherPrefContCfgViewController *editor = [LauncherPrefContCfgViewController new];
-        editor.dragonOfferPresetOnAppear=indexPath.row==1;
+        editor.dragonOfferPresetOnAppear=NO; // Preset remains available in Studio.
         UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:editor];
         nav.modalPresentationStyle=UIModalPresentationFullScreen;
         nav.modalInPresentation = YES;

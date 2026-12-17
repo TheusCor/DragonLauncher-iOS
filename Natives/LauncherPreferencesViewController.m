@@ -480,6 +480,18 @@
         ]
     ];
 
+    // The Controls tab owns these launch-time actions. The game sheet and
+    // tvOS have no tab strip, so retain their independent access.
+    if(self.dragonStackedValues && realUIIdiom!=UIUserInterfaceIdiomTV){
+        NSSet *inControls=[NSSet setWithArray:@[@"default_gamepad_ctrl",@"dragon_gamepad_monitor",@"dragon_floating_joystick"]];
+        NSMutableArray *sections=[self.prefContents mutableCopy];
+        NSMutableArray *advanced=[NSMutableArray array];
+        for(NSDictionary *item in sections[2]){
+            if(!item[@"key"] || ![inControls containsObject:item[@"key"]])[advanced addObject:item];
+        }
+        sections[2]=advanced;
+        self.prefContents=sections;
+    }
     [super viewDidLoad];
     // The in-game sheet has no navigation controller. Keep that distinction
     // for preference permissions and callbacks, never for appearance.
@@ -496,6 +508,12 @@
         [closeButton addTarget:self action:@selector(actionClose) forControlEvents:UIControlEventTouchUpInside];
         [self.view addSubview:closeButton];
     }
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    // Sliders may depend on toggles changed in the Controls tab.
+    [self.tableView reloadData];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -523,13 +541,18 @@
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
     cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    cell.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(indexPath.row?9:15,16,indexPath.row?9:15,16);
     if (indexPath.row == 0) {
+        BOOL expanded=[self.prefSectionsVisibility[indexPath.section] boolValue];
+        cell.backgroundColor=expanded?DragonGlassSelected():DragonGlassCard();
+        cell.textLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
         cell.textLabel.text = localize(@[@"dragon.settings_general", @"dragon.settings_video", @"dragon.settings_controls", @"dragon.settings_java", @"dragon.settings_advanced"][indexPath.section], nil);
         UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:[self.prefSectionsVisibility[indexPath.section] boolValue] ? @"chevron.up" : @"chevron.down"]];
         cell.detailTextLabel.text = localize(@[@"dragon.desc_general", @"dragon.desc_video", @"dragon.desc_controls", @"dragon.desc_java", @"dragon.desc_advanced"][indexPath.section], nil);
+        if(expanded)cell.detailTextLabel.text=nil;
         cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
         cell.detailTextLabel.numberOfLines = 2;
-        chevron.tintColor = UIColor.secondaryLabelColor;
+        chevron.tintColor = expanded?UIColor.whiteColor:UIColor.secondaryLabelColor;
         cell.accessoryView = chevron;
     }
     NSDictionary *item = self.prefContents[indexPath.section][indexPath.row];

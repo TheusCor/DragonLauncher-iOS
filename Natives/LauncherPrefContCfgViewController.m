@@ -653,7 +653,9 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     for(NSArray *item in [self visualButtonOrder]){
         UIButton *card=[UIButton buttonWithType:UIButtonTypeSystem];card.tag=[item[1] integerValue];card.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeft;
         card.contentEdgeInsets=UIEdgeInsetsMake(1,5,1,4);card.titleLabel.adjustsFontSizeToFitWidth=YES;card.titleLabel.minimumScaleFactor=.75;card.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
-        card.backgroundColor=DragonGlassCard();card.layer.cornerRadius=7;card.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+        card.backgroundColor=DragonGlassCard();card.layer.cornerRadius=9;
+        card.layer.borderColor=[UIColor colorWithWhite:1 alpha:.14].CGColor;
+        card.layer.borderWidth=.5;card.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
         [card addTarget:self action:@selector(tapVisualCard:) forControlEvents:UIControlEventTouchUpInside];[header addSubview:card];self.visualCards[item[1]]=card;
     }
     self.visualHint=[UILabel new];self.visualHint.font=[UIFont systemFontOfSize:11 weight:UIFontWeightMedium];self.visualHint.textColor=[UIColor colorWithWhite:.8 alpha:1];self.visualHint.numberOfLines=2;
@@ -668,7 +670,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     self.layerToggle.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];self.layerToggle.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];self.layerToggle.titleLabel.adjustsFontSizeToFitWidth=YES;
     [self.layerToggle addTarget:self action:@selector(toggleVisualLayers) forControlEvents:UIControlEventTouchUpInside];[header addSubview:self.layerToggle];
     UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:localize(@"dragon.gamepad.save_profile",nil) forState:UIControlStateNormal];
-    self.headerSave=save;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=10;
+    self.headerSave=save;save.backgroundColor=[UIColor colorWithRed:.58 green:.12 blue:.19 alpha:1];save.tintColor=UIColor.whiteColor;save.layer.cornerRadius=14;save.titleLabel.adjustsFontSizeToFitWidth=YES;save.titleLabel.minimumScaleFactor=.72;
     [save addTarget:self action:@selector(actionMenuSave) forControlEvents:UIControlEventTouchUpInside];[header addSubview:save];self.tableView.tableHeaderView=header;
     [self refreshVisualMap];[self layoutStudioHeader];
 }
@@ -753,7 +755,7 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     if(page==1||page==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)];
     if(page==2||page==3)[highlights addObject:@(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)];
     self.controllerDiagram.guideActionLabels=labels;self.controllerDiagram.guideHighlightedButtons=highlights;
-    self.visualHint.text=localize(layer?@"dragon.studio.edit_layer_hint":@"dragon.studio.edit_hint",nil);
+    self.visualHint.text=self.dragonInGameStudio?nil:[self.fileName stringByDeletingPathExtension];
     if(self.dragonInGameStudio){
         NSNumber *button=self.selectedVisualButton?:@(GLFW_GAMEPAD_BUTTON_A);NSString *buttonName=DGButtonTitle(button,nil);
         self.controllerDiagram.guideSelectedButton=button;
@@ -805,7 +807,8 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     CGFloat usable=MAX(1,width-safe.left-safe.right-16),x=safe.left+8;
     CGFloat visible=MAX(210,bounds.size.height-self.tableView.adjustedContentInset.top-self.tableView.adjustedContentInset.bottom-4);
     // Match Quick Guide geometry, while retaining a scrollable settings area below.
-    CGFloat total=MIN(visible,usable>visible*1.35?360:690);
+    // Tiny viewports scroll instead of squeezing nine rows into unreadable targets.
+    CGFloat total=usable>=480 && usable>visible*1.35 ? MAX(324,MIN(visible,360)) : MAX(570,MIN(visible,690));
     DragonGuideLayout l=DragonGuideMakeLayout(usable,total);
     CGRect frame=CGRectMake(0,0,width,total+4);
     if(fabs(header.frame.size.width-width)>.5||fabs(header.frame.size.height-frame.size.height)>.5){header.frame=frame;self.tableView.tableHeaderView=header;}
@@ -888,11 +891,14 @@ static DragonBindingPicker *DGMakeLayerPicker(NSMutableDictionary *mapping,NSArr
     return section==0?localize(@"dragon.gamepad.profile",nil):localize(section==1?@"controller_configurator.section.game_mappings":@"controller_configurator.section.menu_mappings",nil);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section{
-    return section==0?localize(@"dragon.gamepad.profile_footer",nil):nil;
+    return nil;
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path{
     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"studio"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"studio"];
     cell.backgroundColor=DragonGlassCard();cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.textLabel.numberOfLines=2;cell.detailTextLabel.numberOfLines=2;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
+    cell.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(12,14,12,14);
+    cell.imageView.tintColor=[UIColor colorWithRed:.92 green:.78 blue:.61 alpha:1];
+    cell.imageView.image=[UIImage systemImageNamed:path.section!=0?@"gamecontroller":@[@"folder",@"bolt",@"info.circle",@"square.stack"][path.row]];
     if(path.section==3){
         NSString *style=path.row?@"playstation":@"xbox";
         cell.textLabel.text=localize([@"controller_configurator.title.type." stringByAppendingString:style],nil);

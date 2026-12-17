@@ -46,6 +46,8 @@
 @property(nonatomic, strong) UIBarButtonItem *dragonJITSpinner;
 @property(nonatomic, strong) UIBarButtonItem *dragonJITStatus;
 @property(nonatomic) int lastSelectedIndex;
+@property(nonatomic,copy) NSArray<NSNumber *> *visibleRoutes;
+- (void)activateRoute:(NSInteger)route;
 @end
 
 @implementation LauncherMenuViewController
@@ -131,8 +133,16 @@
         }]];
     }
     
+    // The navigation stacks keep their stable IDs, independent of drawer rows.
+    NSMutableArray *routes=[NSMutableArray array];
+    for(NSUInteger i=0;i<self.options.count;i++){
+        if(realUIIdiom==UIUserInterfaceIdiomTV || self.options[i].action != nil)
+            [routes addObject:@(i)];
+    }
+    self.visibleRoutes=routes;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-    self.tableView.rowHeight = 54;
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 58;
     DragonStyleTable(self.tableView, @"DragonBackdrop");
     
     self.navigationController.toolbarHidden = NO;
@@ -149,9 +159,7 @@
     
     [self updateAccountInfo];
     
-    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:0 inSection:0];
-    [self.tableView selectRowAtIndexPath:indexPath animated:YES scrollPosition:UITableViewScrollPositionNone];
-    [self tableView:self.tableView didSelectRowAtIndexPath:indexPath];
+    [self activateRoute:0];
     self.lastSelectedIndex = 0;
     
     if (getEntitlementValue(@"get-task-allow")) {
@@ -204,23 +212,19 @@
 
 - (void)openDragonPage:(NSInteger)index {
     if (index < 0 || index >= (NSInteger)self.options.count) return;
-    NSIndexPath *path = [NSIndexPath indexPathForRow:index inSection:0];
-    [self.tableView selectRowAtIndexPath:path animated:NO scrollPosition:UITableViewScrollPositionNone];
-    [self tableView:self.tableView didSelectRowAtIndexPath:path];
+    [self activateRoute:index];
     if (self.splitViewController.displayMode == UISplitViewControllerDisplayModeOneOverSecondary) {
         [self.splitViewController hideColumn:UISplitViewControllerColumnPrimary];
     }
 }
 
 - (void)restoreHighlightedSelection {
-    // Restore the selected row when the view appears again
-    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:self.lastSelectedIndex inSection:0];
-    [self.tableView selectRowAtIndexPath:indexPath animated:NO scrollPosition:UITableViewScrollPositionNone];
+    NSUInteger row=[self.visibleRoutes indexOfObject:@(self.lastSelectedIndex)];
+    NSIndexPath *path=row==NSNotFound?nil:[NSIndexPath indexPathForRow:row inSection:0];
+    [self.tableView selectRowAtIndexPath:path animated:NO scrollPosition:UITableViewScrollPositionNone];
 }
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
-{
-    return self.options.count;
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return self.visibleRoutes.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
@@ -230,10 +234,13 @@
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"cell"];
     }
 
-    cell.textLabel.text = [self.options[indexPath.row] title];
+    NSInteger route=self.visibleRoutes[indexPath.row].integerValue;
+    cell.textLabel.text = [self.options[route] title];
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.backgroundColor = UIColor.clearColor;
+    cell.textLabel.numberOfLines=0;
+    cell.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(15,18,15,16);
+    cell.backgroundColor = DragonGlassCard();
     cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
     UIView *selection = [UIView new];
     selection.backgroundColor = DragonGlassSelected();
@@ -241,7 +248,7 @@
     cell.selectedBackgroundView = selection;
     cell.imageView.image = nil;
     
-    UIImage *origImage = [UIImage systemImageNamed:[self.options[indexPath.row]
+    UIImage *origImage = [UIImage systemImageNamed:[self.options[route]
         performSelector:@selector(imageName)]];
     if (origImage) {
         UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(28, 28)];
@@ -255,7 +262,7 @@
     if (cell.imageView.image == nil) {
         cell.imageView.layer.magnificationFilter = kCAFilterNearest;
         cell.imageView.layer.minificationFilter = kCAFilterNearest;
-        cell.imageView.image = [UIImage imageNamed:[self.options[indexPath.row]
+        cell.imageView.image = [UIImage imageNamed:[self.options[route]
             performSelector:@selector(imageName)]];
         cell.imageView.image = [cell.imageView.image _imageWithSize:CGSizeMake(28, 28)];
     }
@@ -264,7 +271,11 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    LauncherMenuCustomItem *selected = self.options[indexPath.row];
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    [self activateRoute:self.visibleRoutes[indexPath.row].integerValue];
+}
+- (void)activateRoute:(NSInteger)route {
+    LauncherMenuCustomItem *selected = self.options[route];
     
     if (selected.action != nil) {
         [self restoreHighlightedSelection];
@@ -272,7 +283,7 @@
     } else {
         if(self.isInitialVc) {
             self.isInitialVc = NO;
-        } else if (self.lastSelectedIndex != indexPath.row) {
+        } else if (self.lastSelectedIndex != route) {
             self.options[self.lastSelectedIndex].vcArray = contentNavigationController.viewControllers;
             BOOL animate = contentNavigationController.view.window != nil && !UIAccessibilityIsReduceMotionEnabled();
             if (animate) {
@@ -284,7 +295,7 @@
             } else {
                 [contentNavigationController setViewControllers:selected.vcArray animated:NO];
             }
-            self.lastSelectedIndex = indexPath.row;
+            self.lastSelectedIndex = (int)route;
         } else if (contentNavigationController.viewControllers.count > 1) {
             [contentNavigationController popToRootViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled()];
         }

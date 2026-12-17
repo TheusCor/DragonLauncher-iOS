@@ -76,7 +76,7 @@
 "login.jit.fail" = "Usuário '%s' não pode ser habilitado.";
 
 // Login buttons
-"login.menu.sendlogs" = "Envie seus registros";
+"login.menu.sendlogs" = "Compartilhar registros";
 "login.option.add" = "Adicionar conta";
 "login.option.select" = "Selecionar conta";
 "login.option.microsoft" = "Conta Microsoft";
@@ -172,13 +172,13 @@
 "controller_configurator.playstation.title.named_back" = "Selecionar";
 
 "Profiles" = "Perfis";
-"profile.section.instance" = "Configurações da instância";
-"profile.section.profiles" = "Perfis desta instância";
+"profile.section.instance" = "Instância";
+"profile.section.profiles" = "Perfis de jogo";
 "profile.title.create" = "Criar novo perfil";
 "profile.title.separate_preference" = "Isolar configurações";
 "profile.detail.separate_preference" = "Mantenha as configurações desta instância separadas das globais. Ao redefinir, os valores globais serão restaurados.";
 "profile.title.install_fabric_quilt" = "Instalar Fabric/Quilt";
-"launcher.menu.execute_jar" = "Executar .jar";
+"launcher.menu.execute_jar" = "Executar arquivo JAR";
 "dragon.version.placeholder" = "Selecionar versão...";
 
 "dragon.home" = "Início";
@@ -198,13 +198,13 @@
 "dragon.jit.on_play" = "JIT: ao jogar";
 "dragon.isolation.short" = "Configurações próprias desta instância.";
 
-"dragon.installed" = "Versão instalada";
+"dragon.installed" = "Instalado";
 "dragon.download_if_needed" = "Download se necessário";
 
 "dragon.settings_short" = "Ajustes";
 "dragon.touch" = "Toque";
 "dragon.gamepad" = "Gamepad";
-"dragon.touch_edit" = "Editar controles de toque";
+"dragon.touch_edit" = "Editar HUD de toque";
 "dragon.gamepad_map" = "Mapear botões do gamepad";
 "dragon.control_settings" = "Opções de controle";
 "dragon.touch_next" = "Analógico flutuante experimental. Ajuste tamanho, opacidade, sensibilidade e zona morta em Ajustes > Controles. O layout original é preservado.";
@@ -532,7 +532,7 @@
 "dragon.studio.disable_mode" = "Desativar perfil";
 
 "preference.title.dragon_gamepad_monitor" = "Monitor visual do gamepad";
-"preference.detail.dragon_gamepad_monitor" = "Desenho de diagnóstico do controle físico, visível no Minecraft e nas gravações. Não altera comandos nem o HUD de toque.";
+"preference.detail.dragon_gamepad_monitor" = "Exibe os botões pressionados durante a partida.";
 "preference.title.dragon_gamepad_monitor_corner" = "Posição do monitor";
 "preference.title.dragon_gamepad_monitor_size" = "Tamanho do monitor (%)";
 "preference.title.dragon_gamepad_monitor_opacity" = "Opacidade do monitor (%)";
@@ -565,7 +565,7 @@
 "dragon.gamepad.selection_mode" = "Modo Seleção (Java)";
 "dragon.gamepad.mouse_mode" = "Modo Mouse (Java)";
 
-"dragon.gamepad.dbc_preset" = "Perfil DBC pronto";
+"dragon.gamepad.dbc_preset" = "Aplicar preset DBC";
 "dragon.gamepad.dbc_detail" = "Aplicar e salvar automaticamente";
 "dragon.gamepad.dbc_warning" = "Cria e ativa uma nova cópia DBC: X inventário, Y voo, ← descartar, → perspectiva, camadas de Ki e exploração; Y nos menus abre o teclado. Procura inventário e 2nd Fn da instância. Usa padrões de referência se necessário; waypoint sem ação se não reconhecido. O arquivo anterior permanece disponível. Não modifica options.txt. Confirme para aplicar.";
 "dragon.gamepad.left_click" = "Clique esquerdo / atacar";
@@ -599,8 +599,8 @@
 "dragon.gamepad.connected" = "● Conectado";
 "dragon.gamepad.disconnected" = "○ Desconectado";
 "dragon.gamepad.mapping_summary" = "Resumo de mapeamento";
-"dragon.gamepad.studio_open" = "Configurar Gamepad Studio";
-"dragon.gamepad.navigation_mode" = "Modo Mouse / Seleção";
+"dragon.gamepad.studio_open" = "Abrir Gamepad Studio";
+"dragon.gamepad.navigation_mode" = "Navegação";
 "dragon.gamepad.select_short" = "Seleção";
 "dragon.gamepad.enabled_short" = "Ativado";
 "dragon.gamepad.disabled_short" = "Desativado";
