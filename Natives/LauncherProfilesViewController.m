@@ -1,3 +1,4 @@
+#import <QuartzCore/QuartzCore.h>
 #import "LauncherMenuViewController.h"
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
@@ -363,6 +364,7 @@ static UIColor *DragonPanel(void) {
 }
 
 @interface DragonHomeViewController () <UIScrollViewDelegate>
+@property(nonatomic, weak) UIStackView *dragonHomeBody;
 @property(nonatomic, strong) UIScrollView *landscapeScroll;
 @property(nonatomic, strong) UIPageControl *landscapePages;
 @property(nonatomic) CGFloat landscapeWidth;
@@ -769,6 +771,8 @@ static UIColor *DragonPanel(void) {
     self.modpacksDetails.accessibilityElementsHidden = !self.detailsExpanded;
     self.gameConfigDetails.accessibilityElementsHidden = !self.detailsExpanded;
     UIStackView *body = [self column:@[header, landscape, hero, self.gameConfigDetails] spacing:13];
+    self.dragonHomeBody = body;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dragonRevealHome:) name:@"DragonHomeReveal" object:nil];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -791,6 +795,31 @@ static UIColor *DragonPanel(void) {
 }
 
 - (void)dragonDidBecomeActive:(NSNotification *)notification { [self refreshDashboard]; }
+// Animate presentation only. Layout, input geometry and model values remain intact.
+- (void)dragonRevealHome:(NSNotification *)note {
+    if (!self.isViewLoaded || !self.view.window || self.view.window != note.object ||
+        self.presentedViewController || UIAccessibilityIsReduceMotionEnabled()) return;
+    NSUInteger index = 0;
+    for (UIView *part in self.dragonHomeBody.arrangedSubviews) {
+        if (part.hidden || part.alpha <= 0) continue;
+        CABasicAnimation *rise = [CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
+        rise.fromValue = @(12 + 4 * index);
+        rise.toValue = @0;
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        fade.fromValue = @0;
+        fade.toValue = @(part.layer.opacity);
+        rise.duration = 0.44;
+        fade.duration = 0.32;
+        CAAnimationGroup *entrance = [CAAnimationGroup animation];
+        entrance.animations = @[rise, fade];
+        entrance.duration = rise.duration;
+        entrance.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.18 :0.78 :0.24 :1.0];
+        entrance.beginTime = [part.layer convertTime:CACurrentMediaTime() fromLayer:nil] + 0.045 + 0.055 * index++;
+        entrance.fillMode = kCAFillModeBackwards;
+        [part.layer addAnimation:entrance forKey:@"dragon.home.reveal"];
+    }
+}
+
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 
 - (void)viewWillAppear:(BOOL)animated {

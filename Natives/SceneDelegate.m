@@ -26,6 +26,7 @@ static BOOL dragonIntroAttempted = NO;
 @property(nonatomic) AVAudioSessionCategoryOptions dragonPreviousAudioOptions;
 @property(nonatomic) BOOL dragonChangedAudioCategory;
 @property(nonatomic) BOOL dragonSceneActive;
+@property(nonatomic) BOOL dragonIntroRevealing;
 
 @end
 
@@ -77,7 +78,7 @@ static BOOL dragonIntroAttempted = NO;
     __weak typeof(self) weakSelf = self;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     self.dragonIntroEndObserver = [center addObserverForName:AVPlayerItemDidPlayToEndTimeNotification object:item queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-        [weakSelf finishDragonIntro];
+        [weakSelf revealDragonHome];
     }];
     self.dragonIntroFailureObserver = [center addObserverForName:AVPlayerItemFailedToPlayToEndTimeNotification object:item queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         [weakSelf finishDragonIntro];
@@ -91,7 +92,26 @@ static BOOL dragonIntroAttempted = NO;
     return YES;
 }
 
-- (void)skipDragonIntro { [self finishDragonIntro]; }
+- (void)skipDragonIntro { [self revealDragonHome]; }
+
+- (void)revealDragonHome {
+    DragonIntroView *overlay = self.dragonIntroView;
+    if (!overlay || self.dragonIntroRevealing) return;
+    if (!self.dragonSceneActive) { [self finishDragonIntro]; return; }
+    self.dragonIntroRevealing = YES;
+    [self.dragonIntroPlayer pause];
+    BOOL reduced = UIAccessibilityIsReduceMotionEnabled();
+    if (!reduced) {
+        [NSNotificationCenter.defaultCenter postNotificationName:@"DragonHomeReveal" object:self.window];
+    }
+    // Retain the final frame through the dissolve. No snapshot of the game.
+    [UIView animateWithDuration:reduced ? 0.15 : 0.36 delay:0
+        options:UIViewAnimationOptionCurveEaseInOut
+        animations:^{ overlay.alpha = 0; }
+        completion:^(BOOL finished) {
+            if (self.dragonIntroView == overlay) [self finishDragonIntro];
+        }];
+}
 
 - (void)finishDragonIntro {
     if (!self.dragonIntroView) return;
@@ -103,6 +123,7 @@ static BOOL dragonIntroAttempted = NO;
     self.dragonIntroFailureObserver = nil;
     ((AVPlayerLayer *)self.dragonIntroView.layer).player = nil;
     [self.dragonIntroView removeFromSuperview];
+    self.dragonIntroRevealing = NO;
     self.dragonIntroView = nil;
     self.dragonIntroPlayer = nil;
     AVAudioSession *audio = AVAudioSession.sharedInstance;

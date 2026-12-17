@@ -481,15 +481,15 @@
     ];
 
     [super viewDidLoad];
-    if (self.navigationController == nil) {
-        self.tableView.alpha = 0.9;
-    } else {
-        DragonStyleTable(self.tableView, @"DragonBackdrop");
-        if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 0;
-        self.tableView.sectionHeaderHeight = 8;
-        self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
-        self.tableView.estimatedSectionFooterHeight = 8;
-    }
+    // The in-game sheet has no navigation controller. Keep that distinction
+    // for preference permissions and callbacks, never for appearance.
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    DragonStyleTable(self.tableView, @"DragonBackdrop");
+    self.tableView.tintColor = DragonGlassRed();
+    if (@available(iOS 15.0, *)) self.tableView.sectionHeaderTopPadding = 0;
+    self.tableView.sectionHeaderHeight = 8;
+    self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedSectionFooterHeight = 8;
     if (NSProcessInfo.processInfo.isMacCatalystApp) {
         UIButton *closeButton = [UIButton buttonWithType:UIButtonTypeClose];
         closeButton.frame = CGRectOffset(closeButton.frame, 10, 10);
@@ -512,40 +512,44 @@
 #pragma mark UITableView
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [super tableView:tableView cellForRowAtIndexPath:indexPath];
-    if (self.navigationController) {
-        cell.backgroundColor = DragonGlassCard();
-        cell.textLabel.font = [UIFont preferredFontForTextStyle:indexPath.row == 0 ? UIFontTextStyleHeadline : UIFontTextStyleBody];
-        cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-        cell.textLabel.adjustsFontForContentSizeCategory = YES;
-        cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
-        if (indexPath.row == 0) {
-            cell.textLabel.text = localize(@[@"dragon.settings_general", @"dragon.settings_video", @"dragon.settings_controls", @"dragon.settings_java", @"dragon.settings_advanced"][indexPath.section], nil);
-            UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:[self.prefSectionsVisibility[indexPath.section] boolValue] ? @"chevron.up" : @"chevron.down"]];
-            cell.detailTextLabel.text = localize(@[@"dragon.desc_general", @"dragon.desc_video", @"dragon.desc_controls", @"dragon.desc_java", @"dragon.desc_advanced"][indexPath.section], nil);
-            cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
-            cell.detailTextLabel.numberOfLines = 2;
-            chevron.tintColor = UIColor.secondaryLabelColor;
-            cell.accessoryView = chevron;
-        }
-        NSDictionary *item = self.prefContents[indexPath.section][indexPath.row];
-        NSString *key = item[@"key"];
-        if ([key isEqualToString:@"java_args"] || [key isEqualToString:@"env_variables"]) {
-            cell.detailTextLabel.numberOfLines = 2;
-            cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-            if (!cell.detailTextLabel.text.length) cell.detailTextLabel.text = localize(@"dragon.not_configured", nil);
-        }
-        if ([cell.accessoryView isKindOfClass:DBNumberedSlider.class]) {
-            CGRect frame = cell.accessoryView.frame;
-            frame.size.width = MAX(104, MIN(156, tableView.bounds.size.width * 0.36));
-            cell.accessoryView.frame = frame;
-            cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-        }
-        if ([cell.accessoryView isKindOfClass:UISwitch.class]) {
-            ((UISwitch *)cell.accessoryView).onTintColor = [UIColor colorWithRed:217/255.0 green:22/255.0 blue:32/255.0 alpha:1];
-        }
-        if (! [cell.imageView.tintColor isEqual:UIColor.systemRedColor]) {
-            cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
-        }
+    cell.backgroundColor = DragonGlassCard();
+    cell.tintColor = DragonGlassRed();
+    UIView *selection = cell.selectedBackgroundView ?: [UIView new];
+    selection.backgroundColor = DragonGlassSelected();
+    cell.selectedBackgroundView = selection;
+    cell.detailTextLabel.numberOfLines = 0;
+    cell.detailTextLabel.lineBreakMode = NSLineBreakByWordWrapping;
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:indexPath.row == 0 ? UIFontTextStyleHeadline : UIFontTextStyleBody];
+    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+    if (indexPath.row == 0) {
+        cell.textLabel.text = localize(@[@"dragon.settings_general", @"dragon.settings_video", @"dragon.settings_controls", @"dragon.settings_java", @"dragon.settings_advanced"][indexPath.section], nil);
+        UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:[self.prefSectionsVisibility[indexPath.section] boolValue] ? @"chevron.up" : @"chevron.down"]];
+        cell.detailTextLabel.text = localize(@[@"dragon.desc_general", @"dragon.desc_video", @"dragon.desc_controls", @"dragon.desc_java", @"dragon.desc_advanced"][indexPath.section], nil);
+        cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+        cell.detailTextLabel.numberOfLines = 2;
+        chevron.tintColor = UIColor.secondaryLabelColor;
+        cell.accessoryView = chevron;
+    }
+    NSDictionary *item = self.prefContents[indexPath.section][indexPath.row];
+    NSString *key = item[@"key"];
+    if (self.dragonStackedValues && ([key isEqualToString:@"java_args"] || [key isEqualToString:@"env_variables"])) {
+        cell.detailTextLabel.numberOfLines = 2;
+        cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+        if (!cell.detailTextLabel.text.length) cell.detailTextLabel.text = localize(@"dragon.not_configured", nil);
+    }
+    if ([cell.accessoryView isKindOfClass:DBNumberedSlider.class]) {
+        CGRect frame = cell.accessoryView.frame;
+        frame.size.width = MAX(104, MIN(156, tableView.bounds.size.width * 0.36));
+        cell.accessoryView.frame = frame;
+        cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    }
+    if ([cell.accessoryView isKindOfClass:UISwitch.class]) {
+        ((UISwitch *)cell.accessoryView).onTintColor = DragonGlassRed();
+    }
+    if (! [cell.imageView.tintColor isEqual:UIColor.systemRedColor]) {
+        cell.imageView.tintColor = [UIColor colorWithRed:228/255.0 green:194/255.0 blue:159/255.0 alpha:1];
     }
     return cell;
 }
@@ -582,14 +586,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == (self.navigationController ? self.prefSections.count - 1 : 0)) {
-        return [NSString stringWithFormat:@"Dragon Launcher %@-%s (%s/%s)\n%@ on %@ (%s)\nPID: %d",
-            NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
-            CONFIG_TYPE, CONFIG_BRANCH, CONFIG_COMMIT,
-            UIDevice.currentDevice.completeOSVersion, [HostManager GetModelName], getenv("AME_DETECTEDINST"), getpid()];
-    }
-
-    if (self.navigationController && ![self.prefSectionsVisibility[section] boolValue]) return nil;
+    if (![self.prefSectionsVisibility[section] boolValue]) return nil;
     NSString *footer = NSLocalizedStringWithDefaultValue(([NSString stringWithFormat:@"preference.section.footer.%@", self.prefSections[section]]), @"Localizable", NSBundle.mainBundle, @" ", nil);
     if ([footer isEqualToString:@" "]) {
         return nil;
