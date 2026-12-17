@@ -257,3 +257,7 @@ Após concluir o gamepad e as demais pendências da etapa atual, avançar com um
 ## 17/12/2026 — Build 43 R16
 
 Consolidar as pendências físicas do gamepad no iPhone 15 com Xbox em uma sessão. Checar especialmente retorno de foco, inventário, craft e ações DBC. Preservar R7 como última homologação explícita e R15 como recuperação de código. Sem Build 44 ou Rust nesta etapa.
+
+## 17/12/2026 — Build 43 R18
+
+Validar R18 em uma sessão. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Uma sessão no iPhone 15 com Xbox. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.

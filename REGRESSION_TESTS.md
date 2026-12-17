@@ -319,3 +319,9 @@ No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e s
 2. Conferir Ajustes, controles dependentes, toque e HUD salvo. Conectar e desconectar o Xbox. Abrir Studio, testar preset sem salvar sobre o original e revisar camadas, favoritos, NONE e retorno.
 3. Em partida, habilitar os dois monitores e observar mapa, mira, sticks, ABXY, LT/RT e estabilidade. Abrir chat vazio e testar edição, espaço, X curto/longo, acentos, histórico, favoritos e envio. Validar retorno do foco e Ajustes via X.
 4. Conferir inventário, craft e comandos DBC, depois o perfil 1.20.1. Registrar falhas e itens não executados em um único relato.
+
+## 17/12/2026 — Build 43 R18
+
+12 testes C com GCC e UBSan e 29 Python passaram localmente. Verificações do código da intro passaram, MP4 original indisponível na cópia local. Layout verificado matematicamente em cinco dimensões. Prévia HTML com lógica básica simulada, sem validação visual no navegador ou no iPhone.
+
+Validar R18 em uma sessão. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Uma sessão no iPhone 15 com Xbox. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.

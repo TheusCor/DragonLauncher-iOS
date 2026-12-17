@@ -292,3 +292,9 @@ Home com logo preservada, paisagem e perfil em colunas quando a área útil perm
 Teclado compacto inferior com material escuro, prévia local do texto desta abertura, X repetido, Y espaço, L3 Shift, B voltar, Menu enviar, LB/RB para páginas, LT/RT histórico. O bridge não permite ler o texto já existente ou retornado pelo histórico Java. Dragon Input usa DragonXboxPhoto quando disponível, com destaque dos botões, eixos e gatilhos. Há alternativa vetorial. Dragon Performance exibe FPS aproximado, memória do processo e estado térmico em uma linha. Os dois monitores continuam opcionais.
 
 [Alpha 50149997768](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50149997768) · completed / success. Suíte completa de 40 testes aprovada. Foto Xbox licenciada preparada. Identidade e vídeo dos pacotes Full e Slim verificados pelo workflow. As imagens de interface são ilustrativas.
+
+## 17/12/2026 — Build 43 R18
+
+Teclado com navegação lateral limitada à fileira, indicação de A inserir e X editar, toque longo para editar sem inserir. Menu salva a edição, B cancela. Inserir e enviar continuam separados. Ponto vermelho translúcido de 10 pt com contorno claro na origem do clique no jogo e na navegação virtual nativa. Sensibilidade e coordenadas mantidas.
+
+Home em paisagem no iPhone, com marca Dragon Launcher, três paisagens e avatar original articulado em UIKit. Emotes locais pelo rosto sorridente (acenar, comemorar e dançar). Sem skin dinâmica nem emotes no servidor. Perfis, Notícias, Controles e Ajustes nos cantos, atalho para Início, LB/RB e tela anterior nos três pontos. Carregamento com NSProgress na preparação de recursos antes do JIT, preservando a intro. Java mantido, Rust adiado. Inclui R17.
