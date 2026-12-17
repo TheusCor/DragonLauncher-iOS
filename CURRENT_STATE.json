@@ -16,12 +16,31 @@
     {
       "id": 49960010011,
       "sha": "b3b95cd6ae426a854b5a19bf30fc91687a2e1ded",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "observed_date": "2026-12-16",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011",
       "job_id": 153992664612,
-      "artifacts": []
+      "artifacts": [
+        {
+          "id": 17075305726,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197479171,
+          "expired": false,
+          "expires": "2026-12-24T02:48:19Z",
+          "digest": "sha256:5a2abd6aeb67e6493a1ae765b366d41bb8895c0acd5a48709c5936695791abb8",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011/artifacts/17075305726"
+        },
+        {
+          "id": 17074601764,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42162628,
+          "expired": false,
+          "expires": "2026-12-24T02:48:30Z",
+          "digest": "sha256:6e4927d98db7e9f36da999d7ade946b55d84c1f72ff915e9caae2507e99f7881",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011/artifacts/17074601764"
+        }
+      ]
     },
     {
       "id": 49757557507,
@@ -255,7 +274,7 @@
   ],
   "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13: proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita.",
   "authorized_work": "Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.",
-  "next_action": "Acompanhar Alpha 49960010011 até concluir. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.",
+  "next_action": "Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R14 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -301,5 +320,5 @@
     "tests/dragon_gamepad_test.c",
     ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "12 C com GCC e UBSan + 26 Python passaram. Teste completo de intro depende do MP4 no Actions. Sem execução UIKit local."
+  "local_tests": "12 C com GCC e UBSan + 26 Python passaram. Actions passou nos 39 testes, incluindo o hash da intro. Identidade e MP4 idêntico ao original do repositório conferidos nos dois IPAs. Simulação local de rolagem a 30, 60 e 120 Hz passou. Sem execução UIKit local."
 }

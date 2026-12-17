@@ -239,4 +239,4 @@ Reutilizar o Full já gerado. Roteiro em REGRESSION_TESTS.md. R13 pendente de te
 
 ## 16/12/2026 — Build 43 R14
 
-Acompanhar Alpha 49960010011 até concluir. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida. Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.
+Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida. Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.
