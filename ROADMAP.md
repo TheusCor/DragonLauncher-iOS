@@ -244,3 +244,12 @@ Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pe
 ## 17/12/2026 — Build 43 R15
 
 Manter a R15 como candidata. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual. Build 43 em lotes com prévias interativas. Remover rodapé técnico, unificar estilo das preferências via X e suavizar entrada da Home. Não avançar à 44 sem aprovação.
+
+
+## 17/12/2026 — Prioridade do gamepad e etapa futura em Rust
+
+Priorizar o fechamento do gamepad na Build 43. Revisar em lote o fluxo de jogo com Xbox, automatizar os testes aplicáveis e consolidar pendências físicas em uma sessão no iPhone 15. Manter a R15 como candidata e apresentar prévias interativas das mudanças visuais.
+
+No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e seleção, usar o teclado e voltar ao jogo sem teclas presas. Mover itens e fazer uma receita, testar rolagem e confirmar acesso aos comandos configurados de DBC (inventário, habilidades e sagas). Reabrir o perfil e verificar favoritos, remapeamentos e NONE. Registrar falhas e itens não testados em um único retorno.
+
+Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.

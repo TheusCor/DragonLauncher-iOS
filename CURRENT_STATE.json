@@ -301,9 +301,9 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita.",
-  "authorized_work": "Build 43 em lotes com prévias interativas. Remover rodapé técnico, unificar estilo das preferências via X e suavizar entrada da Home. Não avançar à 44 sem aprovação.",
-  "next_action": "Manter a R15 como candidata. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.",
+  "device_validation": "R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita. Proprietário aprovou a aparência mais limpa dos Ajustes na prévia, sem homologação física da R15.",
+  "authorized_work": "Consolidar o gamepad da Build 43 em lotes, sem avançar à 44 sem aprovação. Rust adiado.",
+  "next_action": "Priorizar o fechamento do gamepad na Build 43. Revisar em lote o fluxo de jogo com Xbox, automatizar os testes aplicáveis e consolidar pendências físicas em uma sessão no iPhone 15. Manter a R15 como candidata e apresentar prévias interativas das mudanças visuais.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R15 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -313,7 +313,8 @@
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
     "Future performance phase",
-    "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada."
+    "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
+    "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44."
   ],
   "continuity_only": false,
   "live_status_required": true,

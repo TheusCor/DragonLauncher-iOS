@@ -306,3 +306,7 @@ Registrar só falhas e lacunas em um retorno. O teste automático cobre a matem�
 1. Na partida fria, observar som, último quadro, entrada da marca, carrossel e perfil e resposta ao toque. Em outra abertura, quando conveniente, pular ou interromper em segundo plano. Com Reduzir Movimento, sem deslocamento.
 2. Conferir Ajustes e, na partida, X → Configurações. Sem rodapé técnico. Conferir fundo, setas, ícones, seletores, campos bloqueados, textos longos, fechamento e retomada da partida.
 3. Integrar o roteiro R14 de seletor, DBC, favoritos, inversão da rolagem e cursor diagonal na mesma sessão. Um único relato de falhas e itens sem testar.
+
+### Gamepad — complemento à mesma sessão R15
+
+No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e seleção, usar o teclado e voltar ao jogo sem teclas presas. Mover itens e fazer uma receita, testar rolagem e confirmar acesso aos comandos configurados de DBC (inventário, habilidades e sagas). Reabrir o perfil e verificar favoritos, remapeamentos e NONE. Registrar falhas e itens não testados em um único retorno.
