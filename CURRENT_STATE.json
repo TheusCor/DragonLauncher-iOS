@@ -16,12 +16,31 @@
     {
       "id": 50084722657,
       "sha": "6a24f8721bbb5fde6f312bd086dc883b5deed201",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "observed_date": "2026-12-17",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657",
       "job_id": 154414544626,
-      "artifacts": []
+      "artifacts": [
+        {
+          "id": 17134145709,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42164475,
+          "expired": false,
+          "expires": "2026-12-24T15:29:34Z",
+          "digest": "sha256:ffc8c98f7030d3a880fb3aebac90dc87dee2fa14e5a9c24a34a9a0c0c9fb1a71",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657/artifacts/17134145709"
+        },
+        {
+          "id": 17133037618,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197481699,
+          "expired": false,
+          "expires": "2026-12-24T15:29:20Z",
+          "digest": "sha256:a8d857fb790e1be72731d4d4dcf6c417b26693752a5798ff0a4915134be8fe8b",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657/artifacts/17133037618"
+        }
+      ]
     },
     {
       "id": 49960010011,
@@ -284,7 +303,7 @@
   ],
   "device_validation": "R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita.",
   "authorized_work": "Build 43 em lotes com prévias interativas. Remover rodapé técnico, unificar estilo das preferências via X e suavizar entrada da Home. Não avançar à 44 sem aprovação.",
-  "next_action": "Acompanhar Alpha 50084722657. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.",
+  "next_action": "Manter a R15 como candidata. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
     "Validate R15 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
