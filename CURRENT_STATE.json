@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "checkpoint_date": "2026-12-16",
+  "checkpoint_date": "2026-12-17",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "b3b95cd6ae426a854b5a19bf30fc91687a2e1ded",
-  "revision": "43 R14",
+  "code_sha": "6a24f8721bbb5fde6f312bd086dc883b5deed201",
+  "revision": "43 R15",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -13,6 +13,16 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50084722657,
+      "sha": "6a24f8721bbb5fde6f312bd086dc883b5deed201",
+      "status": "in_progress",
+      "conclusion": null,
+      "observed_date": "2026-12-17",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657",
+      "job_id": 154414544626,
+      "artifacts": []
+    },
     {
       "id": 49960010011,
       "sha": "b3b95cd6ae426a854b5a19bf30fc91687a2e1ded",
@@ -272,12 +282,12 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R12 partial device test: Quick Guide/Studio appearance, LB/RB tabs, layers, RS vertical scrolling, multiplayer controller gameplay positively reported; picker directional focus, clipping, DBC discovery, icons, display names and slot precision rejected. R13: proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita.",
-  "authorized_work": "Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.",
-  "next_action": "Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.",
+  "device_validation": "R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita.",
+  "authorized_work": "Build 43 em lotes com prévias interativas. Remover rodapé técnico, unificar estilo das preferências via X e suavizar entrada da Home. Não avançar à 44 sem aprovação.",
+  "next_action": "Acompanhar Alpha 50084722657. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.",
   "rollback_sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
   "pending_backlog": [
-    "Validate R14 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
+    "Validate R15 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
     "Improve unknown mod metadata based on actual JARs",
     "Dragon Performance placement and controlled testing",
@@ -289,7 +299,7 @@
   "continuity_only": false,
   "live_status_required": true,
   "intro": {
-    "status": "R13_opening_seen_remaining_playback_unverified",
+    "status": "R15_reveal_device_pending",
     "asset_path": "Natives/resources/DragonIntro.mp4",
     "asset_sha256": "3e7ef63cc7f8906aff7472307f548bab7af287e7bcaf5078c8bcbdaf8acd4a10",
     "git_blob": "06a5e3a677e2972ad328c9628e8a11c0700732ec",
@@ -315,10 +325,11 @@
   },
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    "Natives/input/DragonGamepad.h",
-    "Natives/input/ControllerInput.m",
-    "tests/dragon_gamepad_test.c",
+    "Natives/LauncherPreferencesViewController.m",
+    "Natives/SceneDelegate.m",
+    "Natives/LauncherProfilesViewController.m",
+    "tests/dragon_intro_test.py",
     ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "12 C com GCC e UBSan + 26 Python passaram. Actions passou nos 39 testes, incluindo o hash da intro. Identidade e MP4 idêntico ao original do repositório conferidos nos dois IPAs. Simulação local de rolagem a 30, 60 e 120 Hz passou. Sem execução UIKit local."
+  "local_tests": "12 C com GCC e UBSan e 26 Python passaram. As novas verificações de código passaram antes do teste do MP4, ausente no ambiente local. Sem execução local de UIKit."
 }

@@ -1,21 +1,19 @@
 # Dragon Launcher — continuidade v2
 
-## 16/12/2026 — Build 43 R14
+## 17/12/2026 — Build 43 R15
 
-Branch alpha-v0.3-controls, código b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. [Alpha 49960010011](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/49960010011) concluído com sucesso. Full e Slim gerados.
+Branch alpha-v0.3-controls, código 6a24f8721bbb5fde6f312bd086dc883b5deed201. [Alpha 50084722657](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657) em andamento.
 
-Nos menus Java, o analógico direito envia um passo ao cruzar o limiar, aceita inversão imediata e repete após 300 ms conforme a inclinação. O cursor do analógico esquerdo mantém o limite de velocidade nas diagonais. Sem ajuste da câmera, detecção de slots ou alteração de perfis.
+Ajustes e a folha aberta via X usam DragonBackdrop, cartões, ícones e realces comuns. Removida a saída de versão, dispositivo e PID do rodapé. Preservados os textos de ajuda, permissões de partida e retorno de preferências. Reutilização da célula restaura quebra de linha. Ao terminar ou pular, dissolução de 360 ms sobre a Home, com blocos entrando em sequência. Com Reduzir Movimento, somente 150 ms de dissolução. Falha, tempo limite e perda de atividade mantêm limpeza direta. Vídeo, perfis, motor, Java e HUD preservados.
 
-12 C com GCC e UBSan + 26 Python passaram. Actions passou nos 39 testes, incluindo o hash da intro. Identidade e MP4 idêntico ao original do repositório conferidos nos dois IPAs. Simulação local de rolagem a 30, 60 e 120 Hz passou. Sem execução UIKit local. Teste de direção com 40.401 pares. Na R13 o proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita. Recuperação de código R13 em 235b9aea. Referência homologada R7 em 812194d0.
+12 C com GCC e UBSan e 26 Python passaram. As novas verificações de código passaram antes do teste do MP4, ausente no ambiente local. Sem execução local de UIKit. R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita. Recuperação de código R14 em b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. Referência homologada R7 em 812194d0.
 
-Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.
+Acompanhar Alpha 50084722657. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.
 
-Preservar org.theuscor.dragonlauncher, identidade, HUD, Guide, Studio, perfis, Java e JIT. Build 43, melhorias de controle em lote e testes autônomos. Evitar instalações intermediárias. Build 44 depende de aprovação explícita.
+Preservar org.theuscor.dragonlauncher, identidade, HUD, Guide, Studio, perfis, Java e JIT. Build 43 em lotes com prévias interativas. Remover rodapé técnico, unificar estilo das preferências via X e suavizar entrada da Home. Não avançar à 44 sem aprovação.
 
-## 16/12/2026 — Build 43 R14 — sessão única opcional no iPhone 15 com Xbox
+## 17/12/2026 — Build 43 R15 — sessão única com iPhone 15 e Xbox
 
-1. Na abertura, conferir som e enquadramento. Tocar para pular e voltar do segundo plano sem repetir a intro.
-2. No seletor, cruzar as colunas pelo direcional, conferir nomes e ícones DBC e reabrir um favorito.
-3. Em uma lista rolável Java, dar dois toques curtos e inverter o analógico direito. Segurar com inclinação média e máxima. No inventário, comparar cursor reto e diagonal, mover itens e testar craft com L3 se atribuído. Voltar ao jogo e conferir a câmera.
-
-Registrar só falhas e lacunas em um retorno. O teste automático cobre a matemática do controle. A resposta do Minecraft depende da tela e do mod.
+1. Na partida fria, observar som, último quadro, entrada da marca, carrossel e perfil e resposta ao toque. Em outra abertura, quando conveniente, pular ou interromper em segundo plano. Com Reduzir Movimento, sem deslocamento.
+2. Conferir Ajustes e, na partida, X → Configurações. Sem rodapé técnico. Conferir fundo, setas, ícones, seletores, campos bloqueados, textos longos, fechamento e retomada da partida.
+3. Integrar o roteiro R14 de seletor, DBC, favoritos, inversão da rolagem e cursor diagonal na mesma sessão. Um único relato de falhas e itens sem testar.

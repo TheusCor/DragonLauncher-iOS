@@ -274,3 +274,13 @@ Nos menus Java, o analógico direito envia um passo ao cruzar o limiar, aceita i
 12 C com GCC e UBSan + 26 Python passaram. Actions passou nos 39 testes, incluindo o hash da intro. Identidade e MP4 idêntico ao original do repositório conferidos nos dois IPAs. Simulação local de rolagem a 30, 60 e 120 Hz passou. Sem execução UIKit local. Teste de direção com 40.401 pares. Na R13 o proprietário abriu o app e viu a introdução. Sem confirmação de áudio, reprodução completa, pulo, retorno ou controles. R14 sem teste físico. R7 última homologação explícita. Recuperação de código R13 em 235b9aea. Referência homologada R7 em 812194d0.
 
 Manter R14 como candidata, sem exigir instalação intermediária. Consolidar pendências de controle e fazer uma única sessão física quando conveniente. Sem aprovação presumida.
+
+## 17/12/2026 — Build 43 R15
+
+Branch alpha-v0.3-controls, código 6a24f8721bbb5fde6f312bd086dc883b5deed201. [Alpha 50084722657](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50084722657) em andamento.
+
+Ajustes e a folha aberta via X usam DragonBackdrop, cartões, ícones e realces comuns. Removida a saída de versão, dispositivo e PID do rodapé. Preservados os textos de ajuda, permissões de partida e retorno de preferências. Reutilização da célula restaura quebra de linha. Ao terminar ou pular, dissolução de 360 ms sobre a Home, com blocos entrando em sequência. Com Reduzir Movimento, somente 150 ms de dissolução. Falha, tempo limite e perda de atividade mantêm limpeza direta. Vídeo, perfis, motor, Java e HUD preservados.
+
+12 C com GCC e UBSan e 26 Python passaram. As novas verificações de código passaram antes do teste do MP4, ausente no ambiente local. Sem execução local de UIKit. R13 (235b9ae) no iPhone 15, captura de Ajustes com rodapé técnico e relato de transição brusca e preferências azuis via X. R14 elogiada em simulação apenas. R15 sem teste físico. R7 última homologação explícita. Recuperação de código R14 em b3b95cd6ae426a854b5a19bf30fc91687a2e1ded. Referência homologada R7 em 812194d0.
+
+Acompanhar Alpha 50084722657. Consolidar teste de entrada e configurações com controle R14 no próximo uso real, sem instalação por ajuste. Apresentar prévia interativa a cada mudança visual.

@@ -300,3 +300,9 @@ Enviar um relato único com as falhas e o que ficou sem testar ou confirmar que 
 3. Em uma lista rolável Java, dar dois toques curtos e inverter o analógico direito. Segurar com inclinação média e máxima. No inventário, comparar cursor reto e diagonal, mover itens e testar craft com L3 se atribuído. Voltar ao jogo e conferir a câmera.
 
 Registrar só falhas e lacunas em um retorno. O teste automático cobre a matemática do controle. A resposta do Minecraft depende da tela e do mod.
+
+## 17/12/2026 — Build 43 R15 — sessão única com iPhone 15 e Xbox
+
+1. Na partida fria, observar som, último quadro, entrada da marca, carrossel e perfil e resposta ao toque. Em outra abertura, quando conveniente, pular ou interromper em segundo plano. Com Reduzir Movimento, sem deslocamento.
+2. Conferir Ajustes e, na partida, X → Configurações. Sem rodapé técnico. Conferir fundo, setas, ícones, seletores, campos bloqueados, textos longos, fechamento e retomada da partida.
+3. Integrar o roteiro R14 de seletor, DBC, favoritos, inversão da rolagem e cursor diagonal na mesma sessão. Um único relato de falhas e itens sem testar.
