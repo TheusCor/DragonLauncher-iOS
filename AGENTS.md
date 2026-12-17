@@ -10,6 +10,14 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 - GetMoreRam increased-memory-limit entitlement observed YES; 2692 MB configured heap limit, TieredStopAtLevel=1, JIT mapping 128 MB. This is a test observation, not a recommended universal RAM setting.
 - Known issues: JIT CodeCache stops compiling, GL 1280 errors, obsolete selected control file causes startup warning; alternate controls work. Long-session stability, multiplayer and FPS not yet measured.
 
+## Desenvolvimento e validação em lote
+
+- Agrupar melhorias e correções relacionadas em uma branch de trabalho, com commits pequenos e reversíveis.
+- Revisar o código e executar os testes aplicáveis antes de enviar o lote de uma vez à branch Alpha. Manter a suíte automática completa no GitHub Actions.
+- Evitar gerar um IPA por ajuste ou por atualização de documentação. Antecipar uma build quando uma falha crítica exigir.
+- Preparar um roteiro curto para uma única sessão no iPhone 15 por lote. Aceitar um vídeo ou relato consolidado com as falhas e os itens não testados.
+- Registrar os resultados na continuidade, preservar a última versão estável e só marcar como homologado o que o usuário aprovou explicitamente.
+
 ## Guardrails
 - Keep bundle ID and storage paths stable; never break existing worlds, accounts, profiles or controls.
 - Prefer incremental commits on feature branches; review changes and build before merging. Do not change Java ABI, renderer, JIT, signing or memory defaults in visual-only changes.
