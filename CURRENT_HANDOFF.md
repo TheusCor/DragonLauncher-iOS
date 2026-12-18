@@ -1,5 +1,19 @@
 # Dragon Launcher — continuidade v3
 
+## 18/12/2026 — Build 43 R28
+
+Branch alpha-v0.3-controls, código 60a102882b3e39e156cb25eaccccddf58fdff8ed. [Alpha 50392478248](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) concluído com sucesso. Full e Slim verificados pelo workflow.
+
+Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.
+
+R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.
+
+Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido.
+
+Recuperação R27 8835c53449cbca2ad0f498ee117f5d0458bd86ab, Alpha 50376619461. Última homologação explícita R7, R16 e R24 parciais. Preservar as pendências de controle, DBC e retorno ao launcher.
+
+Arquivos da R28 — Natives/DragonWolf.inc, Natives/DragonLobby.h, Natives/DragonCompanion.h, tests/dragon_build43_r26_test.py, .github/workflows/dragon-identity.yml. Índice atualizado.
+
 ## 18/12/2026 — Build 43 R27 corrigida
 
 Branch alpha-v0.3-controls, código 8835c53449cbca2ad0f498ee117f5d0458bd86ab. [Alpha 50376619461](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461) concluído com sucesso. 50 testes (12 C e 38 Python), Full e Slim verificados.

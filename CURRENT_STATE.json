@@ -4,8 +4,8 @@
   "checkpoint_date": "2026-12-18",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
-  "revision": "43 R27",
+  "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
+  "revision": "43 R28",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -14,6 +14,35 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50392478248,
+      "sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-18",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
+      "job_id": 155473808469,
+      "artifacts": [
+        {
+          "id": 17270687226,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 199643963,
+          "expired": false,
+          "expires": "2026-12-25T21:49:34Z",
+          "digest": "sha256:6b28f2425ad0f5088969aef27bc11fd416d2690f10080c03d7b5d94f491b885d",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248/artifacts/17270687226"
+        },
+        {
+          "id": 17270117509,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 44327577,
+          "expired": false,
+          "expires": "2026-12-25T21:49:54Z",
+          "digest": "sha256:893944db60f8d5dbdb9cdc2bed5048a766f5f8a271594e34a709475bdac7db49",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248/artifacts/17270117509"
+        }
+      ]
+    },
     {
       "id": 50376619461,
       "sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
@@ -661,11 +690,11 @@
     }
   ],
   "device_validation": "Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
-  "authorized_work": "Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.",
-  "next_action": "Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar para acionar fogo, aguardar até 60 s sem interagir, conferir contato das patas, virada e desaparecimento após 18 s. Conferir emote e Reduzir Movimento, retorno por toque e B, DBC com JIT externo. A integração dos GLBs continua pendente.",
-  "rollback_sha": "103b3bdd5f73e57cc133da3df993da397348ff37",
+  "authorized_work": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
+  "next_action": "Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido.",
+  "rollback_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
   "pending_backlog": [
-    "R27 aguarda validação física. Avaliar incorporação futura da caminhada 3D Dragon-Walk.glb e do jogador articulado sem publicar skin privada. JIT integrado fora deste lote.",
+    "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
     "Improve unknown mod metadata based on actual JARs",
@@ -695,23 +724,23 @@
   "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    ".github/workflows/dragon-identity.yml",
-    "Natives/DragonValley.h",
-    "Natives/DragonCompanion.h",
+    "Natives/DragonWolf.inc",
     "Natives/DragonLobby.h",
-    "tests/dragon_build43_r26_test.py"
+    "Natives/DragonCompanion.h",
+    "tests/dragon_build43_r26_test.py",
+    ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.",
+  "local_tests": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
     "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
   },
   "pending_animation_validation": {
-    "revision": "43 R27",
-    "scope": "Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.",
-    "local_validation": "R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.",
-    "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461",
+    "revision": "43 R28",
+    "scope": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
+    "local_validation": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
+    "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
     "device": "Pendente de iPhone."
   }
 }

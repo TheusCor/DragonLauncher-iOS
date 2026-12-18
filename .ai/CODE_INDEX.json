@@ -1,5 +1,5 @@
 {
-  "code_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
+  "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
   "modules": [
     {
       "path": "Natives/SurfaceViewController.m",
@@ -384,15 +384,15 @@
       "topic": "Avatar e emotes",
       "symbols": [
         [28, "initWithFrame"],
-        [61, "layoutSubviews"],
-        [125, "applySkin"],
-        [164, "life"],
-        [185, "companion"],
-        [204, "track"],
-        [213, "lookAt"],
-        [228, "setMoving"],
-        [253, "clip"],
-        [261, "performEmote"]
+        [60, "layoutSubviews"],
+        [133, "applySkin"],
+        [173, "life"],
+        [194, "companion"],
+        [217, "track"],
+        [226, "lookAt"],
+        [241, "setMoving"],
+        [266, "clip"],
+        [274, "performEmote"]
       ]
     },
     {
@@ -469,8 +469,9 @@
       "path": "Natives/DragonCompanion.h",
       "topic": "lobo e movimentos articulados",
       "symbols": [
-        [60, "init"],
-        [86, "animate"]
+        [54, "init"],
+        [61, "prepareRig"],
+        [80, "animate"]
       ]
     },
     {
