@@ -13,6 +13,7 @@
 #import "DragonLobby.h"
 #import "DragonValley.h"
 #import "DragonLivingWorld.h"
+#import "SceneDelegate.h"
 #import "external/UnzipKit/UnzipKit.h"
 #import <GameController/GameController.h>
 #import "input/DragonNavigationMode.h"
@@ -446,7 +447,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,strong) DragonValley *scenery;
 @property(nonatomic,strong) DragonLivingWorld *livingWorld;
 @property(nonatomic) BOOL livingWorldUnavailable;
-@property(nonatomic,strong) UIImageView *ground;
+@property(nonatomic,strong) UIImageView *ground,*nightGrass;
 @property(nonatomic,strong) UIImageView *mark;
 @property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
@@ -777,7 +778,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.sceneIndex=(saved>=0 && saved<3)?saved:0;
     for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidEnterBackgroundNotification,
         UIApplicationDidBecomeActiveNotification,UISceneDidActivateNotification,UISceneWillDeactivateNotification,
-        UIWindowDidBecomeKeyNotification,
+        UIWindowDidBecomeKeyNotification,@"DragonIntroVisibilityChanged",
         NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
         UIAccessibilityReduceMotionStatusDidChangeNotification]){
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
@@ -788,6 +789,11 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self.lobby addSubview:self.scenery];
     self.ground=[UIImageView new];self.ground.layer.magnificationFilter=kCAFilterNearest;
     [self.lobby addSubview:self.ground];
+    self.nightGrass=[[UIImageView alloc] initWithFrame:self.ground.bounds];
+    self.nightGrass.layer.magnificationFilter=kCAFilterNearest;
+    self.nightGrass.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    self.nightGrass.hidden=YES;
+    [self.ground addSubview:self.nightGrass];
     [self updateScenery];
     self.shade=[CAGradientLayer layer];
     self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.17].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.18].CGColor];
@@ -864,6 +870,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         dispatch_async(dispatch_get_main_queue(),^{ [self skyChanged:note]; });
         return;
     }
+    if([note.name isEqualToString:@"DragonIntroVisibilityChanged"] && note.object!=self.lobby.window)return;
     if([note.name isEqualToString:UIApplicationWillResignActiveNotification] ||
        [note.name isEqualToString:UIApplicationDidEnterBackgroundNotification] ||
        ([note.name isEqualToString:UISceneWillDeactivateNotification] && note.object==self.lobby.window.windowScene)){
@@ -883,7 +890,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
          UIApplication.sharedApplication.applicationState==UIApplicationStateActive) &&
         !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
         device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
-    [self updateLivingWorld:active];
+    SceneDelegate *scene=(SceneDelegate *)self.lobby.window.windowScene.delegate;
+    BOOL covered=[scene isKindOfClass:SceneDelegate.class] && scene.dragonIntroCoversHome;
+    [self updateLivingWorld:active && !covered];
     self.figure.moving=active;[self.scenery wind:active];
     // Keep lightweight water and foliage alive when a hot device pauses the full panorama.
     if(!active && device.thermalState==NSProcessInfoThermalStateSerious &&
@@ -1030,12 +1039,17 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         if(world.available){
             world.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
             [self.lobby insertSubview:world belowSubview:self.scenery];self.livingWorld=world;
+            self.nightGrass.image=DLGrass(1);
+            [world attachGrass:self.nightGrass];
         }else self.livingWorldUnavailable=YES;
     }
     BOOL useWorld=wantsWorld && self.livingWorld!=nil;
     self.livingWorld.hidden=!useWorld;
     [self.scenery showLandscapePresentation:mode==DLWOff?2:useWorld?1:0];
     self.ground.hidden=mode==DLWOff;
+    self.nightGrass.hidden=!useWorld;
+    self.scenery.stillFoliage=useWorld && mode==DLWStatic;
+    self.ground.image=useWorld?DLGrass(0):DLGrass(self.sceneIndex);
     if(!useWorld){
         [self.livingWorld setAnimating:NO settle:NO];
         // Selecting Off or Classic releases Metal resources rather than leaving a hidden renderer.
@@ -1052,8 +1066,11 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self.livingWorld setAnimating:active && mode==DLWDynamic settle:settle];
 }
 - (void)openLivingWorldOptions {
-    [self presentChoices:@"Dragon Living World" rows:@[@"Fundo",@"Qualidade",@"Ambiente",@"Alternar paisagem clássica"]
+    NSMutableArray<NSString *> *menu=[@[@"Fundo",@"Qualidade",@"Ambiente",@"Alternar paisagem clássica"] mutableCopy];
+    if(self.livingWorld.clock.valid)[menu addObject:@"Rever montagem do vale"];
+    [self presentChoices:@"Dragon Living World" rows:menu
         choice:^(NSInteger group){
+        if(group==4){[self.livingWorld revealTerrain];return;}
         if(group==3){
             [NSUserDefaults.standardUserDefaults setInteger:DLWClassic forKey:DLWModeKey];
             [self cycleScenery];[self updatePan];return;
@@ -1137,6 +1154,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     CGFloat crown=b-floor(h*.048)-actorHeight;
     CGFloat floorY=crown+actorHeight*.96;
     self.ground.frame=CGRectMake(0,floorY-h*.125,self.lobby.bounds.size.width,self.lobby.bounds.size.height-floorY+h*.125);
+    self.nightGrass.frame=self.ground.bounds;
     self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,crown-43,tagWidth,44);
     self.figure.frame=CGRectMake(x+w*.33,crown,w*.34,actorHeight);
 }
@@ -1350,7 +1368,12 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (void)dragonRevealHome:(NSNotification *)note {
     if (!self.isViewLoaded || !self.view.window || self.view.window != note.object ||
         self.presentedViewController || UIAccessibilityIsReduceMotionEnabled()) return;
-    if(self.lobby&&!self.lobby.hidden){[self.figure performEmote:0];return;}
+    if(self.lobby&&!self.lobby.hidden){
+        [self updatePan];
+        [self.livingWorld revealTerrain];
+        [self.figure performEmote:0];
+        return;
+    }
     NSUInteger index = 0;
     for (UIView *part in self.dragonHomeBody.arrangedSubviews) {
         if (part.hidden || part.alpha <= 0) continue;

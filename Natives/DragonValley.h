@@ -86,6 +86,7 @@ static UIImage *DLGrass(NSInteger theme) {
 @property(nonatomic) BOOL revealed;
 @property(nonatomic) NSInteger landscapePresentation; // 0 approved classic, 1 3D with foliage, 2 no landscape
 @property(nonatomic,strong) UIImage *classicLandscape;
+@property(nonatomic) BOOL stillFoliage;
 - (void)showLandscapePresentation:(NSInteger)presentation;
 @property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
 - (void)gentleWind;
@@ -268,7 +269,12 @@ static UIImage *DLGrass(NSInteger theme) {
     self.flow.hidden=presentation!=0;
     if(self.flow.hidden)[self.flow removeAllAnimations];
     self.leftBough.hidden=self.rightBough.hidden=presentation==2;
-    for(CALayer *tree in self.crowns)tree.hidden=presentation==2;
+    // The masks belong to the old panorama. Only the two framing boughs
+    // share the camera plane with the 3D landscape.
+    for(CALayer *tree in self.crowns){
+        tree.hidden=presentation!=0;
+        if(tree.hidden)[tree removeAllAnimations];
+    }
     self.layer.mask=nil;
     [CATransaction commit];
 }
@@ -316,7 +322,7 @@ static UIImage *DLGrass(NSInteger theme) {
     });
 }
 - (void)gentleWind {
-    if(self.landscapePresentation==2 || [self.crowns.firstObject animationForKey:@"gentle"])return;
+    if(self.landscapePresentation!=0 || [self.crowns.firstObject animationForKey:@"gentle"])return;
     CABasicAnimation *water=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
     water.fromValue=@0;water.toValue=@64;water.duration=1.4;water.repeatCount=HUGE_VALF;
     if(!self.flow.hidden)[self.flow addAnimation:water forKey:@"gentle"];
@@ -336,17 +342,18 @@ static UIImage *DLGrass(NSInteger theme) {
     }
     if(self.landscapePresentation==0)[self assemble];
     [self flyAcrossValley];
-    if(self.landscapePresentation==2){
+    if(self.landscapePresentation==2 || self.stillFoliage){
         for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *branch in @[self.leftBough,self.rightBough])[branch removeAnimationForKey:@"valley"];
         return;
     }
-    if((self.flow.hidden || [self.flow animationForKey:@"valley"]) && [self.crowns.firstObject animationForKey:@"valley"])return;
+    if(self.landscapePresentation==1 && [self.leftBough animationForKey:@"valley"])return;
+    if([self.flow animationForKey:@"valley"] && [self.crowns.firstObject animationForKey:@"valley"])return;
     CABasicAnimation *fall=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
     fall.fromValue=@0;fall.toValue=@64;fall.duration=.63;fall.repeatCount=HUGE_VALF;
     fall.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
     if(!self.flow.hidden)[self.flow addAnimation:fall forKey:@"valley"];
-    for(int i=0;i<4;i++){
+    if(self.landscapePresentation==0)for(int i=0;i<4;i++){
         CAKeyframeAnimation *rustle=[CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
         CGFloat reach=i<2?3.6:1.9;
         rustle.values=@[@0,@(reach),@(reach*.48),@(reach*.83),@(-reach*.69),@(-reach*.28),@0];

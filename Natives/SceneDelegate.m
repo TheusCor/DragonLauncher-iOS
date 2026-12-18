@@ -44,6 +44,10 @@ static BOOL dragonIntroAttempted = NO;
 }
 
 
+- (BOOL)dragonIntroCoversHome {
+    return self.dragonIntroView!=nil && !self.dragonIntroRevealing;
+}
+
 - (BOOL)startDragonIntroIfNeeded {
     if (dragonIntroAttempted) return NO;
     dragonIntroAttempted = YES;
@@ -84,6 +88,7 @@ static BOOL dragonIntroAttempted = NO;
         [weakSelf finishDragonIntro];
     }];
     [self.window addSubview:overlay];
+    [center postNotificationName:@"DragonIntroVisibilityChanged" object:self.window];
     [player play];
     // Bound startup delay even if the local player stalls or decoding fails.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 7 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
@@ -126,6 +131,8 @@ static BOOL dragonIntroAttempted = NO;
     self.dragonIntroRevealing = NO;
     self.dragonIntroView = nil;
     self.dragonIntroPlayer = nil;
+    // Also release a waiting landscape on failure or timeout, without replaying the intro.
+    if (self.dragonSceneActive) [center postNotificationName:@"DragonIntroVisibilityChanged" object:self.window];
     AVAudioSession *audio = AVAudioSession.sharedInstance;
     if (self.dragonChangedAudioCategory && [audio.category isEqualToString:AVAudioSessionCategoryAmbient] && self.dragonPreviousAudioCategory && self.dragonPreviousAudioMode) {
         [audio setCategory:self.dragonPreviousAudioCategory mode:self.dragonPreviousAudioMode options:self.dragonPreviousAudioOptions error:NULL];
