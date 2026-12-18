@@ -5,7 +5,8 @@
 // Original block character. Each limb rotates around its own joint.
 // Core Animation only runs during an emote, with no display link.
 @interface DragonLobbyAvatar : UIView
-@property(nonatomic,strong) UIView *rig,*arm,*other,*head,*foot,*leg;
+@property(nonatomic,strong) UIView *torso,*rig,*arm,*other,*head,*foot,*leg;
+- (void)applySkin:(UIImage *)skin;
 - (void)performEmote:(NSInteger)kind;
 @end
 @implementation DragonLobbyAvatar
@@ -44,6 +45,7 @@
         [self block:CGRectMake(0,73,30,11) color:0x15151e in:v];
     }
     UIView *torso=[self joint:CGRectMake(40,60,64,86) color:0x171823];
+    self.torso=torso;
     UIImageView *mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     mark.frame=CGRectMake(8,13,46,46);[torso addSubview:mark];
     [self block:CGRectMake(0,70,64,9) color:0xa91824 in:torso];
@@ -58,6 +60,36 @@
     [self block:CGRectMake(22,14,12,15) color:0x15151e in:self.head];
     [self block:CGRectMake(6,43,52,6) color:0x92212a in:self.head];
     return self;
+}
+// Front UVs in classic 64-pixel format. Legacy arms and legs are mirrored.
+- (void)applySkin:(UIImage *)skin {
+    NSArray<UIView *> *parts=@[self.head,self.torso,self.arm,self.other,self.leg,self.foot];
+    CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
+    CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
+    BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
+    for(int i=0;i<6;i++){
+        UIView *part=parts[i];
+        [[part viewWithTag:19043] removeFromSuperview];
+        for(UIView *detail in part.subviews)detail.hidden=(skin!=nil);
+        if(!skin)continue;
+        BOOL mirror=legacy && (i==3||i==5);
+        UIView *surface=[[UIView alloc] initWithFrame:part.bounds];
+        surface.tag=19043;
+        for(int layer=0;layer<2;layer++){
+            if(layer && legacy && i!=0)break;
+            CGRect uv=layer?outer[i]:base[mirror?i-1:i];
+            CGImageRef crop=CGImageCreateWithImageInRect(skin.CGImage,uv);
+            if(!crop)continue;
+            CALayer *pixels=[CALayer layer];
+            pixels.frame=surface.bounds;
+            pixels.contents=(__bridge id)crop;
+            pixels.magnificationFilter=kCAFilterNearest;
+            [surface.layer addSublayer:pixels];
+            CGImageRelease(crop);
+        }
+        if(mirror)surface.transform=CGAffineTransformMakeScale(-1,1);
+        [part addSubview:surface];
+    }
 }
 - (void)layoutSubviews {
     [super layoutSubviews];

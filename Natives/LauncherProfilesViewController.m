@@ -328,7 +328,10 @@ static UIColor *DragonPanel(void) {
     return DragonGlassCard();
 }
 
-@interface DragonHomeViewController () <UIScrollViewDelegate>
+@interface DragonHomeViewController () <UIScrollViewDelegate, UIDocumentPickerDelegate>
+@property(nonatomic,copy) NSString *displayedSkinKey,*importSkinKey;
+@property(nonatomic,strong) UIButton *skinButton,*packButton;
+@property(nonatomic) BOOL lobbyVisible;
 @property(nonatomic, weak) UIStackView *dragonHomeBody;
 @property(nonatomic,strong) UIView *lobby;
 @property(nonatomic,strong) UIScrollView *classicScroll;
@@ -616,7 +619,18 @@ static UIColor *DragonPanel(void) {
     btn.tintColor=UIColor.whiteColor;
     [btn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     btn.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightBold];
-    if(icon)[btn setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
+    if(icon){
+        // A small visible tile inside the full 44-point hit target.
+        UIView *tile=[[UIView alloc] initWithFrame:CGRectMake(4,4,36,36)];
+        tile.userInteractionEnabled=NO;
+        tile.backgroundColor=btn.backgroundColor;
+        tile.layer.cornerRadius=10;
+        tile.layer.borderColor=btn.layer.borderColor;tile.layer.borderWidth=1;
+        btn.layer.borderWidth=0;btn.backgroundColor=UIColor.clearColor;
+        [btn insertSubview:tile atIndex:0];
+        UIImageSymbolConfiguration *style=[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
+        [btn setImage:[UIImage systemImageNamed:icon withConfiguration:style] forState:UIControlStateNormal];
+    }
     else [btn setTitle:name forState:UIControlStateNormal];
     [btn addTarget:self action:action forControlEvents:UIControlEventPrimaryActionTriggered];
     [self.lobby addSubview:btn];
@@ -627,12 +641,20 @@ static UIColor *DragonPanel(void) {
     self.lobby.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     self.lobby.backgroundColor=UIColor.blackColor;
     [self.view addSubview:self.lobby];
+    self.lobby.clipsToBounds=YES;
+    NSInteger saved=[NSUserDefaults.standardUserDefaults integerForKey:@"dragon.home.scene"];
+    self.sceneIndex=(saved>=0 && saved<3)?saved:0;
+    for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidBecomeActiveNotification,
+        NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
+        UIAccessibilityReduceMotionStatusDidChangeNotification]){
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
+    }
     self.scenery=[UIImageView new];
     self.scenery.contentMode=UIViewContentModeScaleAspectFill;self.scenery.clipsToBounds=YES;
     [self.lobby addSubview:self.scenery];
     [self updateScenery];
     self.shade=[CAGradientLayer layer];
-    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.69].CGColor,(id)[UIColor colorWithWhite:0 alpha:.04].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.78].CGColor];
+    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.44].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.60].CGColor];
     [self.scenery.layer addSublayer:self.shade];
     self.mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     self.mark.contentMode=UIViewContentModeScaleAspectFit;[self.lobby addSubview:self.mark];
@@ -640,11 +662,13 @@ static UIColor *DragonPanel(void) {
     self.wordmark.font=[UIFont systemFontOfSize:17 weight:UIFontWeightBlack];
     self.wordmark.adjustsFontSizeToFitWidth=YES;self.wordmark.numberOfLines=1;
     [self.lobby addSubview:self.wordmark];
-    self.shortcuts=@[[self lobbyButton:@"Notícias" icon:@"bell.fill" action:@selector(openNews)],
+    self.packButton=[self lobbyButton:@"Modpacks" icon:@"shippingbox" action:@selector(openModpacks)];
+    self.shortcuts=@[self.packButton,[self lobbyButton:@"Notícias" icon:@"bell.fill" action:@selector(openNews)],
         [self lobbyButton:@"Perfis" icon:@"person.crop.rectangle" action:@selector(openProfiles)],
         [self lobbyButton:@"Controles" icon:@"gamecontroller.fill" action:@selector(openControls)],
         [self lobbyButton:@"Ajustes" icon:@"gearshape.fill" action:@selector(openSettings)]];
     self.figure=[DragonLobbyAvatar new];[self.lobby addSubview:self.figure];
+    self.skinButton=[self lobbyButton:@"Skin do personagem" icon:@"person.crop.square" action:@selector(skinOptions:)];
     self.gestureButton=[self lobbyButton:@"Emotes" icon:@"face.smiling" action:@selector(showGestures:)];
     self.sceneButton=[self lobbyButton:@"Mudar paisagem" icon:@"photo" action:@selector(cycleScenery)];
     self.detailButton=[self lobbyButton:@"Mais opções" icon:@"ellipsis" action:@selector(toggleLobby)];
@@ -665,6 +689,89 @@ static UIColor *DragonPanel(void) {
     self.exitDetails.tintColor=UIColor.whiteColor;
     [self.exitDetails sizeToFit];
 }
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self updatePan];
+}
+- (void)skyChanged:(NSNotification *)note {
+    if(!NSThread.isMainThread){
+        dispatch_async(dispatch_get_main_queue(),^{ [self skyChanged:note]; });
+        return;
+    }
+    if([note.name isEqualToString:UIApplicationWillResignActiveNotification]){
+        [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
+        return;
+    }
+    [self updatePan];
+}
+- (void)updatePan {
+    if(!self.scenery)return;
+    NSProcessInfo *device=NSProcessInfo.processInfo;
+    CGFloat distance=floor(self.lobby.bounds.size.width*.056);
+    BOOL active=self.lobbyVisible && self.lobby.window && !self.lobby.hidden && distance>0 &&
+        UIApplication.sharedApplication.applicationState==UIApplicationStateActive &&
+        !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
+        device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
+    CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
+    if(active && old && [old.toValue doubleValue]==distance)return;
+    [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
+    if(!active)return;
+    // Half a cycle to each edge, returning through the center without a jump.
+    CABasicAnimation *pan=[CABasicAnimation animationWithKeyPath:@"transform.translation.x"];
+    pan.fromValue=@(-distance);pan.toValue=@(distance);
+    pan.duration=22;pan.autoreverses=YES;pan.repeatCount=HUGE_VALF;pan.timeOffset=11;
+    pan.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    [self.scenery.layer addAnimation:pan forKey:@"dragon.pan"];
+}
+- (NSString *)skinKey {
+    NSString *account=getPrefObject(@"internal.selected_account");
+    return [@"dragon.home.skin." stringByAppendingString:account.length?account:@"-guest-"];
+}
+- (void)reloadSkin {
+    NSString *key=[self skinKey];
+    if([self.displayedSkinKey isEqualToString:key])return;
+    self.displayedSkinKey=key;
+    NSData *data=[NSUserDefaults.standardUserDefaults dataForKey:key];
+    [self.figure applySkin:data?[UIImage imageWithData:data]:nil];
+}
+- (void)skinOptions:(UIButton *)sender {
+    UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Skin do personagem" message:@"Prévia local desta conta • PNG 64×64 ou 64×32. Não altera a skin no jogo." preferredStyle:UIAlertControllerStyleActionSheet];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Importar PNG" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+        UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.png"] inMode:UIDocumentPickerModeImport];
+        self.importSkinKey=[self skinKey];
+        picker.delegate=self;
+        [self presentViewController:picker animated:YES completion:nil];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Usar personagem Dragon" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
+        self.displayedSkinKey=nil;[self reloadSkin];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView=sender;sheet.popoverPresentationController.sourceRect=sender.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSURL *url=urls.firstObject;
+    if(!url.isFileURL || ![self.importSkinKey isEqualToString:[self skinKey]])return;
+    NSNumber *length=nil;
+    [url getResourceValue:&length forKey:NSURLFileSizeKey error:nil];
+    NSData *data=length && length.unsignedLongLongValue<=262144?[NSData dataWithContentsOfURL:url]:nil;
+    const unsigned char *bytes=data.bytes;
+    UIImage *skin=nil;
+    if(data.length>=33 && !memcmp(bytes,"\211PNG\r\n\032\n\0\0\0\015IHDR\0\0\0\100\0\0\0",23)
+       && (bytes[23]==64||bytes[23]==32))skin=[UIImage imageWithData:data];
+    if(skin.CGImage && !skin.images.count && CGImageGetWidth(skin.CGImage)==64 &&
+       CGImageGetHeight(skin.CGImage)==bytes[23]){
+        NSData *png=UIImagePNGRepresentation(skin);
+        if(png){
+            [NSUserDefaults.standardUserDefaults setObject:png forKey:self.importSkinKey];
+            self.displayedSkinKey=nil;[self reloadSkin];return;
+        }
+    }
+    UIAlertController *error=[UIAlertController alertControllerWithTitle:@"Skin inválida" message:@"Escolha um PNG de 64×64 ou 64×32, até 256 KB." preferredStyle:UIAlertControllerStyleAlert];
+    [error addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:error animated:YES completion:nil];
+}
 - (void)lobbyAccount:(UIButton *)sender {
     sender.accessibilityIdentifier=@"dragon.lobby.account";
     [sidebarViewController selectAccount:sender];
@@ -673,7 +780,9 @@ static UIColor *DragonPanel(void) {
     self.scenery.image=[UIImage imageNamed:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
 }
 - (void)cycleScenery {
-    self.sceneIndex=(self.sceneIndex+1)%3;[self updateScenery];
+    self.sceneIndex=(self.sceneIndex+1)%3;
+    [NSUserDefaults.standardUserDefaults setInteger:self.sceneIndex forKey:@"dragon.home.scene"];
+    [self updateScenery];
 }
 - (void)showGestures:(UIButton *)sender {
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Emotes" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
@@ -701,22 +810,25 @@ static UIColor *DragonPanel(void) {
     BOOL compact=w<480||h<210;
     self.lobby.hidden=compact||self.showDetailsPage;
     self.classicScroll.hidden=!self.lobby.hidden;
-    if(self.lobby.hidden)return;
-    self.scenery.frame=self.lobby.bounds;
+    if(self.lobby.hidden){[self updatePan];return;}
+    self.scenery.frame=CGRectInset(self.lobby.bounds,-ceil(self.lobby.bounds.size.width*.06),0);
+    [self updatePan];
     [CATransaction begin];[CATransaction setDisableActions:YES];self.shade.frame=self.scenery.bounds;[CATransaction commit];
     self.mark.frame=CGRectMake(x,y,44,44);
-    self.wordmark.frame=CGRectMake(x+47,y,MIN(200,w-255),44);
+    self.wordmark.frame=CGRectMake(x+47,y,MIN(176,w-278),44);
     NSInteger j=0;
-    for(UIButton *btn in self.shortcuts)btn.frame=CGRectMake(right-194+50*j++,y,44,44);
-    CGFloat pw=MIN(264,floor(w*.325));
-    self.pick.frame=CGRectMake(right-pw,b-104,pw,44);
-    self.start.frame=CGRectMake(right-pw,b-54,pw,54);
-    self.versionLine.frame=CGRectMake(right-pw,b-130,pw,24);
+    for(UIButton *btn in self.shortcuts)btn.frame=CGRectMake(right-220+44*j++,y,44,44);
+    CGFloat pw=MIN(216,floor(w*.29));
+    self.pick.frame=CGRectMake(right-pw,b-96,pw,44);
+    self.start.frame=CGRectMake(right-pw,b-48,pw,48);
+    self.versionLine.frame=CGRectMake(right-pw,b-122,pw,24);
     self.detailButton.frame=CGRectMake(x,b-44,44,44);
-    self.sceneButton.frame=CGRectMake(x+50,b-44,44,44);
-    self.gestureButton.frame=CGRectMake(x+100,b-44,44,44);
-    self.accountShortcut.frame=CGRectMake(x,b-94,MIN(210,w*.31),44);
-    self.figure.frame=CGRectMake(x+w*.33,y+30,w*.34,h-32);
+    self.sceneButton.frame=CGRectMake(x+44,b-44,44,44);
+    self.gestureButton.frame=CGRectMake(x+88,b-44,44,44);
+    self.skinButton.frame=CGRectMake(x+132,b-44,44,44);
+    CGFloat tagWidth=MIN(186,w*.30);
+    self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,y+46,tagWidth,44);
+    self.figure.frame=CGRectMake(x+w*.33,y+93,w*.34,h-94);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -943,6 +1055,7 @@ static UIColor *DragonPanel(void) {
         self.newsItem.accessibilityLabel = localize(@"dragon.news_button", nil);
     }
     if(self.lobby){
+        self.lobbyVisible=YES;
         [self.navigationController setNavigationBarHidden:!self.showDetailsPage animated:NO];
         [self.view setNeedsLayout];
     }
@@ -954,6 +1067,7 @@ static UIColor *DragonPanel(void) {
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     if(self.lobby){
+        self.lobbyVisible=NO;[self updatePan];
         [self.navigationController setNavigationBarHidden:NO animated:NO];
         if(!self.presentedViewController){
             self.showDetailsPage=NO;
@@ -996,6 +1110,9 @@ static UIColor *DragonPanel(void) {
         [self.pick setTitle:[NSString stringWithFormat:@"  %@  ▾",self.profileName.text] forState:UIControlStateNormal];
         self.pick.enabled=self.profileButton.enabled;
         self.versionLine.text=self.profileVersion.text;
+        self.packButton.enabled=self.modpacksButton.enabled;
+        [self reloadSkin];
+        [self updatePan];
         self.start.enabled=self.playButton.enabled;
         [self.start setTitle:[NSString stringWithFormat:@"  %@",[nav dragonPlayTitle]] forState:UIControlStateNormal];
         self.start.alpha=self.start.enabled?1:.58;

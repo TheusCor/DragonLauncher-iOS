@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter
 def render_home_landscape(theme):
     W, H = 1000, 540
     palette = {
-        'sunset': ((46, 42, 92), (250, 155, 100), (255, 223, 152), (94, 132, 51), (103, 77, 52), (62, 108, 48), (68, 119, 153), (182, 139, 126)),
+        'sunset': ((58, 64, 156), (255, 164, 127), (255, 223, 152), (119, 152, 44), (103, 77, 52), (62, 108, 48), (68, 119, 153), (157, 139, 169)),
         'forest': ((53, 117, 182), (193, 225, 218), (255, 248, 207), (102, 155, 61), (117, 86, 55), (55, 116, 60), (54, 132, 166), (157, 197, 192)),
         'night': ((10, 19, 48), (73, 98, 144), (215, 230, 255), (64, 99, 89), (66, 64, 70), (38, 75, 83), (30, 63, 104), (70, 91, 126)),
     }
@@ -19,7 +19,7 @@ def render_home_landscape(theme):
     def mul(c, f): return tuple(max(0,min(255,round(v*f))) for v in c)
     im = Image.new('RGB', (W,H)); d = ImageDraw.Draw(im)
     for y in range(H): d.line((0,y,W,y), fill=mix(sky,horizon,min(1,y/280)))
-    sx, sy = {'sunset': (710,132), 'forest': (270,74), 'night': (737,76)}[theme]
+    sx, sy = {'sunset': (273,153), 'forest': (270,74), 'night': (309,99)}[theme]
     halo = Image.new('RGBA',(W,H)); hd = ImageDraw.Draw(halo)
     for radius in range(160, 12, -4):
         hd.ellipse((sx-radius,sy-radius,sx+radius,sy+radius), fill=(*sun, round(68*(1-radius/164)**2)))
@@ -30,12 +30,25 @@ def render_home_landscape(theme):
             x,y=rng.randrange(W),rng.randrange(10,185); size=rng.choice((1,1,2,3))
             d.rectangle((x,y,x+size,y+size),fill=mix(sky,sun,rng.uniform(.38,.86)))
     else:
-        for _ in range(32):
+        for _ in range(19):
             x,y=rng.randrange(-90,W),rng.randrange(22,168)
             w=rng.randrange(25,160); hh=rng.randrange(4,11)
             cloud=mix(horizon,(255,228,209),rng.uniform(.20,.55))
             d.rectangle((x,y,x+w,y+hh),fill=cloud)
             if rng.random()<.6: d.rectangle((x+w*.24,y-hh,x+w*.76,y),fill=cloud)
+    # Broken snow line and shaded western faces across a stepped skyline.
+    for peak, summit, slope in [(826,119,.62),(605,152,.71),(736,76,.89),(106,145,.8)]:
+        for x in range(0,W,6):
+            rise=abs(x-peak)*slope
+            y=int((summit+rise+6*math.sin(x*.15)+4*math.cos(x*.29))//5)*5
+            if y>235: continue
+            light=x<peak+9*math.sin(x*.11)
+            stone=mix(fog,sky,.36 if light else .65)
+            snow=mix(sun,(240,244,255),.72) if light else mix(fog,(190,200,246),.38)
+            for row in range(y,245,5):
+                ridge=row-y<max(0,34-rise*.47+9*math.sin(x*.23))
+                tone=mix(snow if ridge else stone,fog,(row-55)/210)
+                d.rectangle((x,row,x+5,row+4),fill=mul(tone,1+.04*math.sin(x*.8+row*.05)))
     # Distant stepped ridges, kept separate from the lit foreground terrain.
     for j in range(3):
         pts=[(0,H)]; base=251+j*12
@@ -45,7 +58,7 @@ def render_home_landscape(theme):
             pts.extend([(x,v),(x+8,v)])
         pts.append((W,H)); d.polygon(pts, fill=mix(fog, mul(grass,.54), .15+j*.22))
     # Perspective camera, blocks retain flat, pixel-like surfaces.
-    cam_y, cam_z, focal, hy = 13.5, -12., 700., 222.
+    cam_y, cam_z, focal, hy = 13.5, -12., 700., 248.
     def project(v):
         x,y,z=v; q=focal/(z-cam_z)
         return (W*.5+x*q,hy+(cam_y-y)*q)
@@ -63,7 +76,7 @@ def render_home_landscape(theme):
     for z in range(3,80):
         for x in range(-42,43):
             h=ground[x,z]
-            if h<4 or abs(x-river(z))<6 or rng.random()>(.025 if theme=='forest' else .015): continue
+            if (abs(x)<z*.31+2 and theme!="forest") or h<4 or abs(x-river(z))<6 or rng.random()>(.025 if theme=='forest' else .015): continue
             if any((x+dx,h+2,z+dz) in trees for dx in range(-2,3) for dz in range(-2,3)): continue
             trunk=rng.choice((4,5,6)); pine=theme=='night' or rng.random()<.32
             for y in range(h,h+trunk): trees[x,y,z]='wood'
@@ -117,9 +130,27 @@ def render_home_landscape(theme):
                 u,v=r.randrange(4)/4,r.randrange(4)/4; s=.25
                 patch=[interp(pts,u,v),interp(pts,u+s,v),interp(pts,u+s,v+s),interp(pts,u,v+s)]
                 d.polygon(patch,fill=mul(c,r.uniform(.82,1.18)))
+    # Grassy overlook under the player, with stepped edges and pixel flowers.
+    for x in range(0,W,40):
+        y=420+int(abs(x-480)/140)*10
+        turf=mul(grass,1.18 if theme!='night' else .86)
+        d.rectangle((x,y,x+39,H),fill=mul(turf,rng.uniform(.87,1.07)))
+        for _ in range(30):
+            u=x+4*rng.randrange(9); v=y+4*rng.randrange(28)
+            d.rectangle((u,v,u+7,v+3),fill=mul(turf,rng.uniform(.74,1.2)))
+        if abs(x-480)>88:
+            for k in range(6):
+                a=x+k*6; b=y+rng.randrange(0,12)
+                d.rectangle((a,b-rng.randrange(8,26),a+4,b),fill=mul(turf,rng.uniform(.57,1.35)))
+            if rng.random()<.49:
+                d.rectangle((x+12,y-31,x+16,y+3),fill=mul(leaves,.9))
+                petal=rng.choice([(244,70,55),(249,225,161),(255,248,226)])
+                d.rectangle((x+6,y-36,x+22,y-26),fill=mul(petal,.6 if theme=='night' else 1))
+                d.rectangle((x+12,y-34,x+16,y-30),fill=sun)
     return im
 
 if __name__=='__main__':
     from pathlib import Path
     for theme in ('sunset','forest','night'):
         render_home_landscape(theme).save(Path(__file__).with_name(theme+'.jpg'),quality=91)
+
