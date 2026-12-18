@@ -39,7 +39,21 @@ assert tuple(a-b for a,b in zip(end1,c2))==tuple(a-b for a,b in zip(c3,end1))
 assert 'kCAAnimationRotateAuto' in f and '2*M_PI' not in f
 assert 'DLWolfTravelValues(self.root.transform.m11),DLWolfLoop,start)' in actor
 
-# Compile and exercise the exact native math in isolation; UIKit is not needed.
+# Retain the R27 diagonal walk as a regression fixture. R28 uses baked running tracks.
+wolf=r'''static const double DLWolfLoop=18,DLWolfTravel=44;
+static void DLWolfFoot(int pair,int step,double u,double *z,double *y) {
+    const double targets[]={.375,.625,1,1};
+    int last=(step&1)==pair?step-2:step-1;
+    double foot=last<0?0:targets[last];
+    *y=0;
+    if((step&1)==pair){
+        double ease=u*u*(3-2*u);
+        foot+=(targets[step]-foot)*ease;
+        *y=-8*sin(M_PI*u);
+    }
+    *z=(foot-(step+u)*.25)*DLWolfTravel;
+}
+'''
 travel=re.search(r'DLWolfTravel=(\d+);',wolf).group(1)
 foot=re.search(r'static void DLWolfFoot\([^\n]+\n.*?\n}',wolf,re.S).group()
 program='#include <math.h>\n#include <assert.h>\n#ifndef M_PI\n#define M_PI 3.14159265358979323846\n#endif\n'
@@ -79,3 +93,52 @@ assert "visitTicket" in actor and "owner.visitTicket!=ticket" in actor
 assert "self.wolf.body.hidden" in actor and "arc4random_uniform(31)" in actor
 assert "owner.moving" in actor and "owner.acting" in actor
 print("R27 idle visit lifecycle contracts passed")
+
+# Exercise the R28 production path, including the rig after quantization.
+import base64, struct
+rig=read('DragonWolf.inc')
+native=read('DragonCompanion.h')
+assert 'DLCube(' not in native and 'DLWolfTracks[i]' in native
+assert '[self.frontSkin addSublayer:self.lids]' in actor
+assert 'self.lids.zPosition' not in actor and 'face.edgeAntialiasingMask=0' in actor
+assert '[_wolf.body insertSublayer:_wolfShade' in actor
+assert 'DLWolfDistance(i/30.)' in native
+code=native[native.index('static const double DLWolfLoop'):native.index('static NSArray *DLWolfTravelTimes')]
+with tempfile.TemporaryDirectory() as d:
+    source=Path(d)/'run.c'
+    source.write_text('#include <math.h>\n#include <assert.h>\n'+code+r"""
+int main(void) {
+    assert(DLWolfTime(360)==DLWolfLoop);
+    assert(DLWolfDistance(0)==0);
+    for(int i=1;i<=360;i++){
+        assert(DLWolfTime(i)>DLWolfTime(i-1));
+        double t=i/30.;
+        assert(DLWolfDistance(t)>=DLWolfDistance(t-1./30)-1e-8);
+        if(t>=2.32)assert(fabs(DLWolfDistance(t)-60.8)<1e-7);
+    }
+}
+""")
+    binary=Path(d)/'run'
+    subprocess.run([os.environ.get('CC','cc'),'-std=c11','-Wall','-Wextra','-Werror',str(source),'-lm','-o',str(binary)],check=True)
+    subprocess.run([str(binary)],check=True)
+tiles=[list(map(float,s.strip('{},').split(','))) for s in rig.splitlines() if s.startswith('{')]
+assert len(tiles)==89
+for joint,u,v,w,h,sx,sy,*matrix in tiles:
+    assert 0<=joint<14 and min(w,h,sx,sy)>0
+    assert 0<=u<=64-w and 0<=v<=64-h and len(matrix)==12
+    for j in (3,6,9):assert abs(math.hypot(*matrix[j:j+3])-1)<.001
+png=base64.b64decode(re.search(r'DLWolfPNG=@"([^"]+)"',rig)[1],validate=True)
+assert struct.unpack('>II',png[16:24])==(64,64)
+tracks={}
+for blob,label in re.findall(r'@"([^"]+)", // ([\w.]+)',rig):
+    keys=list(struct.iter_unpack('<13h',base64.b64decode(blob,validate=True)))
+    assert keys[0][0]==0 and keys[-1][0]==360
+    assert all(a[0]<b[0] for a,b in zip(keys,keys[1:]))
+    tracks[label]=keys
+assert len(tracks)==14 and tracks['Ear.L']!=tracks['Ear.R']
+for part in ('PawFore.L','PawFore.R','PawHind.L','PawHind.R'):
+    keys=tracks[part]
+    assert max(x[8] for x in keys)-min(x[8] for x in keys)>1024
+    assert all(x[1:]==keys[-1][1:] for x in keys if x[0]>=90)
+    assert abs(keys[-1][8]/1024+1.48*.845)<.002
+print('R28 run, planted paws, UV, ears and face-layer checks passed')

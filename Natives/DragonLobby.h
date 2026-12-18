@@ -15,7 +15,7 @@ static const DragonBone DragonBones[]={
 @property(nonatomic,strong) CALayer *shadow;
 @property(nonatomic) BOOL moving;
 @property(nonatomic,strong) DLWolf *wolf;
-@property(nonatomic,strong) CALayer *lids,*wolfShade;
+@property(nonatomic,strong) CALayer *lids,*wolfShade,*frontSkin;
 @property(nonatomic) NSUInteger gestureTicket,visitTicket;
 @property(nonatomic) BOOL tracking,acting;
 - (void)life:(BOOL)active;
@@ -33,11 +33,10 @@ static const DragonBone DragonBones[]={
     _wolf=[DLWolf new];
     _wolf.body.hidden=YES;
     _wolfShade=[CALayer layer];_wolfShade.hidden=YES;_wolfShade.backgroundColor=[UIColor colorWithWhite:0 alpha:.32].CGColor;
-    [self.layer addSublayer:_wolfShade];
+    // Keep the shadow and the rig in a single unrotated coordinate system.
+    [self.layer addSublayer:_wolf.body];
+    [_wolf.body insertSublayer:_wolfShade atIndex:0];
     _root=[CATransformLayer layer];[self.layer addSublayer:_root];
-    [_root addSublayer:_wolf.body];
-    _wolf.body.position=CGPointMake(-161,154);
-    _wolf.body.zPosition=46;
     _lift=[CATransformLayer layer];[_root addSublayer:_lift];
     _waist=[CATransformLayer layer];_waist.position=CGPointMake(0,40);[_lift addSublayer:_waist];
     _gaze=[CATransformLayer layer];_gaze.position=CGPointMake(0,-120);[_waist addSublayer:_gaze];
@@ -70,9 +69,12 @@ static const DragonBone DragonBones[]={
     self.shadow.cornerRadius=9*s;
     self.shadow.shadowColor=UIColor.blackColor.CGColor;self.shadow.shadowOpacity=.65;
     self.shadow.shadowOffset=CGSizeMake(12*s,4*s);self.shadow.shadowRadius=6*s;
-    self.wolfShade.bounds=CGRectMake(0,0,126*s,16*s);
-    self.wolfShade.position=CGPointMake(self.root.position.x-167*s,self.root.position.y+154*s);
-    self.wolfShade.cornerRadius=8*s;
+    CGFloat unit=self.root.transform.m11;
+    self.wolf.body.position=CGPointMake(self.root.position.x-79.1*8*unit,self.root.position.y+159*s);
+    self.wolf.rig.transform=CATransform3DRotate(CATransform3DMakeScale(8*unit,8*unit,8*unit),-.112,1,0,0);
+    self.wolfShade.bounds=CGRectMake(0,0,144*unit,16*unit);
+    self.wolfShade.position=CGPointZero;
+    self.wolfShade.cornerRadius=8*unit;
     [CATransaction commit];
 }
 // UV origin is the front face. Each plane is individually backface culled.
@@ -100,7 +102,13 @@ static const DragonBone DragonBones[]={
         if(!pixels)continue;
         CALayer *face=[CALayer layer];
         face.doubleSided=NO;
-        face.bounds=CGRectMake(0,0,f[3],f[4]);
+        // Keep every tile isolated at mip boundaries. Overlap opaque edges
+        // slightly to close subpixel cracks when two planes rotate together.
+        CGFloat bleed=inflate?0:.24;
+        face.bounds=CGRectMake(0,0,f[3]+bleed,f[4]+bleed);
+        face.edgeAntialiasingMask=0;
+        face.minificationFilter=kCAFilterNearest;
+        if(joint==self.bones[0] && !inflate && k==0)self.frontSkin=face;
         face.position=CGPointMake(f[0],b.offset*10+f[1]);
         CATransform3D t=CATransform3DMakeTranslation(0,0,f[2]);
         t=CATransform3DRotate(t,f[5],1,0,0);
@@ -108,11 +116,11 @@ static const DragonBone DragonBones[]={
         face.magnificationFilter=kCAFilterNearest;
         face.contents=(__bridge id)pixels;
         CGImageRelease(pixels);
-        if(mirror){
+        if(mirror || k==5){
             CALayer *flipped=[CALayer layer];
             flipped.frame=face.bounds;flipped.contents=face.contents;face.contents=nil;
             flipped.magnificationFilter=kCAFilterNearest;
-            flipped.transform=CATransform3DMakeScale(-1,1,1);[face addSublayer:flipped];
+            flipped.transform=CATransform3DMakeScale(mirror?-1:1,k==5?-1:1,1);[face addSublayer:flipped];
         }
         if(f[7] && !inflate){
             CALayer *shade=[CALayer layer];shade.frame=face.bounds;
@@ -125,7 +133,7 @@ static const DragonBone DragonBones[]={
 - (void)applySkin:(UIImage *)skin {
     if(!skin)skin=[UIImage imageNamed:@"DragonClassic"];
     if(!skin.CGImage)return;
-    self.lids=nil;
+    self.lids=nil;self.frontSkin=nil;
     CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
     CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
     BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
@@ -148,8 +156,9 @@ static const DragonBone DragonBones[]={
         }
     }
     // Cover only the two eye windows with texels from the cheeks.
-    self.lids=[CALayer layer];self.lids.frame=CGRectMake(-40,-80,80,80);
-    self.lids.zPosition=40.4;self.lids.doubleSided=NO;self.lids.opacity=0;
+    self.lids=[CALayer layer];self.lids.frame=self.frontSkin.bounds;
+    // The eyelids are composited inside the facial tile, never a separate depth plane.
+    self.lids.doubleSided=NO;self.lids.opacity=0;
     for(int i=1;i<=5;i+=4){
         CGImageRef patch=CGImageCreateWithImageInRect(skin.CGImage,CGRectMake(8+i,13,2,1));
         if(!patch)continue;
@@ -157,7 +166,7 @@ static const DragonBone DragonBones[]={
         lid.contents=(__bridge id)patch;CGImageRelease(patch);lid.magnificationFilter=kCAFilterNearest;
         [self.lids addSublayer:lid];
     }
-    [self.bones[0] addSublayer:self.lids];
+    [self.frontSkin addSublayer:self.lids];
     [CATransaction commit];
     [self life:self.moving && !self.acting];
 }
@@ -183,7 +192,7 @@ static const DragonBone DragonBones[]={
     });
 }
 - (void)companion:(BOOL)active {
-    for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolfShade])
+    for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolf.body])
         for(NSString *key in layer.animationKeys)if([key hasPrefix:@"life."])[layer removeAnimationForKey:key];
     CFTimeInterval start=CACurrentMediaTime();
     [CATransaction begin];[CATransaction setDisableActions:YES];
@@ -191,15 +200,19 @@ static const DragonBone DragonBones[]={
     [CATransaction commit];
     [self.wolf animate:active at:start];
     if(!active)return;
-    DLCycleAt(self.wolfShade,@"transform.translation.x",DLWolfTravelTimes(),
+    DLCycleAt(self.wolf.body,@"position.x",DLWolfTravelTimes(),
         DLWolfTravelValues(self.root.transform.m11),DLWolfLoop,start);
-    NSArray *t=@[@0,@.10,@.21,@.33,@.41,@.46,@.51,@.57,@.68,@.87,@1];
+    // Match the two glances in the approved clip, keeping the current skin.
+    NSArray *t=@[@0,@.034,@.095,@.213,@.32,@.63,@.70,@.84,@.96,@1];
     if(!self.tracking){
-        DLCycle(self.bones[0],@"transform.rotation.y",t,@[@0,@.62,@.38,@(-.64),@(-.64),@(-.60),@(-.63),@(-.64),@0,@.38,@0],18);
-        DLCycle(self.bones[0],@"transform.rotation.x",t,@[@0,@.23,@.08,@(-.55),@(-.59),@(-.51),@(-.57),@(-.54),@0,@0,@0],18);
+        DLCycleAt(self.bones[0],@"transform.rotation.y",t,@[@0,@0,@(-.46),@(-.46),@0,@0,@(-.44),@(-.44),@0,@0],DLWolfLoop,start);
+        DLCycleAt(self.bones[0],@"transform.rotation.x",t,@[@0,@0,@(-.32),@(-.32),@0,@0,@(-.30),@(-.30),@0,@0],DLWolfLoop,start);
     }
-    DLCycle(self.bones[2],@"transform.rotation.z",t,@[@0,@0,@0,@.53,@.46,@.59,@.46,@.57,@0,@0,@0],18);
-    DLCycle(self.bones[6],@"transform.rotation.x",t,@[@0,@0,@0,@.50,@.33,@.54,@.33,@.51,@0,@0,@0],18);
+    CAKeyframeAnimation *fade=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    fade.keyTimes=@[@0,@.03,@.968,@1];fade.values=@[@0,@1,@1,@0];
+    fade.duration=DLWolfLoop;fade.beginTime=[self.wolf.body convertTime:start fromLayer:nil];
+    fade.fillMode=kCAFillModeBoth;fade.removedOnCompletion=NO;
+    [self.wolf.body addAnimation:fade forKey:@"life.fade"];
 }
 - (void)track:(CALayer *)joint path:(NSString *)path frames:(NSArray *)frames idle:(BOOL)idle {
     CAKeyframeAnimation *a=[CAKeyframeAnimation animationWithKeyPath:path];
