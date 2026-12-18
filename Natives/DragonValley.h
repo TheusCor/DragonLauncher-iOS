@@ -84,6 +84,9 @@ static UIImage *DLGrass(NSInteger theme) {
 - (void)scene:(NSString *)asset;
 @property(nonatomic,strong) CALayer *flyer,*flame;
 @property(nonatomic) BOOL revealed;
+@property(nonatomic) NSInteger landscapePresentation; // 0 approved classic, 1 3D with foliage, 2 no landscape
+@property(nonatomic,strong) UIImage *classicLandscape;
+- (void)showLandscapePresentation:(NSInteger)presentation;
 @property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
 - (void)gentleWind;
 - (void)wind:(BOOL)active;
@@ -257,9 +260,22 @@ static UIImage *DLGrass(NSInteger theme) {
     self.world.transform=CATransform3DMakeScale(zoom,zoom,1);
     [CATransaction commit];
 }
+- (void)showLandscapePresentation:(NSInteger)presentation {
+    if(self.landscapePresentation==presentation)return;
+    self.landscapePresentation=presentation;
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    self.image=presentation==0?self.classicLandscape:nil;
+    self.flow.hidden=presentation!=0;
+    if(self.flow.hidden)[self.flow removeAllAnimations];
+    self.leftBough.hidden=self.rightBough.hidden=presentation==2;
+    for(CALayer *tree in self.crowns)tree.hidden=presentation==2;
+    self.layer.mask=nil;
+    [CATransaction commit];
+}
 - (void)scene:(NSString *)asset {
     UIImage *source=[UIImage imageNamed:asset];
-    self.image=source;
+    self.classicLandscape=source;
+    if(self.landscapePresentation==0)self.image=source;
     [CATransaction begin];[CATransaction setDisableActions:YES];
     self.leftBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Left"]].CGImage;
     self.rightBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Right"]].CGImage;
@@ -291,7 +307,8 @@ static UIImage *DLGrass(NSInteger theme) {
                 DragonValley *valley=owner;
                 if(valley.generation!=ticket)return;
                 [CATransaction begin];[CATransaction setDisableActions:YES];
-                valley.image=result;
+                valley.classicLandscape=result;
+                if(valley.landscapePresentation==0)valley.image=result;
                 for(CALayer *tree in valley.crowns)tree.contents=(__bridge id)result.CGImage;
                 [CATransaction commit];
             });
@@ -299,10 +316,10 @@ static UIImage *DLGrass(NSInteger theme) {
     });
 }
 - (void)gentleWind {
-    if([self.flow animationForKey:@"gentle"])return;
+    if(self.landscapePresentation==2 || [self.crowns.firstObject animationForKey:@"gentle"])return;
     CABasicAnimation *water=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
     water.fromValue=@0;water.toValue=@64;water.duration=1.4;water.repeatCount=HUGE_VALF;
-    [self.flow addAnimation:water forKey:@"gentle"];
+    if(!self.flow.hidden)[self.flow addAnimation:water forKey:@"gentle"];
     CABasicAnimation *leaves=[CABasicAnimation animationWithKeyPath:@"transform.translation.x"];
     leaves.fromValue=@(-2);leaves.toValue=@2;leaves.duration=3.1;leaves.autoreverses=YES;leaves.repeatCount=HUGE_VALF;
     [self.crowns.firstObject addAnimation:leaves forKey:@"gentle"];
@@ -317,13 +334,18 @@ static UIImage *DLGrass(NSInteger theme) {
         for(CALayer *layer in @[self.flow,self.leftBough,self.rightBough])[layer removeAnimationForKey:@"valley"];
         return;
     }
-    [self assemble];
+    if(self.landscapePresentation==0)[self assemble];
     [self flyAcrossValley];
-    if([self.flow animationForKey:@"valley"] && [self.crowns.firstObject animationForKey:@"valley"])return;
+    if(self.landscapePresentation==2){
+        for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
+        for(CALayer *branch in @[self.leftBough,self.rightBough])[branch removeAnimationForKey:@"valley"];
+        return;
+    }
+    if((self.flow.hidden || [self.flow animationForKey:@"valley"]) && [self.crowns.firstObject animationForKey:@"valley"])return;
     CABasicAnimation *fall=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
     fall.fromValue=@0;fall.toValue=@64;fall.duration=.63;fall.repeatCount=HUGE_VALF;
     fall.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
-    [self.flow addAnimation:fall forKey:@"valley"];
+    if(!self.flow.hidden)[self.flow addAnimation:fall forKey:@"valley"];
     for(int i=0;i<4;i++){
         CAKeyframeAnimation *rustle=[CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
         CGFloat reach=i<2?3.6:1.9;

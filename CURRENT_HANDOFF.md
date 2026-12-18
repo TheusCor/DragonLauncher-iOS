@@ -1,5 +1,13 @@
 # Dragon Launcher — continuidade v3
 
+## 18/12/2026 — Dragon Living World, experimento DLW1
+
+Branch separada sobre Alpha/R28 em `9364a8fe4e551d26793543f50da02f555a8de6c4`. O vídeo do Obsidian foi usado só para entender a direção de entrada: montanhas de trás primeiro, interface imóvel, nenhum recurso importado. O mundo agora usa malha voxel própria de 90 chunks 8×8, deslocamento vertical easeOutCubic, vegetação, rio, névoa, nuvens, luz e uma câmera suave. A malha do menu não inicia Java nem depende da renderização do Minecraft. SceneKit nativo usa Metal, com fallback para a paisagem clássica se Metal não estiver disponível.
+
+Botão de paisagem abre Fundo (Dinâmico, Estático, Desativado ou Clássico), Qualidade (Econômica, Equilibrada ou Alta) e Ambiente (Dia, Pôr do sol, Noite ou Automático, incluindo amanhecer). Logo, personagem, dragão, cachorro, lobo, folhagem em primeiro plano e controles preservados. Downloads, segundo plano e Reduzir Movimento interrompem o movimento; térmico/Modo Pouca Energia limitam o custo. Qualidade ajusta escala e FPS-alvo; sombras só na Alta. Malha por chunk com vegetação agrupada; LOD explícito e instancing GPU não implementados, aguardam perfil no dispositivo.
+
+Validação local: teste C11 da topologia, direção e curva de entrada, câmera, rio e limites da malha; regressões de R26/R27/R28; prévia renderizada da própria malha, não uma captura de SceneKit. Um workflow exclusivo DLW1 para iOS, com bundle, URL, serviço de chaveiro e caminho de fallback separados da Alpha. Sem homologação em iPhone, FPS/temperatura não medidos. Antes de promoção: verificar artefatos, enquadramento vertical/horizontal, menus, modos, pausa e retomada no iPhone 15.
+
 ## 18/12/2026 — Build 43 R28
 
 Branch alpha-v0.3-controls, código 60a102882b3e39e156cb25eaccccddf58fdff8ed. [Alpha 50392478248](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) concluído com sucesso. Full e Slim verificados pelo workflow.

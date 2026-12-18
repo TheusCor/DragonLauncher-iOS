@@ -8,6 +8,7 @@ on:
   push:
     branches-ignore:
       - 'l10n_main'
+      - 'experiment/dragon-living-world'
   workflow_dispatch:
 
 jobs:

@@ -12,6 +12,7 @@
 #import "DragonGlassStyle.h"
 #import "DragonLobby.h"
 #import "DragonValley.h"
+#import "DragonLivingWorld.h"
 #import "external/UnzipKit/UnzipKit.h"
 #import <GameController/GameController.h>
 #import "input/DragonNavigationMode.h"
@@ -443,6 +444,8 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,strong) UIScrollView *classicScroll;
 @property(nonatomic,strong) DragonLobbyAvatar *figure;
 @property(nonatomic,strong) DragonValley *scenery;
+@property(nonatomic,strong) DragonLivingWorld *livingWorld;
+@property(nonatomic) BOOL livingWorldUnavailable;
 @property(nonatomic,strong) UIImageView *ground;
 @property(nonatomic,strong) UIImageView *mark;
 @property(nonatomic,copy) NSString *displayedNick;
@@ -772,8 +775,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.lobby.clipsToBounds=YES;
     NSInteger saved=[NSUserDefaults.standardUserDefaults integerForKey:@"dragon.home.scene"];
     self.sceneIndex=(saved>=0 && saved<3)?saved:0;
-    for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidBecomeActiveNotification,
-        UISceneDidActivateNotification,UIWindowDidBecomeKeyNotification,
+    for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidEnterBackgroundNotification,
+        UIApplicationDidBecomeActiveNotification,UISceneDidActivateNotification,UISceneWillDeactivateNotification,
+        UIWindowDidBecomeKeyNotification,
         NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
         UIAccessibilityReduceMotionStatusDidChangeNotification]){
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
@@ -815,7 +819,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     }
     self.skinButton=[self lobbyButton:@"Skin do personagem" icon:@"person.crop.square" action:@selector(skinOptions:)];
     self.gestureButton=[self lobbyButton:@"Emotes" icon:@"face.smiling" action:@selector(showGestures:)];
-    self.sceneButton=[self lobbyButton:@"Mudar paisagem" icon:@"photo" action:@selector(cycleScenery)];
+    self.sceneButton=[self lobbyButton:@"Fundo e paisagem" icon:@"photo" action:@selector(openLivingWorldOptions)];
     self.accountShortcut=[self lobbyButton:@"Conta" icon:nil action:@selector(lobbyAccount:)];
     self.accountShortcut.layer.cornerRadius=0;
     self.accountShortcut.layer.borderWidth=0;
@@ -860,7 +864,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         dispatch_async(dispatch_get_main_queue(),^{ [self skyChanged:note]; });
         return;
     }
-    if([note.name isEqualToString:UIApplicationWillResignActiveNotification]){
+    if([note.name isEqualToString:UIApplicationWillResignActiveNotification] ||
+       [note.name isEqualToString:UIApplicationDidEnterBackgroundNotification] ||
+       ([note.name isEqualToString:UISceneWillDeactivateNotification] && note.object==self.lobby.window.windowScene)){
+        [self.livingWorld setAnimating:NO settle:NO];
         self.figure.moving=NO;[self.scenery wind:NO];
         [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
         return;
@@ -876,6 +883,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
          UIApplication.sharedApplication.applicationState==UIApplicationStateActive) &&
         !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
         device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
+    [self updateLivingWorld:active];
     self.figure.moving=active;[self.scenery wind:active];
     // Keep lightweight water and foliage alive when a hot device pauses the full panorama.
     if(!active && device.thermalState==NSProcessInfoThermalStateSerious &&
@@ -883,6 +891,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
        !UIAccessibilityIsReduceMotionEnabled() && ![self.dragonNav dragonHasDownload] &&
        self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive)
         [self.scenery gentleWind];
+    if(self.scenery.landscapePresentation!=0){
+        [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
+        return;
+    }
     CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
     if(active && old && [old.toValue doubleValue]==distance)return;
     [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
@@ -1004,6 +1016,65 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (void)lobbyAccount:(UIButton *)sender {
     sender.accessibilityIdentifier=@"dragon.lobby.account";
     [sidebarViewController selectAccount:sender];
+}
+- (void)updateLivingWorld:(BOOL)active {
+    NSInteger mode=DLWPref(DLWModeKey,DLWDynamic,DLWClassic);
+    BOOL wantsWorld=mode==DLWDynamic || mode==DLWStatic;
+    NSProcessInfo *device=NSProcessInfo.processInfo;
+    BOOL visible=self.lobbyVisible && self.lobby.window && !self.lobby.hidden &&
+        self.lobby.bounds.size.width>0 && self.lobby.bounds.size.height>0 &&
+        (self.lobby.window.windowScene?self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive:
+         UIApplication.sharedApplication.applicationState==UIApplicationStateActive);
+    if(wantsWorld && visible && !self.livingWorld && !self.livingWorldUnavailable && ![self.dragonNav dragonHasDownload]){
+        DragonLivingWorld *world=[[DragonLivingWorld alloc] initWithFrame:self.lobby.bounds];
+        if(world.available){
+            world.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+            [self.lobby insertSubview:world belowSubview:self.scenery];self.livingWorld=world;
+        }else self.livingWorldUnavailable=YES;
+    }
+    BOOL useWorld=wantsWorld && self.livingWorld!=nil;
+    self.livingWorld.hidden=!useWorld;
+    [self.scenery showLandscapePresentation:mode==DLWOff?2:useWorld?1:0];
+    self.ground.hidden=mode==DLWOff;
+    if(!useWorld){
+        [self.livingWorld setAnimating:NO settle:NO];
+        // Selecting Off or Classic releases Metal resources rather than leaving a hidden renderer.
+        if(!wantsWorld){[self.livingWorld removeFromSuperview];self.livingWorld=nil;}
+        return;
+    }
+    if(!visible){[self.livingWorld setAnimating:NO settle:NO];return;}
+    NSInteger quality=DLWPref(DLWQualityKey,DLWBalanced,DLWHigh);
+    if(device.lowPowerModeEnabled || device.thermalState>=NSProcessInfoThermalStateSerious)quality=DLWEco;
+    else if(device.thermalState==NSProcessInfoThermalStateFair)quality=MIN(quality,DLWBalanced);
+    [self.livingWorld configureQuality:quality environment:DLWPref(DLWEnvironmentKey,DLWDusk,DLWAuto)];
+    BOOL settle=mode==DLWStatic || UIAccessibilityIsReduceMotionEnabled() || device.lowPowerModeEnabled ||
+        device.thermalState>=NSProcessInfoThermalStateSerious;
+    [self.livingWorld setAnimating:active && mode==DLWDynamic settle:settle];
+}
+- (void)openLivingWorldOptions {
+    [self presentChoices:@"Dragon Living World" rows:@[@"Fundo",@"Qualidade",@"Ambiente",@"Alternar paisagem clássica"]
+        choice:^(NSInteger group){
+        if(group==3){
+            [NSUserDefaults.standardUserDefaults setInteger:DLWClassic forKey:DLWModeKey];
+            [self cycleScenery];[self updatePan];return;
+        }
+        NSArray<NSArray<NSString *> *> *options=@[
+            @[@"Dinâmico",@"Estático",@"Desativado",@"Clássico"],
+            @[@"Econômica",@"Equilibrada",@"Alta"],
+            @[@"Dia",@"Pôr do sol",@"Noite",@"Automático"]];
+        NSArray<NSString *> *keys=@[DLWModeKey,DLWQualityKey,DLWEnvironmentKey];
+        NSArray<NSString *> *titles=@[@"Fundo",@"Qualidade",@"Ambiente"];
+        NSInteger defaults[]={DLWDynamic,DLWBalanced,DLWDusk};
+        if(group<0 || group>=3)return;
+        NSInteger selected=DLWPref(keys[group],defaults[group],options[group].count-1);
+        NSMutableArray *rows=[options[group] mutableCopy];
+        rows[selected]=[NSString stringWithFormat:@"%@  ✓",rows[selected]];
+        // The choices controller dismisses before invoking its callback.
+        [self presentChoices:titles[group] rows:rows choice:^(NSInteger value){
+            [NSUserDefaults.standardUserDefaults setInteger:value forKey:keys[group]];
+            [self updatePan];
+        }];
+    }];
 }
 - (void)updateScenery {
     self.ground.image=DLGrass(self.sceneIndex);
