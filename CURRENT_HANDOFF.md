@@ -1,5 +1,13 @@
 # Dragon Launcher — continuidade v3
 
+## 18/12/2026 — Dragon Living World DLW2
+
+Retomado no Dot após o chat separado atingir o limite. A arte e a integração nativas existentes foram reaproveitadas, sem reimplementar ou iniciar segunda compilação. Branch `experiment/dragon-living-world`; código `6567068f9bb36302ab2327995b577f78643b7ab5` (visual de `2e049c4`). Alpha/R28, logo, interface, avatar, folhagens e animações foram preservados. Montanhas nevadas recortadas, copas voxel em camadas, rio em degraus, cor/iluminação mais vivas e entrada sincronizada com a tela inicial. Botão de paisagem inclui Rever montagem do vale. A prévia MP4/HTML é uma representação, não captura do iPhone.
+
+C11 local passou (90 chunks, 51.840 triângulos de terreno, 106 árvores e 864 blocos de neve); também passaram os contratos locais de entrada, camadas, energia e pausa. [CI DLW2](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075) passou pelos testes e estava compilando ao registrar. [DLW1 anterior](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50399569342) só serve como recuperação: CI e artefatos verificados, sem homologação física.
+
+Primeira validação do DLW2 no iPhone 15: abrir a tela inicial, tocar em Fundo e paisagem → Rever montagem do vale, conferir montanhas antes do primeiro plano, legibilidade e enquadramento; observar fluidez/temperatura sem confundir com teste de laboratório. Cachorro fica para depois da atualização do fundo. Não promover para Alpha sem decisão do proprietário.
+
 ## 18/12/2026 — Dragon Living World, experimento DLW1
 
 Branch separada sobre Alpha/R28 em `9364a8fe4e551d26793543f50da02f555a8de6c4`. O vídeo do Obsidian foi usado só para entender a direção de entrada: montanhas de trás primeiro, interface imóvel, nenhum recurso importado. O mundo agora usa malha voxel própria de 90 chunks 8×8, deslocamento vertical easeOutCubic, vegetação, rio, névoa, nuvens, luz e uma câmera suave. A malha do menu não inicia Java nem depende da renderização do Minecraft. SceneKit nativo usa Metal, com fallback para a paisagem clássica se Metal não estiver disponível.

@@ -4,11 +4,20 @@
   "dragon_living_world_experiment": {
     "branch": "experiment/dragon-living-world",
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
-    "revision": "DLW1",
+    "revision": "DLW2",
     "bundle_id": "org.theuscor.dragonlauncher.dlw",
-    "status": "Protótipo nativo integrado em branch isolada; Alpha e R28 preservadas.",
-    "validation": "GCC C11 (90 chunks, 34.282 triângulos), contratos R26/R27/R28 e prévia independente da mesma malha. CI iOS e iPhone 15 pendentes de confirmação.",
-    "next": "Verificar a build DLW1 isolada; no iPhone validar escala e enquadramento nas duas orientações, os modos, ausência de renderização em segundo plano e FPS/temperatura. Não promover para Alpha sem aprovação."
+    "status": "Visual voxel DLW2 integrado e isolado; Alpha e R28 preservadas.",
+    "validation": "C11 local: 90 chunks, 51.840 triângulos de terreno, 106 árvores, 864 blocos de neve. Contratos de entrada, camadas, pausa e energia passaram; GitHub Actions passou pelos testes e compila o IPA. Nenhum teste físico.",
+    "next": "Acompanhar CI DLW2; verificar IPA Full e Slim e testar somente o fundo no iPhone 15. Cachorro fica para depois, por ordem do proprietário. Não promover para Alpha sem aprovação.",
+    "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
+    "ci_run_id": 50402205075,
+    "rollback": {
+      "revision": "DLW1",
+      "sha": "190ccf5f5a96f80d4da1396d7c5ce359593b43b3",
+      "verified_ci_run_id": 50399569342,
+      "full_artifact_id": 17273126770,
+      "slim_artifact_id": 17273071960
+    }
   },
   "checkpoint_date": "2026-12-18",
   "repository": "TheusCor/DragonLauncher-iOS",
