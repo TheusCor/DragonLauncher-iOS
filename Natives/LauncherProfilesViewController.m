@@ -1,5 +1,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import "LauncherMenuViewController.h"
+#import "LauncherPreferencesViewController.h"
+#import "LauncherNewsViewController.h"
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
 #import "LauncherPrefGameDirViewController.h"
@@ -369,6 +371,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,strong) UIImageView *mark;
 @property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
+@property(nonatomic,strong) UIView *routeBar,*launchCard;
 @property(nonatomic,strong) UILabel *wordmark,*versionLine;
 @property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*pick,*start;
 @property(nonatomic,strong) NSArray<UIButton *> *shortcuts;
@@ -658,7 +661,12 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         tile.layer.cornerRadius=10;
         tile.layer.borderColor=btn.layer.borderColor;tile.layer.borderWidth=1;
         btn.layer.borderWidth=0;btn.backgroundColor=UIColor.clearColor;
-        [btn insertSubview:tile atIndex:0];
+        if(action!=@selector(openControls) && action!=@selector(openProfiles) && action!=@selector(openModpacks)){
+            [btn insertSubview:tile atIndex:0];
+        }else{
+            btn.titleLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+            [btn setTitleColor:[UIColor colorWithRed:1 green:.54 blue:.51 alpha:1] forState:UIControlStateHighlighted];
+        }
         UIImageSymbolConfiguration *style=[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
         [btn setImage:[UIImage systemImageNamed:icon withConfiguration:style] forState:UIControlStateNormal];
     }
@@ -666,6 +674,17 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [btn addTarget:self action:action forControlEvents:UIControlEventPrimaryActionTriggered];
     [self.lobby addSubview:btn];
     return btn;
+}
+- (UIView *)lobbyPanel {
+    UIView *panel=[UIView new];
+    panel.userInteractionEnabled=NO;
+    panel.backgroundColor=[UIColor colorWithRed:.055 green:.045 blue:.075 alpha:.87];
+    panel.layer.cornerRadius=18;
+    panel.layer.cornerCurve=kCACornerCurveContinuous;
+    panel.layer.borderWidth=1;
+    panel.layer.borderColor=[UIColor colorWithWhite:1 alpha:.21].CGColor;
+    [self.lobby addSubview:panel];
+    return panel;
 }
 - (void)makeLobby {
     self.lobby=[[UIView alloc] initWithFrame:self.view.bounds];
@@ -694,6 +713,8 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.wordmark.font=[UIFont systemFontOfSize:17 weight:UIFontWeightBlack];
     self.wordmark.adjustsFontSizeToFitWidth=YES;self.wordmark.numberOfLines=1;
     [self.lobby addSubview:self.wordmark];
+    self.routeBar=[self lobbyPanel];
+    self.launchCard=[self lobbyPanel];
     self.packButton=[self lobbyButton:@"Modpacks" icon:@"shippingbox" action:@selector(openModpacks)];
     self.shortcuts=@[self.packButton,[self lobbyButton:@"Notícias" icon:@"bell.fill" action:@selector(openNews)],
         [self lobbyButton:@"Perfis" icon:@"person.crop.rectangle" action:@selector(openProfiles)],
@@ -721,12 +742,17 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.accountShortcut.imageView.layer.magnificationFilter=kCAFilterNearest;
     self.accountShortcut.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
     self.pick=[self lobbyButton:@"Perfil" icon:nil action:@selector(chooseProfile:)];
+    self.pick.backgroundColor=UIColor.clearColor;
+    self.pick.layer.borderWidth=0;
     self.pick.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
     self.start=[self lobbyButton:@"Jogar" icon:nil action:@selector(play:)];
     self.start.backgroundColor=DragonRed();
     self.start.titleLabel.font=[UIFont systemFontOfSize:19 weight:UIFontWeightHeavy];
     [self.start setImage:[UIImage systemImageNamed:@"play.fill"] forState:UIControlStateNormal];
     self.versionLine=[self label:@"" style:UIFontTextStyleFootnote color:UIColor.whiteColor];
+    self.versionLine.font=[UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    self.versionLine.textColor=[UIColor colorWithWhite:1 alpha:.78];
+    self.versionLine.lineBreakMode=NSLineBreakByTruncatingMiddle;
     self.versionLine.textAlignment=NSTextAlignmentCenter;self.versionLine.numberOfLines=1;
     [self.lobby addSubview:self.versionLine];
 }
@@ -900,13 +926,27 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self updatePan];
     [CATransaction begin];[CATransaction setDisableActions:YES];self.shade.frame=self.scenery.bounds;[CATransaction commit];
     self.mark.frame=CGRectMake(x,y,44,44);
-    self.wordmark.frame=CGRectMake(x+47,y,MIN(176,w-278),44);
-    NSInteger j=0;
-    for(UIButton *btn in self.shortcuts)btn.frame=CGRectMake(right-220+44*j++,y,44,44);
+    BOOL labels=w>=640;
+    CGFloat slot=labels?104:50, left=x+floor((w-3*slot)/2);
+    CGFloat titleWidth=left-x-55;
+    self.wordmark.hidden=titleWidth<123;
+    self.wordmark.frame=CGRectMake(x+47,y,MIN(176,titleWidth),44);
+    self.routeBar.frame=CGRectMake(left,y,slot*3,48);
+    NSArray<UIButton *> *routes=@[self.packButton,self.shortcuts[2],self.shortcuts[3]];
+    for(NSInteger i=0;i<3;i++){
+        UIButton *btn=routes[i];
+        NSString *title=labels?[@"  " stringByAppendingString:btn.accessibilityLabel]:nil;
+        if(![btn.currentTitle isEqualToString:title] && (title || btn.currentTitle))
+            [btn setTitle:title forState:UIControlStateNormal];
+        btn.frame=CGRectMake(left+slot*i,y,slot,48);
+    }
+    self.shortcuts[1].frame=CGRectMake(right-88,y+2,44,44);
+    self.shortcuts[4].frame=CGRectMake(right-44,y+2,44,44);
     CGFloat pw=MIN(216,floor(w*.29));
-    self.pick.frame=CGRectMake(right-pw,b-96,pw,44);
-    self.start.frame=CGRectMake(right-pw,b-48,pw,48);
-    self.versionLine.frame=CGRectMake(right-pw,b-122,pw,24);
+    self.launchCard.frame=CGRectMake(right-pw,b-118,pw,118);
+    self.pick.frame=CGRectMake(right-pw+4,b-118,pw-8,44);
+    self.start.frame=CGRectMake(right-pw+6,b-54,pw-12,48);
+    self.versionLine.frame=CGRectMake(right-pw+8,b-80,pw-16,20);
     self.sceneButton.frame=CGRectMake(x,b-44,44,44);
     self.gestureButton.frame=CGRectMake(x+44,b-44,44,44);
     self.skinButton.frame=CGRectMake(x+88,b-44,44,44);
@@ -936,8 +976,32 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self.landscapeScroll setContentOffset:CGPointMake(width * self.landscapePages.currentPage, 0) animated:NO];
     }
 }
+- (void)openDragonPage:(NSInteger)page {
+    UINavigationController *nav=self.navigationController;
+    if(!nav || nav.topViewController!=self || self.presentedViewController)return;
+    NSArray *columns=self.splitViewController.viewControllers;
+    if(columns.count>1 && columns[1]==nav && [columns.firstObject isKindOfClass:UINavigationController.class]){
+        UINavigationController *primary=columns.firstObject;
+        LauncherMenuViewController *menu=(id)primary.viewControllers.firstObject;
+        if([menu isKindOfClass:LauncherMenuViewController.class] && menu.splitViewController==self.splitViewController){
+            [menu openDragonPage:page];
+            if(nav.topViewController!=self)return;
+        }
+    }
+    // A collapsed or detached primary cannot switch the visible stack.
+    UIViewController *destination;
+    switch(page){
+        case 1: destination=[LauncherProfilesViewController new]; break;
+        case 2: destination=[LauncherPreferencesViewController new]; break;
+        case 3: destination=[LauncherNewsViewController new]; break;
+        case 4: destination=[DragonControlsViewController new]; break;
+        default: return;
+    }
+    self.navigationItem.backButtonTitle=@"Início";
+    [nav pushViewController:destination animated:!UIAccessibilityIsReduceMotionEnabled()];
+}
 - (void)openNews {
-    [sidebarViewController openDragonPage:3];
+    [self openDragonPage:3];
 }
 
 - (void)viewDidLoad {
@@ -1230,9 +1294,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         }
     }
 }
-- (void)openProfiles { [sidebarViewController openDragonPage:1]; }
-- (void)openSettings { [sidebarViewController openDragonPage:2]; }
-- (void)openControls { [sidebarViewController openDragonPage:4]; }
+- (void)openProfiles { [self openDragonPage:1]; }
+- (void)openSettings { [self openDragonPage:2]; }
+- (void)openControls { [self openDragonPage:4]; }
 - (void)openModpacks {
     if (![self.dragonNav dragonCanSelectProfile]) return;
     ModpackInstallViewController *vc = [ModpackInstallViewController new];

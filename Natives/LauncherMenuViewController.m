@@ -211,6 +211,8 @@
 }
 
 - (void)openDragonPage:(NSInteger)index {
+    // In landscape the primary column can still be cold at the first tap.
+    [self loadViewIfNeeded];
     if (index < 0 || index >= (NSInteger)self.options.count) return;
     [self activateRoute:index];
     if (self.splitViewController.displayMode == UISplitViewControllerDisplayModeOneOverSecondary) {
