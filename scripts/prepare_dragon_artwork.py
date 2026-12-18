@@ -198,12 +198,16 @@ print("Liquid Glass edition backdrops and voxel scenes prepared")
 
 # Build home-only artwork without changing the existing control/profile backgrounds.
 from dragon_home_landscapes import render_home_landscape
+from dragon_valley import valley, branch, highlights
+image_asset("DragonStream",highlights(),"stream.png")
 for theme, asset in (("sunset", "DragonHomeSunset"), ("forest", "DragonHomeForest"), ("night", "DragonHomeNight")):
     # Prefer final composited artwork, never a raw archive or standalone game textures.
     panorama = Path(__file__).resolve().parent.parent / "branding" / ("valley-" + theme + ".jpg")
     artwork = Image.open(panorama).convert("RGB") if panorama.exists() else render_home_landscape(theme)
     assert artwork.size == (1000, 540)
-    image_asset(asset, artwork, theme + ".jpg")
+    image_asset(asset, valley(artwork,theme), theme + ".png")
+    for side, suffix in enumerate(("Left","Right")):
+        image_asset(asset+suffix,branch(theme,side),theme+suffix+".png")
 print("Three high-resolution home landscapes prepared")
 
 # Real Xbox Series Carbon Black photograph, Der. Bellemer, CC BY-SA 4.0.

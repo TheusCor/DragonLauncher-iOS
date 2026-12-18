@@ -9,6 +9,7 @@
 #import "LauncherProfilesViewController.h"
 #import "DragonGlassStyle.h"
 #import "DragonLobby.h"
+#import "DragonValley.h"
 #import "external/UnzipKit/UnzipKit.h"
 #import <GameController/GameController.h>
 #import "input/DragonNavigationMode.h"
@@ -364,7 +365,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,strong) UIView *lobby;
 @property(nonatomic,strong) UIScrollView *classicScroll;
 @property(nonatomic,strong) DragonLobbyAvatar *figure;
-@property(nonatomic,strong) UIImageView *scenery,*mark;
+@property(nonatomic,strong) DragonValley *scenery;
+@property(nonatomic,strong) UIImageView *mark;
+@property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
 @property(nonatomic,strong) UILabel *wordmark,*versionLine;
 @property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*detailButton,*pick,*start,*exitDetails;
@@ -677,7 +680,8 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         UIAccessibilityReduceMotionStatusDidChangeNotification]){
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
     }
-    self.scenery=[UIImageView new];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(accountChanged:) name:@"DragonLobbyAccountChanged" object:nil];
+    self.scenery=[[DragonValley alloc] initWithFrame:self.lobby.bounds];
     self.scenery.contentMode=UIViewContentModeScaleAspectFill;self.scenery.clipsToBounds=YES;
     [self.lobby addSubview:self.scenery];
     [self updateScenery];
@@ -701,6 +705,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.sceneButton=[self lobbyButton:@"Mudar paisagem" icon:@"photo" action:@selector(cycleScenery)];
     self.detailButton=[self lobbyButton:@"Mais opções" icon:@"ellipsis" action:@selector(toggleLobby)];
     self.accountShortcut=[self lobbyButton:@"Conta" icon:nil action:@selector(lobbyAccount:)];
+    self.accountShortcut.layer.cornerRadius=0;
+    self.accountShortcut.layer.borderWidth=0;
+    self.accountShortcut.imageView.contentMode=UIViewContentModeScaleAspectFit;
+    self.accountShortcut.imageView.layer.magnificationFilter=kCAFilterNearest;
     self.accountShortcut.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
     self.pick=[self lobbyButton:@"Perfil" icon:nil action:@selector(chooseProfile:)];
     self.pick.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
@@ -727,7 +735,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         return;
     }
     if([note.name isEqualToString:UIApplicationWillResignActiveNotification]){
-        self.figure.moving=NO;
+        self.figure.moving=NO;[self.scenery wind:NO];
         [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
         return;
     }
@@ -741,7 +749,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         UIApplication.sharedApplication.applicationState==UIApplicationStateActive &&
         !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
         device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
-    self.figure.moving=active;
+    self.figure.moving=active;[self.scenery wind:active];
     CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
     if(active && old && [old.toValue doubleValue]==distance)return;
     [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
@@ -817,12 +825,28 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [error addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:error animated:YES completion:nil];
 }
+- (void)updateNick {
+    NSString *name=getPrefObject(@"internal.selected_account")?:@"";
+    if([name hasPrefix:@"Demo."])name=[name substringFromIndex:5];
+    if([self.displayedNick isEqualToString:name])return;
+    self.displayedNick=name;
+    NSString *label=name.length?name:@"Selecionar conta";
+    UIImage *plate=DragonNamePlate(name);
+    self.accountShortcut.backgroundColor=plate?UIColor.clearColor:[UIColor colorWithWhite:0 alpha:.55];
+    self.accountShortcut.accessibilityLabel=label;
+    [self.accountShortcut setTitle:plate?nil:label forState:UIControlStateNormal];
+    [self.accountShortcut setImage:plate forState:UIControlStateNormal];
+}
+- (void)accountChanged:(NSNotification *)note {
+    [self updateNick];
+    [self reloadSkin];
+}
 - (void)lobbyAccount:(UIButton *)sender {
     sender.accessibilityIdentifier=@"dragon.lobby.account";
     [sidebarViewController selectAccount:sender];
 }
 - (void)updateScenery {
-    self.scenery.image=[UIImage imageNamed:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
+    [self.scenery scene:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
 }
 - (void)cycleScenery {
     self.sceneIndex=(self.sceneIndex+1)%3;
@@ -1150,8 +1174,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self.playButton setTitle:[nav dragonPlayTitle] forState:UIControlStateNormal];
     }
     if(self.lobby){
-        NSString *name=getPrefObject(@"internal.selected_account");
-        [self.accountShortcut setTitle:name.length?name:@"Selecionar conta" forState:UIControlStateNormal];
+        [self updateNick];
         [self.pick setTitle:[NSString stringWithFormat:@"  %@  ▾",self.profileName.text] forState:UIControlStateNormal];
         self.pick.enabled=self.profileButton.enabled;
         self.versionLine.text=self.profileVersion.text;

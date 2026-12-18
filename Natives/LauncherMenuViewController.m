@@ -329,14 +329,14 @@
             setPrefObject(@"internal.selected_account", @"");
             [self updateAccountInfo];
             if([sender.accessibilityIdentifier isEqual:@"dragon.lobby.account"])
-                [sender setTitle:@"Selecionar conta" forState:UIControlStateNormal];
+                [NSNotificationCenter.defaultCenter postNotificationName:@"DragonLobbyAccountChanged" object:nil];
         }
     };
     vc.whenItemSelected = ^void() {
         setPrefObject(@"internal.selected_account", BaseAuthenticator.current.authData[@"username"]);
         [self updateAccountInfo];
         if ([sender.accessibilityIdentifier isEqual:@"dragon.lobby.account"]) {
-            [sender setTitle:getPrefObject(@"internal.selected_account") forState:UIControlStateNormal];
+            [NSNotificationCenter.defaultCenter postNotificationName:@"DragonLobbyAccountChanged" object:nil];
         } else if (sender != self.accountButton) {
             // Called from the play button, so call back to continue
             [sender sendActionsForControlEvents:UIControlEventPrimaryActionTriggered];
