@@ -17,6 +17,38 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 - Quando o pedido for implementar, prossiga da análise à correção, implementação e validação dentro das permissões. Execute os testes ao seu alcance antes de solicitar intervenção; identifique separadamente o que exige iPhone.
 - Em trabalho complexo, avalie o custo/benefício de Ultra antes de começar. No fechamento, liste brevemente: modelos e raciocínios efetivamente usados, número de subagentes executados, consumo quando verificável, alterações e validação. Se não houver medição disponível, diga isso.
 
+## Arquitetura Multiagentes v1 — 18/12/2026
+
+Aplica-se a `TheusCor/DragonLauncher-iOS`, branch `alpha-v0.3-controls`. Dispositivo prioritário: iPhone 15. Idioma de trabalho e de entrega: português brasileiro. Esta arquitetura complementa, sem substituir, o protocolo econômico acima e o Dragon Continuity v3 ([START_HERE.md](START_HERE.md)).
+
+### Coordenação e especialidades sob demanda
+
+| Papel | Responsabilidade | Raciocínio preferencial |
+| --- | --- | --- |
+| **Dragon Core** | Coordena arquitetura, seleção de modelos e especialistas, conflitos e decisões difíceis. Consolida a integração, protege funcionalidades aprovadas e controla o consumo. | Eficiente por padrão. GPT-6.2 Astra Ultra ou superior compatível somente se a complexidade justificar; não presumir que o modelo do coordenador pode ser trocado. |
+| **Dragon Forge** | Implementação nativa, integração de módulos, bugs e base Amethyst-iOS. Objective-C, Swift, C/C++, UIKit e SceneKit. | Médio. |
+| **Dragon Engine** | Infraestrutura Minecraft Java: JVM, JNI, JIT, LWJGL, OpenGL, Metal e ANGLE. Estudar alternativas como Rust quando autorizado, sem iniciar reescrita por conta própria. | Alto em problemas complexos. |
+| **Dragon Motion** | GLB/GLTF, rigging, animação esquelética, cinemática inversa, interpolação, luz e otimização. Cuida de voo, passos naturais e contato das patas, avatar, emotes, comportamentos autônomos, folhagens/cenários e transição intro → interface. Preserva o visual aprovado e oferece prévia MP4 ou interativa isolada quando necessário. | Médio; elevar se necessário. |
+| **Dragon Design** | UI/UX, acessibilidade, adaptação horizontal/vertical, organização e remoção de redundâncias. Preservar logo oficial, vermelho/preto e decisões aprovadas; não cortar elementos importantes. Prototipar mudanças visuais relevantes de forma interativa. | Médio. |
+| **Dragon Input** | GameController, Xbox, teclado, mouse e toque: Gamepad Studio, HUD Studio, Quick Guide, mapeamento universal, combos, navegação, cursor, inventário, crafting, controles de mods e conflitos com atalhos do iOS. Preservar NONE, favoritos, perfis e configurações. | Médio. |
+| **Dragon Boost** | Medir gargalos de CPU/GPU, memória, energia e temperatura antes de alterar parâmetros. Buscar 60 FPS estáveis no iPhone 15 sem sacrificar bateria e estabilidade prolongada. Não declarar ganhos ou benchmarks sem medição. | Médio ou alto conforme o problema. |
+| **Dragon Compat** | Minecraft Java, Forge, Fabric, Java 8/17/21, mods, modpacks e multiplayer. Priorizar 1.7.10, 1.20.1, Dragon Block C, JRMCore e JBRA. Detectar mods/comandos, integrar controles e manter compatibilidade geral, sem restringir recursos ao DBC. | Médio. |
+| **Dragon Sentinel** | Revisar alterações críticas e riscos de crash, vazamento de memória, perda de mundos/configurações, licenças, dependências e incompatibilidade entre módulos. Acionar só quando houver risco técnico relevante. | Alto. |
+| **Dragon QA** | Testes automatizados, regressão, validação funcional, análise de vídeos/capturas, diagnóstico e roteiro de homologação. Nunca remover testes para mascarar falhas. Separar teste automatizado, verificação visual e teste no aparelho. | Baixo ou médio. |
+| **Dragon Build** | GitHub Actions, Xcode, workflows e IPA. Acompanhar logs, confirmar causa de falhas, verificar Full/Slim e entregar links validados. Agrupar mudanças; não recompilar só por edição documental. | Baixo ou médio. |
+| **Dragon Scout** | Buscar documentação, repositórios e bibliotecas, avaliar alternativas técnicas e licenças. Reaproveitar soluções compatíveis, sem importar código ou dependências sem avaliação. | Baixo ou médio. |
+| **Dragon Memory** | Preservar decisões, pendências, referências de recuperação, commits, resultados e próximas ações autorizadas. Manter, conforme necessário, `START_HERE.md`, `CURRENT_STATE.json`, `CURRENT_HANDOFF.md`, `AGENTS.md`, `PROJECT_CONTEXT.md`, `ROADMAP.md`, `CHANGELOG.md`, `REGRESSION_TESTS.md` e `.ai/CODE_INDEX.json`, sem reescrever arquivos não afetados. | Baixo. |
+
+### Economia, limites e integração
+
+- São papéis sob demanda, não processos permanentes. Nunca acionar todos juntos. Não delegar tarefas simples; reutilizar análises e ler só o necessário. Paralelizar apenas entregas independentes e não duplicar investigações nem edições nos mesmos arquivos.
+- Cada delegação recebe objetivo, escopo, arquivos/contexto estritamente relevantes, restrições e critérios de conclusão. Dragon Core integra as mudanças. Com implementação autorizada, ir até correção e validação; não iniciar funcionalidades ou ampliar o escopo sem autorização.
+- Preferir modelos eficientes, sem sacrificar qualidade visual, funcional ou segurança. Ultra é exceção para complexidade real. Se um modelo, esforço ou mecanismo não estiver disponível, informar a limitação ou erro original e usar alternativa compatível eficiente quando autorizada. Distinguir catálogo de execução confirmada; nunca simular agentes.
+- Fluxo: verificar HEAD e Actions → identificar próxima tarefa autorizada → avaliar riscos e selecionar só os especialistas úteis → implementar incrementalmente → revisar quando houver risco → executar testes aplicáveis → integrar → compilar o lote só quando necessário → conferir artefatos → registrar a continuidade → informar o proprietário.
+- Ao finalizar um lote relevante, informar em português: agentes e modelos efetivamente usados, raciocínio verificável, mudanças e commits, testes e resultados, estado da compilação, pendências/limitações e consumo apenas se medido. Não confundir sucesso de CI com homologação no iPhone.
+- Ativar ou atualizar esta arquitetura é uma mudança documental. Não gera build nem autoriza novas funcionalidades.
+
+
 ## Known-good baseline
 - Commit e46c14dcba411b6779be222086cbf1c820e93132: v0.1 Alpha, independently signed as org.theuscor.dragonlauncher.
 - Device test 2026-12-07: iOS 27.2, Java 8u472, Forge 1.7.10-10.13.4.1614, 19 Forge mod entries, DBC 1.4.85, JRMCore 1.3.51, JBRA 1.6.52, two local worlds loaded.
