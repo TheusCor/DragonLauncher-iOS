@@ -314,3 +314,11 @@ Branch alpha-v0.3-controls. R20 c8812ea7386ab8eabf2c607cba374c1529c3d1b5, [Alpha
 R20 substituiu a frente plana por seis volumes com pivôs exportados do Blender 4.3.2, mapeamento de seis faces e camada externa, emotes, movimento de cabeça e braços em repouso e pausas térmicas. R21 incorpora três panoramas compostos com texturas do ZIP de 1.7.10 enviado pelo proprietário. A skin importada por conta tem prioridade. Sem ela, busca em segundo plano o Steve nos JARs vanilla locais de 1.7.10 e 1.20.1, nessa ordem, via UnzipKit. Sem o JAR compatível usa arte adaptada do vídeo. Sem enviar o ZIP ou a skin avulsa ao GitHub. Alterações só na Home, sem mudar skin online, Java, JIT ou controles.
 
 Arte da R21 gerada com scripts/dragon_textures.py em cópia local e modelo via scripts/dragon_rig.py. Prévias Dragon-R21.html, Dragon-R21.mp4 e Dragon-R21.blend entregues separadamente. O aplicativo usa Core Animation e a geometria exportada, sem motor Blender em execução.
+
+## 18/12/2026 — Build 43 R22
+
+Branch alpha-v0.3-controls, código f1000c02787dd1b49882784ba83fabef359788e6. [Alpha 50216898043](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50216898043) concluído com sucesso. 46 testes (12 C e 34 Python), Full e Slim verificados.
+
+Home R22 com luz direcional e sombras pré-calculadas, filtros Core Image CIExposureAdjust e CIVignette por troca de cenário. Cachoeira com movimento contínuo e duas camadas de folhagem em Core Animation. Pausas por acessibilidade, energia, temperatura e ciclo da Home. Nick pixelado pelo nome da conta, sem prefixo Demo., com toque de 44 pt e opção de troca preservados. Fonte padrão para nomes fora do alfabeto suportado. Mantidos avatar e skins da R21. Sem mudanças no renderizador do jogo, Java ou JIT.
+
+Prévias Dragon-R22.html, Dragon-R22.jpg e Dragon-R22.mp4 entregues separadamente. TheusCor é o exemplo da prévia. No aplicativo o nome é dinâmico.
