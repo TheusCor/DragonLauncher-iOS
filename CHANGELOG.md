@@ -330,3 +330,11 @@ Branch alpha-v0.3-controls, código 971b6610accf25bf46451f985fac056e81da4463. [A
 Home principal em paisagem no iPhone sem atalho de três pontos. Mantida tela clássica como fallback em área insuficiente e em outros dispositivos. Personagem 15% menor com cotovelos segmentados, repouso com respiração a partir da cintura, olhar por hover, arrasto e cursor nativo do controle. Tocar no personagem abre cinco emotes. Movimento de quatro grupos de copas por profundidade usando projeção da geometria das árvores. Ajustados recortes, encosta e margem do lago. Conta apresentada a partir do controlador visível, seletor sem perfis abre Perfis. Sem alteração em Java, JIT, mundos ou emotes do jogo.
 
 Vídeo de referência enviado pelo proprietário. Respiração e olhar próprios. Adaptações locais dos emotes Look Around e Jump de Kale Ko, CC0-1.0, https://github.com/KosmX/Emotecraft-emotes/tree/3a0b644eb896542dc6c2c8fe519bf5a9e00a8a5f/emotes. Sem uso do motor do mod ou arquivos de animação das versões recentes do Minecraft. Prévias Dragon-R23.html, Dragon-R23.jpg, Dragon-R23.mp4 e Dragon-R23.blend entregues separadamente.
+
+## 18/12/2026 — Build 43 R24
+
+Branch alpha-v0.3-controls, código a64daa54a60180c640755e57a073a30ef097bc34. [Alpha 50243704485](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50243704485) concluído com sucesso. 48 testes (12 C e 36 Python), Full e Slim verificados.
+
+Home do iPhone com Modpacks, Perfis e Controles agrupados no centro superior, Notícias e Ajustes à direita. Cartão de versão, perfil e Jogar. O menu carrega as opções antes da primeira navegação. Se a coluna primária estiver ausente ou não trocar a tela visível, a Home empilha o controlador original com retorno. Gamepad Studio, HUD, mapeamentos, mundos, Java e JIT preservados.
+
+Análise estática do APK Obsidian 0.7.0-beta.4 arm64 enviado pelo proprietário. Consultados README e design_tokens do kit de UI, perfis e nomes de componentes do DEX. Organização visual adaptada em UIKit com a identidade Dragon. Nenhum recurso ou código Android incorporado.
