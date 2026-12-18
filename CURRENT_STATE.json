@@ -17,12 +17,31 @@
     {
       "id": 50183325118,
       "sha": "efc8263935abae4f440842fd61fdcb31e68d5bdb",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "observed_date": "2026-12-17",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118",
-      "job_id": 154761655356,
-      "artifacts": []
+      "job_id": 154773333243,
+      "artifacts": [
+        {
+          "id": 17177954091,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197512973,
+          "expired": false,
+          "expires": "2026-12-25T00:00:55Z",
+          "digest": "sha256:e5ac0e87dc014738e3066e9338d508cd4617a94c30392c1e56374929bcc84a03",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118/artifacts/17177954091"
+        },
+        {
+          "id": 17177769690,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42196529,
+          "expired": false,
+          "expires": "2026-12-25T00:01:05Z",
+          "digest": "sha256:76d0899c311e1de5161ef83d59f3c01a4f7d97ed6822aaeca23f7fb53a7d931b",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118/artifacts/17177769690"
+        }
+      ]
     },
     {
       "id": 50180864079,
@@ -402,16 +421,23 @@
     "original_chat_size": 2637686
   },
   "last_ci_correction": {
-    "date": "2026-12-16",
-    "failed_run": 49697586898,
-    "failed_job": 153086637350,
-    "initial_fix_sha": "397b3e03d7ef450cb5b70a7b23868840011af6e9",
-    "verified_fix_sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
-    "files": [
-      "tests/dragon_build43_r4_test.py"
-    ],
-    "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
-    "local_validation": "Full Alpha CI passed after correction; both IPA identities and exact packaged intro bytes verified by CI. No on-device validation yet."
+    "revision": "43 R18",
+    "job": 154761655356,
+    "run": 50183325118,
+    "summary": "Primeira tentativa falhou no checkout recursivo, antes do Xcode. Timeout de GLM e falha DNS de Perfetto em MobileGlues. Reexecução do job no mesmo SHA, sem remover dependências ou testes.",
+    "previous": {
+      "date": "2026-12-16",
+      "failed_run": 49697586898,
+      "failed_job": 153086637350,
+      "initial_fix_sha": "397b3e03d7ef450cb5b70a7b23868840011af6e9",
+      "verified_fix_sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
+      "files": [
+        "tests/dragon_build43_r4_test.py"
+      ],
+      "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
+      "local_validation": "Full Alpha CI passed after correction; both IPA identities and exact packaged intro bytes verified by CI. No on-device validation yet."
+    },
+    "result": "Segundo job 154773333243 passou, 42 testes e dois IPAs verificados."
   },
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [

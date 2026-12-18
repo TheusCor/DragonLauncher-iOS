@@ -492,9 +492,11 @@ Teclado com navegação lateral limitada à fileira, indicação de A inserir e 
 
 [Alpha 50180864079](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50180864079) passou com 41 testes e verificação Full e Slim no código 7bf3fb1b1bfd1709a12597f358239aa4a5c0e8cd. Recuperação R16 em 5b2e4b20a330c0e98b9755e57fc48a028be07975. O teste inicial local da Build 38 apontou ausência da configuração explícita de interação no cursor nativo. Restaurada na origem e suíte repetida sem remover verificações.
 
+Primeira tentativa falhou no checkout recursivo, antes do Xcode. Timeout de GLM e falha DNS de Perfetto em MobileGlues. Reexecução do job no mesmo SHA, sem remover dependências ou testes. Segundo job 154773333243 passou, 42 testes e dois IPAs verificados.
+
 ## 17/12/2026 — Build 43 R18
 
-Branch alpha-v0.3-controls, código efc8263935abae4f440842fd61fdcb31e68d5bdb. [Alpha 50183325118](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118) · in_progress / pendente. Em acompanhamento, conferir Actions antes da instalação.
+Branch alpha-v0.3-controls, código efc8263935abae4f440842fd61fdcb31e68d5bdb. [Alpha 50183325118](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118) · completed / success. 42 testes e verificação dos dois IPAs aprovados no CI.
 
 Home em paisagem no iPhone, com marca Dragon Launcher, três paisagens e avatar original articulado em UIKit. Emotes locais pelo rosto sorridente (acenar, comemorar e dançar). Sem skin dinâmica nem emotes no servidor. Perfis, Notícias, Controles e Ajustes nos cantos, atalho para Início, LB/RB e tela anterior nos três pontos. Carregamento com NSProgress na preparação de recursos antes do JIT, preservando a intro. Java mantido, Rust adiado. Inclui R17.
 

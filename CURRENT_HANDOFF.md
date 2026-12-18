@@ -2,7 +2,7 @@
 
 ## 17/12/2026 — Build 43 R18
 
-Branch alpha-v0.3-controls, código efc8263935abae4f440842fd61fdcb31e68d5bdb. [Alpha 50183325118](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118) · in_progress / pendente. Em acompanhamento, conferir Actions antes da instalação.
+Branch alpha-v0.3-controls, código efc8263935abae4f440842fd61fdcb31e68d5bdb. [Alpha 50183325118](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50183325118) · completed / success. 42 testes e verificação dos dois IPAs aprovados no CI.
 
 Home em paisagem no iPhone, com marca Dragon Launcher, três paisagens e avatar original articulado em UIKit. Emotes locais pelo rosto sorridente (acenar, comemorar e dançar). Sem skin dinâmica nem emotes no servidor. Perfis, Notícias, Controles e Ajustes nos cantos, atalho para Início, LB/RB e tela anterior nos três pontos. Carregamento com NSProgress na preparação de recursos antes do JIT, preservando a intro. Java mantido, Rust adiado. Inclui R17.
 
