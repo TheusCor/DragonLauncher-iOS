@@ -21,6 +21,10 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 
 Aplica-se a `TheusCor/DragonLauncher-iOS`, branch `alpha-v0.3-controls`. Dispositivo prioritário: iPhone 15. Idioma de trabalho e de entrega: português brasileiro. Esta arquitetura complementa, sem substituir, o protocolo econômico acima e o Dragon Continuity v3 ([START_HERE.md](START_HERE.md)).
 
+### Skills operacionais sob demanda
+
+Consulte o [índice das skills](.agents/skills/README.md). Dragon Core seleciona o papel e fornece ao executor o `SKILL.md` e os arquivos relevantes. Se o ambiente não carregar a skill por conta própria, leia o arquivo explicitamente. Skills são guias do repositório, não cadastram agentes permanentes no Dot nem ampliam permissões.
+
 ### Coordenação e especialidades sob demanda
 
 | Papel | Responsabilidade | Raciocínio preferencial |
