@@ -52,6 +52,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 @property(nonatomic, weak) UIViewController *dragonInsetOwner;
 @property(nonatomic) UIEdgeInsets dragonOriginalInsets;
 @property(nonatomic) BOOL dragonUpdatingChrome;
+@property(nonatomic,strong) UIBarButtonItem *dragonBackItem;
 @property(nonatomic,strong) UIView *dragonLoading;
 @property(nonatomic,weak) UIProgressView *dragonLoadingProgress;
 
@@ -423,9 +424,52 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     }
 }
 
+- (BOOL)dragonIsLandingPage:(UIViewController *)page {
+    return [page isKindOfClass:LauncherProfilesViewController.class] ||
+           [page isKindOfClass:DragonControlsViewController.class] ||
+           [page isKindOfClass:LauncherPreferencesViewController.class] ||
+           [page isKindOfClass:LauncherNewsViewController.class];
+}
+- (BOOL)dragonBackToLobby {
+    if(self.dragonLoading || self.presentedViewController || ![self dragonIsLandingPage:self.topViewController])return NO;
+    if([self.viewControllers.firstObject isKindOfClass:DragonHomeViewController.class]){
+        [self popToRootViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled()];
+        return YES;
+    }
+    if(self.viewControllers.count!=1)return NO;
+    [self dragonNavigateToTab:DragonTabHome];
+    return [self.topViewController isKindOfClass:DragonHomeViewController.class];
+}
+- (void)dragonBackTapped {
+    [self.view endEditing:YES];
+    [self dragonBackToLobby];
+}
+- (void)dragonRestorePhoneNavigation {
+    if(UIDevice.currentDevice.userInterfaceIdiom!=UIUserInterfaceIdiomPhone)return;
+    UIViewController *page=self.topViewController;
+    if(!page || [page isKindOfClass:DragonHomeViewController.class])return;
+    // During a root swap the outgoing Home may already have lost its parent.
+    if(self.navigationBarHidden)[self setNavigationBarHidden:NO animated:NO];
+    if(![self dragonIsLandingPage:page] ||
+       (self.viewControllers.count>1 && ![self.viewControllers.firstObject isKindOfClass:DragonHomeViewController.class]))return;
+    if(!self.dragonBackItem){
+        UIButton *back=[UIButton buttonWithType:UIButtonTypeSystem];
+        back.frame=CGRectMake(0,0,44,44);
+        back.accessibilityLabel=@"Voltar ao Início";
+        back.tintColor=UIColor.whiteColor;
+        [back setImage:[UIImage systemImageNamed:@"chevron.left.circle.fill"] forState:UIControlStateNormal];
+        [back addTarget:self action:@selector(dragonBackTapped) forControlEvents:UIControlEventPrimaryActionTriggered];
+        self.dragonBackItem=[[UIBarButtonItem alloc] initWithCustomView:back];
+    }
+    if(page.navigationItem.leftBarButtonItem!=self.dragonBackItem){
+        page.navigationItem.leftItemsSupplementBackButton=NO;
+        page.navigationItem.leftBarButtonItem=self.dragonBackItem;
+    }
+}
 - (void)dragonUpdateChrome {
     if (!self.dragonTabStrip || self.dragonUpdatingChrome || !self.isViewLoaded) return;
     self.dragonUpdatingChrome = YES;
+    [self dragonRestorePhoneNavigation];
     UIViewController *root = self.viewControllers.firstObject;
     UIViewController *top = self.topViewController;
     BOOL show = top && ([root isKindOfClass:DragonHomeViewController.class] ||

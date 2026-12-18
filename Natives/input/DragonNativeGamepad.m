@@ -348,6 +348,8 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if([nav.topViewController isKindOfClass:LauncherPrefContCfgViewController.class]){
         [(LauncherPrefContCfgViewController *)nav.topViewController dragonGamepadBack];return;
     }
+    if([nav isKindOfClass:LauncherNavigationController.class] &&
+       [(LauncherNavigationController *)nav dragonBackToLobby])return;
     if(nav.viewControllers.count>1){[nav popViewControllerAnimated:YES];return;}
     // Never bypass save/discard prompts or modalInPresentation.
     UIViewController *modal=nav?:scope;
@@ -386,6 +388,10 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     if(!self.armed){if(!held&&hypot(x,y)<.18&&fabs(rightY)<.18){self.armed=YES;self.previous=0;}return;}
     unsigned edge=held&~self.previous;self.previous=held;
     if((edge&(DNQuick|DNQuickMenu))&&p.buttonOptions.pressed&&p.buttonMenu.pressed&&[front respondsToSelector:@selector(dragonCloseQuickGuide)]){[(id<DragonNativeSectionNavigation>)front dragonCloseQuickGuide];[self clear];self.armed=NO;return;}
+    if(forced && [front.view.accessibilityIdentifier isEqualToString:@"dragon.lobby.choices"] && !self.selected && !edge){
+        UIView *first=[self focusItems].firstObject;
+        if(first)[self focus:first];
+    }
     if([front respondsToSelector:@selector(dragonRepeatDelete)]){
         if(held!=DNX||![(id<DragonNativeSectionNavigation>)front dragonRepeatDelete])self.deleteAt=0;
         else if(edge&DNX)self.deleteAt=now+.44;

@@ -54,13 +54,70 @@ static UIImage *DragonNamePlate(NSString *name) {
 @property(nonatomic) NSUInteger generation;
 @property(nonatomic,strong) NSArray<CALayer *> *crowns;
 - (void)scene:(NSString *)asset;
+@property(nonatomic,strong) CALayer *flyer;
+@property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
+- (void)gentleWind;
 - (void)wind:(BOOL)active;
 @end
 @implementation DragonValley
+// World-space silhouette, behind the four crown masks. The same joint
+// coordinates drive the two wings at different depths during a bank.
+- (UIBezierPath *)wingPath:(CGFloat)lift depth:(CGFloat)d {
+    UIBezierPath *p=[UIBezierPath bezierPath];
+    [p moveToPoint:CGPointMake(46,29)];
+    [p addLineToPoint:CGPointMake(51+d,29-13*lift)];
+    [p addLineToPoint:CGPointMake(28+d,29-27*lift)];
+    [p addQuadCurveToPoint:CGPointMake(34+d,29-17*lift) controlPoint:CGPointMake(36+d,29-20*lift)];
+    [p addQuadCurveToPoint:CGPointMake(25+d,29-16*lift) controlPoint:CGPointMake(32+d,29-14*lift)];
+    [p addQuadCurveToPoint:CGPointMake(36,30) controlPoint:CGPointMake(35,29-9*lift)];
+    [p closePath];return p;
+}
+- (void)buildSkyDragon {
+    _flyer=[CALayer layer];_flyer.bounds=CGRectMake(0,0,82,60);_flyer.position=CGPointMake(-80,120);
+    [_world addSublayer:_flyer];
+    _farWing=[CAShapeLayer layer];_nearWing=[CAShapeLayer layer];
+    _farWing.fillColor=[UIColor colorWithRed:.29 green:.12 blue:.18 alpha:1].CGColor;
+    _nearWing.fillColor=[UIColor colorWithRed:.14 green:.065 blue:.11 alpha:1].CGColor;
+    [_flyer addSublayer:_farWing];
+    CAShapeLayer *body=[CAShapeLayer layer];
+    UIBezierPath *p=[UIBezierPath bezierPath];[p moveToPoint:CGPointMake(0,36)];
+    [p addCurveToPoint:CGPointMake(38,27) controlPoint1:CGPointMake(14,44) controlPoint2:CGPointMake(23,28)];
+    const CGPoint ridge[]={{41,24},{43,27},{48,23},{48,27},{55,26},{60,21},{57,17},{65,20},{69,18},{68,21},{76,23},{75,26},{66,26},{58,31},{52,32},{55,36},{48,33},{40,33},{35,38},{30,37},{35,33}};
+    for(NSUInteger i=0;i<sizeof(ridge)/sizeof(*ridge);i++)[p addLineToPoint:ridge[i]];
+    [p addCurveToPoint:CGPointMake(0,36) controlPoint1:CGPointMake(23,32) controlPoint2:CGPointMake(12,48)];
+    [p closePath];body.path=p.CGPath;body.fillColor=_nearWing.fillColor;
+    [_flyer addSublayer:body];[_flyer addSublayer:_nearWing];
+}
+- (void)flyAcrossValley {
+    if([self.flyer animationForKey:@"pass"])return;
+    CAKeyframeAnimation *pass=[CAKeyframeAnimation animationWithKeyPath:@"position"];
+    UIBezierPath *route=[UIBezierPath bezierPath];[route moveToPoint:CGPointMake(-80,152)];
+    [route addCurveToPoint:CGPointMake(1080,115) controlPoint1:CGPointMake(390,56) controlPoint2:CGPointMake(545,239)];
+    pass.path=route.CGPath;pass.rotationMode=kCAAnimationRotateAuto;pass.calculationMode=kCAAnimationPaced;
+    pass.duration=15;
+    CAKeyframeAnimation *bank=[CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+    bank.values=@[@.65,@.84,@1,@.74,@.53];bank.duration=15;
+    CAAnimationGroup *flight=[CAAnimationGroup animation];
+    flight.animations=@[pass,bank];flight.duration=38;flight.repeatCount=HUGE_VALF;
+    [self.flyer addAnimation:flight forKey:@"pass"];
+    for(CAShapeLayer *wing in @[self.nearWing,self.farWing]){
+        CGFloat d=wing==self.nearWing?0:12;
+        NSMutableArray *poses=[NSMutableArray array];
+        for(NSNumber *lift in @[@.68,@1,@(-.62),@.32,@.68,@.63,@.68])
+            [poses addObject:(__bridge id)[self wingPath:lift.doubleValue depth:d].CGPath];
+        CAKeyframeAnimation *beat=[CAKeyframeAnimation animationWithKeyPath:@"path"];
+        beat.values=poses;beat.keyTimes=@[@0,@.13,@.26,@.42,@.58,@.85,@1];
+        beat.duration=2.5;beat.repeatCount=6;
+        CAAnimationGroup *beats=[CAAnimationGroup animation];beats.animations=@[beat];
+        beats.duration=38;beats.repeatCount=HUGE_VALF;
+        [wing addAnimation:beats forKey:@"pass"];
+    }
+}
 - (instancetype)initWithFrame:(CGRect)frame {
     if(!(self=[super initWithFrame:frame]))return nil;
     _world=[CALayer layer];_world.bounds=CGRectMake(0,0,1000,540);
     [self.layer addSublayer:_world];
+    [self buildSkyDragon];
     CALayer *channel=[CALayer layer];channel.frame=CGRectMake(669,176,40,130);
     channel.masksToBounds=YES;[_world addSublayer:channel];
     _flow=[CALayer layer];_flow.frame=CGRectMake(0,-64,40,256);
@@ -102,6 +159,7 @@ static UIImage *DragonNamePlate(NSString *name) {
     }
     BOOL dark=[asset hasSuffix:@"Night"];
     self.flow.opacity=dark?.53:.9;
+    self.flyer.opacity=dark?.96:.79;
     [CATransaction commit];
     NSUInteger ticket=++self.generation;
     if(!source.CGImage)return;
@@ -128,13 +186,26 @@ static UIImage *DragonNamePlate(NSString *name) {
         }
     });
 }
+- (void)gentleWind {
+    if([self.flow animationForKey:@"gentle"])return;
+    CABasicAnimation *water=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
+    water.fromValue=@0;water.toValue=@64;water.duration=1.4;water.repeatCount=HUGE_VALF;
+    [self.flow addAnimation:water forKey:@"gentle"];
+    CABasicAnimation *leaves=[CABasicAnimation animationWithKeyPath:@"transform.translation.x"];
+    leaves.fromValue=@(-2);leaves.toValue=@2;leaves.duration=3.1;leaves.autoreverses=YES;leaves.repeatCount=HUGE_VALF;
+    [self.crowns.firstObject addAnimation:leaves forKey:@"gentle"];
+}
 - (void)wind:(BOOL)active {
+    [self.flow removeAnimationForKey:@"gentle"];
+    [self.crowns.firstObject removeAnimationForKey:@"gentle"];
     if(!active){
+        for(CALayer *part in @[self.flyer,self.nearWing,self.farWing])[part removeAnimationForKey:@"pass"];
         for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *layer in @[self.flow,self.leftBough,self.rightBough])[layer removeAnimationForKey:@"valley"];
         return;
     }
-    if([self.flow animationForKey:@"valley"])return;
+    [self flyAcrossValley];
+    if([self.flow animationForKey:@"valley"] && [self.crowns.firstObject animationForKey:@"valley"])return;
     CABasicAnimation *fall=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
     fall.fromValue=@0;fall.toValue=@64;fall.duration=.63;fall.repeatCount=HUGE_VALF;
     fall.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];

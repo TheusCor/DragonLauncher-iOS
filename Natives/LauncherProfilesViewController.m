@@ -358,6 +358,69 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     return nil;
 }
 
+// An app-owned modal keeps the native gamepad scope isolated from the lobby.
+@interface DragonLobbyChoices : UIViewController
+@property(nonatomic,copy) NSArray<NSString *> *rows;
+@property(nonatomic,copy) void (^choice)(NSInteger);
+@property(nonatomic,strong) UIView *card;
+@property(nonatomic,strong) UILabel *heading;
+@property(nonatomic,strong) UIScrollView *list;
+@property(nonatomic,strong) UIButton *cancel;
+@end
+@implementation DragonLobbyChoices
+- (BOOL)dragonGamepadForceSelection { return YES; }
+- (void)choose:(UIButton *)button {
+    if(self.isBeingDismissed || !self.view.userInteractionEnabled)return;
+    self.view.userInteractionEnabled=NO;
+    void (^action)(NSInteger)=self.choice;
+    NSInteger index=button.tag;
+    [self dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:^{
+        if(index>=0 && action)action(index);
+    }];
+}
+- (UIButton *)row:(NSString *)name index:(NSInteger)index {
+    UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
+    b.tag=index;
+    [b setTitle:name forState:UIControlStateNormal];
+    b.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    b.titleLabel.lineBreakMode=NSLineBreakByTruncatingMiddle;
+    b.tintColor=UIColor.whiteColor;
+    b.backgroundColor=index<0?DragonRed():[UIColor colorWithWhite:1 alpha:.09];
+    b.layer.cornerRadius=11;
+    [b addTarget:self action:@selector(choose:) forControlEvents:UIControlEventPrimaryActionTriggered];
+    return b;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.accessibilityIdentifier=@"dragon.lobby.choices";
+    self.view.backgroundColor=[UIColor colorWithWhite:0 alpha:.48];
+    self.card=[UIView new];self.card.backgroundColor=[UIColor colorWithRed:.08 green:.055 blue:.075 alpha:.98];
+    self.card.layer.cornerRadius=19;self.card.layer.borderWidth=1;
+    self.card.layer.borderColor=[UIColor colorWithWhite:1 alpha:.24].CGColor;
+    [self.view addSubview:self.card];
+    self.heading=[UILabel new];self.heading.text=self.title;self.heading.textColor=UIColor.whiteColor;
+    self.heading.textAlignment=NSTextAlignmentCenter;self.heading.font=[UIFont boldSystemFontOfSize:16];
+    self.heading.adjustsFontSizeToFitWidth=YES;
+    [self.card addSubview:self.heading];
+    self.list=[UIScrollView new];[self.card addSubview:self.list];
+    self.list.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
+    for(NSInteger i=0;i<self.rows.count;i++)[self.list addSubview:[self row:self.rows[i] index:i]];
+    self.cancel=[self row:@"Voltar   ·   B" index:-1];[self.card addSubview:self.cancel];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGRect r=self.view.safeAreaLayoutGuide.layoutFrame;
+    CGFloat w=MIN(322,r.size.width-20), h=MIN(100+48*self.rows.count,r.size.height-12);
+    self.card.frame=CGRectMake(CGRectGetMidX(r)-w/2,CGRectGetMidY(r)-h/2,w,h);
+    self.heading.frame=CGRectMake(12,0,w-24,40);
+    self.list.frame=CGRectMake(8,40,w-16,h-100);
+    self.list.contentSize=CGSizeMake(w-16,48*self.rows.count);
+    for(UIView *b in self.list.subviews)if([b isKindOfClass:UIButton.class])
+        b.frame=CGRectMake(4,2+b.tag*48,w-24,44);
+    self.cancel.frame=CGRectMake(12,h-54,w-24,44);
+}
+@end
+
 @interface DragonHomeViewController () <UIScrollViewDelegate, UIDocumentPickerDelegate>
 @property(nonatomic,copy) NSString *displayedSkinKey,*importSkinKey,*skinDirectory;
 @property(nonatomic) NSUInteger skinGeneration;
@@ -664,7 +727,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         if(action!=@selector(openControls) && action!=@selector(openProfiles) && action!=@selector(openModpacks)){
             [btn insertSubview:tile atIndex:0];
         }else{
-            btn.titleLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+            btn.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+            btn.titleLabel.adjustsFontSizeToFitWidth=YES;btn.titleLabel.minimumScaleFactor=.8;
+            btn.titleLabel.lineBreakMode=NSLineBreakByClipping;
             [btn setTitleColor:[UIColor colorWithRed:1 green:.54 blue:.51 alpha:1] forState:UIControlStateHighlighted];
         }
         UIImageSymbolConfiguration *style=[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
@@ -695,6 +760,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     NSInteger saved=[NSUserDefaults.standardUserDefaults integerForKey:@"dragon.home.scene"];
     self.sceneIndex=(saved>=0 && saved<3)?saved:0;
     for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidBecomeActiveNotification,
+        UISceneDidActivateNotification,UIWindowDidBecomeKeyNotification,
         NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
         UIAccessibilityReduceMotionStatusDidChangeNotification]){
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
@@ -770,7 +836,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 }
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+    self.lobbyVisible=YES;
     [self updatePan];
+    dispatch_async(dispatch_get_main_queue(),^{ [self updatePan]; });
 }
 - (void)skyChanged:(NSNotification *)note {
     if(!NSThread.isMainThread){
@@ -789,10 +857,17 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     NSProcessInfo *device=NSProcessInfo.processInfo;
     CGFloat distance=floor(self.lobby.bounds.size.width*.056);
     BOOL active=self.lobbyVisible && self.lobby.window && !self.lobby.hidden && distance>0 &&
-        UIApplication.sharedApplication.applicationState==UIApplicationStateActive &&
+        (self.lobby.window.windowScene ? self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive :
+         UIApplication.sharedApplication.applicationState==UIApplicationStateActive) &&
         !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
         device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
     self.figure.moving=active;[self.scenery wind:active];
+    // Keep lightweight water and foliage alive when a hot device pauses the full panorama.
+    if(!active && device.thermalState==NSProcessInfoThermalStateSerious &&
+       self.lobbyVisible && self.lobby.window && !self.lobby.hidden && !device.lowPowerModeEnabled &&
+       !UIAccessibilityIsReduceMotionEnabled() && ![self.dragonNav dragonHasDownload] &&
+       self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive)
+        [self.scenery gentleWind];
     CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
     if(active && old && [old.toValue doubleValue]==distance)return;
     [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
@@ -830,21 +905,26 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         });
     });
 }
+- (void)presentChoices:(NSString *)title rows:(NSArray<NSString *> *)rows choice:(void (^)(NSInteger))choice {
+    if(self.presentedViewController)return;
+    DragonLobbyChoices *panel=[DragonLobbyChoices new];
+    panel.modalPresentationStyle=UIModalPresentationOverFullScreen;
+    panel.modalTransitionStyle=UIModalTransitionStyleCrossDissolve;
+    panel.title=title;panel.rows=rows;panel.choice=choice;
+    [self presentViewController:panel animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+}
 - (void)skinOptions:(UIButton *)sender {
-    UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Skin do personagem" message:@"Prévia local desta conta • PNG 64×64 ou 64×32. Não altera a skin no jogo." preferredStyle:UIAlertControllerStyleActionSheet];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Importar PNG" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
-        UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.png"] inMode:UIDocumentPickerModeImport];
-        self.importSkinKey=[self skinKey];
-        picker.delegate=self;
-        [self presentViewController:picker animated:YES completion:nil];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Restaurar skin clássica" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
-        self.displayedSkinKey=nil;[self reloadSkin];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
-    sheet.popoverPresentationController.sourceView=sender;sheet.popoverPresentationController.sourceRect=sender.bounds;
-    [self presentViewController:sheet animated:YES completion:nil];
+    [self presentChoices:@"Skin local  ·  Prévia desta conta" rows:@[@"Importar PNG  64×64 ou 64×32",@"Restaurar skin clássica"] choice:^(NSInteger i){
+        if(i==0){
+            UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.png"] inMode:UIDocumentPickerModeImport];
+            self.importSkinKey=[self skinKey];
+            picker.delegate=self;
+            [self presentViewController:picker animated:YES completion:nil];
+        }else{
+            [NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
+            self.displayedSkinKey=nil;[self reloadSkin];
+        }
+    }];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url=urls.firstObject;
@@ -898,21 +978,13 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 }
 - (void)showGestures:(UIButton *)sender {
     if(UIAccessibilityIsReduceMotionEnabled()){
-        UIAlertController *notice=[UIAlertController alertControllerWithTitle:@"Emotes pausados" message:@"A opção Reduzir Movimento está ativa no iOS." preferredStyle:UIAlertControllerStyleAlert];
-        [notice addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:notice animated:YES completion:nil];
+        [self presentChoices:@"Reduzir Movimento ativo no iOS" rows:@[] choice:nil];
         return;
     }
-    UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Emotes" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar",@"Olhar ao redor",@"Pular"];
-    for(NSInteger i=0;i<names.count;i++){
-        [sheet addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){
-            [self.figure performEmote:i];
-        }]];
-    }
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
-    sheet.popoverPresentationController.sourceView=sender;sheet.popoverPresentationController.sourceRect=sender.bounds;
-    [self presentViewController:sheet animated:YES completion:nil];
+    [self presentChoices:@"Emotes" rows:names choice:^(NSInteger i){
+        [self.figure performEmote:i];
+    }];
 }
 - (void)layoutLobby {
     if(!self.lobby)return;
@@ -1272,18 +1344,14 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 
 - (void)chooseProfile:(UIButton *)sender {
     if (![self.dragonNav dragonCanSelectProfile]) return;
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:localize(@"dragon.change_profile", nil) message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     if(!PLProfiles.current.profiles.count){[self openProfiles];return;}
-    for (NSString *key in [PLProfiles.current.profiles.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) {
-        NSString *name = PLProfiles.current.profiles[key][@"name"] ?: key;
-        [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            [self.dragonNav dragonSelectProfile:key];
-        }]];
-    }
-    [sheet addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
-    sheet.popoverPresentationController.sourceView = sender;
-    sheet.popoverPresentationController.sourceRect = sender.bounds;
-    [self presentViewController:sheet animated:YES completion:nil];
+    NSArray *keys=[PLProfiles.current.profiles.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+    NSMutableArray *names=[NSMutableArray array];
+    for(NSString *key in keys)[names addObject:PLProfiles.current.profiles[key][@"name"] ?: key];
+    [self presentChoices:localize(@"dragon.change_profile",nil) rows:names choice:^(NSInteger i){
+        NSString *key=keys[i];
+        if(PLProfiles.current.profiles[key] && [self.dragonNav dragonCanSelectProfile])[self.dragonNav dragonSelectProfile:key];
+    }];
 }
 
 - (void)scrollHome {
