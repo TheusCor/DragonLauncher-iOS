@@ -325,3 +325,11 @@ No mesmo mundo de teste, abrir e fechar o menu pelo X, alternar entre cursor e s
 12 testes C com GCC e UBSan e 29 Python passaram localmente. Verificações do código da intro passaram, MP4 original indisponível na cópia local. Layout verificado matematicamente em cinco dimensões. Prévia HTML com lógica básica simulada, sem validação visual no navegador ou no iPhone.
 
 Validar R18 em uma sessão. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Uma sessão no iPhone 15 com Xbox. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.
+
+## 17/12/2026 — Build 43 R19
+
+Branch alpha-v0.3-controls, código 5334bf7e260180f4e88d3e96a25941e9cb725536. [Alpha 50189826132](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50189826132) concluído com sucesso. 43 testes (12 C e 31 Python), incluindo a intro. Full e Slim verificados e publicados.
+
+12 C com GCC/UBSan e 30 Python passaram localmente. O teste da intro exigiu o MP4 disponível no CI. Lógica da prévia HTML simulada em Node, sem validação visual no navegador ou aparelho.
+
+Validar R19 no iPhone 15 com Xbox em uma sessão. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.

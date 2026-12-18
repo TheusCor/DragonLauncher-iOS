@@ -298,3 +298,11 @@ Teclado compacto inferior com material escuro, prévia local do texto desta aber
 Teclado com navegação lateral limitada à fileira, indicação de A inserir e X editar, toque longo para editar sem inserir. Menu salva a edição, B cancela. Inserir e enviar continuam separados. Ponto vermelho translúcido de 10 pt com contorno claro na origem do clique no jogo e na navegação virtual nativa. Sensibilidade e coordenadas mantidas.
 
 Home em paisagem no iPhone, com marca Dragon Launcher, três paisagens e avatar original articulado em UIKit. Emotes locais pelo rosto sorridente (acenar, comemorar e dançar). Sem skin dinâmica nem emotes no servidor. Perfis, Notícias, Controles e Ajustes nos cantos, atalho para Início, LB/RB e tela anterior nos três pontos. Carregamento com NSProgress na preparação de recursos antes do JIT, preservando a intro. Java mantido, Rust adiado. Inclui R17.
+
+## 17/12/2026 — Build 43 R19
+
+Branch alpha-v0.3-controls, código 5334bf7e260180f4e88d3e96a25941e9cb725536. [Alpha 50189826132](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50189826132) concluído com sucesso. 43 testes (12 C e 31 Python), incluindo a intro. Full e Slim verificados e publicados.
+
+Home horizontal com três cenários originais em blocos, panorama lateral com pausa por energia, temperatura e acessibilidade, escolha persistente, atalhos visuais de 36 pt com toque de 44 pt e acesso ao catálogo existente de modpacks. Conta acima do avatar. Skin PNG local por nome de conta, frente clássica e sobreposição nos três emotes, com restauração Dragon. Sem sincronização com o jogo, tema automático, galeria de múltiplas skins ou novo catálogo de mods individuais. Mantidos R17/R18, intro, Java e JIT. Rust adiado.
+
+Referência visual do vídeo e de https://github.com/Gruktoolz/obsidian-better-together/releases/tag/v0.7.0-beta.4 (Android ARM64). A branch main consultada não fornece a implementação Android da interface. Código e arte próprios. Prévia Dragon-Launcher-R19.html e Dragon-Launcher-R19.png entregues separadamente.

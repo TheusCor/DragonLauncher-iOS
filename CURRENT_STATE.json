@@ -4,8 +4,8 @@
   "checkpoint_date": "2026-12-17",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "efc8263935abae4f440842fd61fdcb31e68d5bdb",
-  "revision": "43 R18",
+  "code_sha": "5334bf7e260180f4e88d3e96a25941e9cb725536",
+  "revision": "43 R19",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -14,6 +14,35 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50189826132,
+      "sha": "5334bf7e260180f4e88d3e96a25941e9cb725536",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-17",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50189826132",
+      "job_id": 154783981502,
+      "artifacts": [
+        {
+          "id": 17180296642,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42196936,
+          "expired": false,
+          "expires": "2026-12-25T00:24:05Z",
+          "digest": "sha256:3f0793f5eb7feca7e4f9fe406666692f2e662f5333ddd6a062ef975eaf208f7d",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50189826132/artifacts/17180296642"
+        },
+        {
+          "id": 17180232931,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197513900,
+          "expired": false,
+          "expires": "2026-12-25T00:23:55Z",
+          "digest": "sha256:5ab60a3cefd6a5861323830d67f912a4fd26992d885984dbeecac249d64f98ce",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50189826132/artifacts/17180232931"
+        }
+      ]
+    },
     {
       "id": 50183325118,
       "sha": "efc8263935abae4f440842fd61fdcb31e68d5bdb",
@@ -389,10 +418,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico.",
-  "authorized_work": "Home em paisagem no iPhone, com marca Dragon Launcher, três paisagens e avatar original articulado em UIKit. Emotes locais pelo rosto sorridente (acenar, comemorar e dançar). Sem skin dinâmica nem emotes no servidor. Perfis, Notícias, Controles e Ajustes nos cantos, atalho para Início, LB/RB e tela anterior nos três pontos. Carregamento com NSProgress na preparação de recursos antes do JIT, preservando a intro. Java mantido, Rust adiado. Inclui R17.",
-  "next_action": "Validar R18 em uma sessão. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Uma sessão no iPhone 15 com Xbox. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
-  "rollback_sha": "7bf3fb1b1bfd1709a12597f358239aa4a5c0e8cd",
+  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico. R19 aguarda iPhone 15.",
+  "authorized_work": "Home horizontal com três cenários originais em blocos, panorama lateral com pausa por energia, temperatura e acessibilidade, escolha persistente, atalhos visuais de 36 pt com toque de 44 pt e acesso ao catálogo existente de modpacks. Conta acima do avatar. Skin PNG local por nome de conta, frente clássica e sobreposição nos três emotes, com restauração Dragon. Sem sincronização com o jogo, tema automático, galeria de múltiplas skins ou novo catálogo de mods individuais. Mantidos R17/R18, intro, Java e JIT. Rust adiado.",
+  "next_action": "Validar R19 no iPhone 15 com Xbox em uma sessão. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
+  "rollback_sha": "efc8263935abae4f440842fd61fdcb31e68d5bdb",
   "pending_backlog": [
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
@@ -442,12 +471,10 @@
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
     "Natives/DragonLobby.h",
-    "Natives/Info.plist",
-    "Natives/LauncherMenuViewController.m",
     "Natives/LauncherProfilesViewController.m",
-    "Natives/LauncherNavigationController.m",
-    "tests/dragon_build43_r18_test.py",
+    "scripts/dragon_home_landscapes.py",
+    "tests/dragon_build43_r19_test.py",
     ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "12 testes C com GCC e UBSan e 29 Python passaram localmente. Verificações do código da intro passaram, MP4 original indisponível na cópia local. Layout verificado matematicamente em cinco dimensões. Prévia HTML com lógica básica simulada, sem validação visual no navegador ou no iPhone."
+  "local_tests": "12 C com GCC/UBSan e 30 Python passaram localmente. O teste da intro exigiu o MP4 disponível no CI. Lógica da prévia HTML simulada em Node, sem validação visual no navegador ou aparelho."
 }
