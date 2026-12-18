@@ -375,3 +375,11 @@ Branch alpha-v0.3-controls, código 038f6ff8aa182bd3044dadef1df48f735ca47b98. [A
 48 de 49 testes locais passaram. Cópia parcial sem DragonIntro.mp4. Actions passou com o recurso original. Prévia HTML com sete painéis, B e emote por A simulados. Skins Militar e Dragon privadas em PNG clássico 64×64 e legado 64×32, UV e opacidade da base conferidas, renderizadas no Blender. Importação local altera somente a prévia. Uso no jogo depende da conta ou do suporte do cliente. Nenhuma foto ou skin pessoal versionada.
 
 R25 no iPhone 15 com e sem Xbox. Conferir seta em Perfis, Controles, Ajustes e Notícias, B direto ao Início, LB/RB, retorno dentro de subpáginas e proteção de edições. Abrir skin, emotes e perfil, selecionar com A e fechar com B. Importar skin e comparar nos três cenários. Verificar animações ao abrir, voltar das abas, retomar do segundo plano e após descarga, com economia, Reduzir Movimento e temperatura. Manter roteiro R24 para os demais itens. Depois das correções, medir desempenho do launcher e do jogo em 1.7.10 e 1.20.1 antes de otimizar.
+
+## 18/12/2026 — Build 43 R26
+
+Branch alpha-v0.3-controls, código 103b3bdd5f73e57cc133da3df993da397348ff37. [Alpha 50335519559](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50335519559) concluído com sucesso. 50 testes (12 C e 38 Python), Full e Slim verificados.
+
+R19, R24, R25 e R26 passaram localmente. Prévia Dragon-R26.html em Biblioteca com skins privadas, catálogo ilustrativo e lógica de navegação testada em Node com DOM simulado. Chromium sem binário, sem validação visual ou física.
+
+Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.

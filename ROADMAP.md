@@ -299,3 +299,9 @@ Recuperação R24 a64daa54a60180c640755e57a073a30ef097bc34, Alpha 50243704485.
 R25 no iPhone 15 com e sem Xbox. Conferir seta em Perfis, Controles, Ajustes e Notícias, B direto ao Início, LB/RB, retorno dentro de subpáginas e proteção de edições. Abrir skin, emotes e perfil, selecionar com A e fechar com B. Importar skin e comparar nos três cenários. Verificar animações ao abrir, voltar das abas, retomar do segundo plano e após descarga, com economia, Reduzir Movimento e temperatura. Manter roteiro R24 para os demais itens. Depois das correções, medir desempenho do launcher e do jogo em 1.7.10 e 1.20.1 antes de otimizar.
 
 Pedido futuro do proprietário: repouso autônomo, respiração, piscadas, olhares e interação ocasional com um cachorrinho. Manter emotes manuais com prioridade. Não incluído na R25.
+
+## 18/12/2026 — Build 43 R26
+
+Recuperação R25 038f6ff8aa182bd3044dadef1df48f735ca47b98, Alpha 50320578009. Última homologação explícita R7, R24 parcial.
+
+Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.

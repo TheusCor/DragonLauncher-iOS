@@ -344,3 +344,11 @@ Análise estática do APK Obsidian 0.7.0-beta.4 arm64 enviado pelo proprietário
 Branch alpha-v0.3-controls, código 038f6ff8aa182bd3044dadef1df48f735ca47b98. [Alpha 50320578009](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50320578009) concluído com sucesso. 49 testes (12 C e 37 Python), Full e Slim verificados.
 
 Restaurar barra com seta compacta e retorno direto ao Início pelo B nas abas do launcher. Preservar edição, descarte, LB/RB e navegação interna. Trocar folhas de skin, emotes e seleção de perfil por painéis com foco, A e B. Ajustar texto de Controles e retomada do cenário. Voo de dragão por Core Animation atrás das copas, 15 s a cada 38 s. Movimento leve de água e uma copa no estado térmico sério. Pausar com estado crítico, economia, Reduzir Movimento, download ou Home inativa. Mantidos Java, JIT, HUD e Gamepad Studio.
+
+## 18/12/2026 — Build 43 R26
+
+Branch alpha-v0.3-controls, código 103b3bdd5f73e57cc133da3df993da397348ff37. [Alpha 50335519559](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50335519559) concluído com sucesso. 50 testes (12 C e 38 Python), Full e Slim verificados.
+
+Vale com entrada em blocos por máscara, gramado fixo, cor e contraste Core Image, dragão voxel próprio com giro, fogo e toque. Lobo articulado, piscadas, olhar e carinho com prioridade de emotes. Barra compacta, busca Modrinth com saída para página de mods e shaders, instalador de modpacks preservado. Galeria local por conta de até oito importações. Faixa de progresso, JIT externo preservado.
+
+Quatro referências do proprietário. O cenário simula chunks sobre o panorama da R25 e usa pós-processamento. Sem mundo ativo, mudança no renderizador do jogo, instalação automática de mods individuais ou publicação de skins.
