@@ -229,3 +229,6 @@ except Exception as exc:
     print("::warning::Xbox photograph unavailable; using existing vector fallback: "+str(exc))
     from dragon_xbox_artwork import gamepad_hero
     image_asset("DragonGamepadHero",gamepad_hero(sunset),"hero.jpg")
+
+from dragon_avatar import paint
+image_asset("DragonClassic",paint(),"classic.png")

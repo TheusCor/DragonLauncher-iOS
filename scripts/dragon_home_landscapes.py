@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFilter
 def render_home_landscape(theme):
     W, H = 1000, 540
     palette = {
-        'sunset': ((58, 64, 156), (255, 164, 127), (255, 223, 152), (119, 152, 44), (103, 77, 52), (62, 108, 48), (68, 119, 153), (157, 139, 169)),
-        'forest': ((53, 117, 182), (193, 225, 218), (255, 248, 207), (102, 155, 61), (117, 86, 55), (55, 116, 60), (54, 132, 166), (157, 197, 192)),
+        'sunset': ((34, 73, 200), (255, 144, 103), (255, 223, 152), (126, 183, 35), (103, 77, 52), (68, 143, 30), (68, 119, 153), (128, 119, 180)),
+        'forest': ((20, 108, 220), (193, 225, 218), (255, 248, 207), (106, 182, 46), (117, 86, 55), (54, 146, 38), (54, 132, 166), (157, 197, 192)),
         'night': ((10, 19, 48), (73, 98, 144), (215, 230, 255), (64, 99, 89), (66, 64, 70), (38, 75, 83), (30, 63, 104), (70, 91, 126)),
     }
     sky, horizon, sun, grass, dirt, leaves, water, fog = palette[theme]
@@ -22,7 +22,7 @@ def render_home_landscape(theme):
     sx, sy = {'sunset': (273,153), 'forest': (270,74), 'night': (309,99)}[theme]
     halo = Image.new('RGBA',(W,H)); hd = ImageDraw.Draw(halo)
     for radius in range(160, 12, -4):
-        hd.ellipse((sx-radius,sy-radius,sx+radius,sy+radius), fill=(*sun, round(68*(1-radius/164)**2)))
+        hd.ellipse((sx-radius,sy-radius,sx+radius,sy+radius), fill=(*sun, round(172*(1-radius/164)**1.6)))
     im = Image.alpha_composite(im.convert('RGBA'),halo).convert('RGB'); d = ImageDraw.Draw(im)
     d.rectangle((sx-23,sy-23,sx+23,sy+23),fill=sun)
     if theme == 'night':
@@ -56,7 +56,7 @@ def render_home_landscape(theme):
             v=base-(36+j*8)*max(0, .55+.46*math.sin(x*.012+j*2.4)+.25*math.sin(x*.032+1.9*j))
             v=round(v/4)*4
             pts.extend([(x,v),(x+8,v)])
-        pts.append((W,H)); d.polygon(pts, fill=mix(fog, mul(grass,.54), .15+j*.22))
+        pts.append((W,H)); d.polygon(pts, fill=mix(fog, mul(sky,.68), .12+j*.13))
     # Perspective camera, blocks retain flat, pixel-like surfaces.
     cam_y, cam_z, focal, hy = 13.5, -12., 700., 248.
     def project(v):
@@ -92,7 +92,7 @@ def render_home_landscape(theme):
         z=sum(v[2] for v in vs)/4; x=sum(v[0] for v in vs)/4
         pts=[project(v) for v in vs]
         if max(p[0] for p in pts)<0 or min(p[0] for p in pts)>W or max(p[1] for p in pts)<0 or min(p[1] for p in pts)>H: return
-        t=min(.70,max(0,(z-15)/113)); color=mix(mul(base,light),fog,t)
+        t=min(.78,max(0,(z-9)/98)); color=mix(mul(base,light),fog,t)
         # Sort far to near; at the same depth, draw the outward face first.
         faces.append((z+abs(x)*.002,pts,color,seed,texture))
     def top(x,y,z): return [(x,y,z),(x+1,y,z),(x+1,y,z+1),(x,y,z+1)]
@@ -111,21 +111,34 @@ def render_home_landscape(theme):
             low=max(2,ground.get((nx,nz),h))
             for y in range(low,h):
                 color=mix(dirt,base,.50) if y==h-1 else (dirt if y>=h-3 else mix(dirt,(94,98,98),.64))
-                add_face(front(x,y,z) if kind=='front' else side(fx,y,z),color,.76 if kind=='front' else .57,seed+y*37)
+                add_face(front(x,y,z) if kind=='front' else side(fx,y,z),color,.76 if kind=='front' else .57,seed+y*37,"bank" if y==h-1 else True)
     def occupied(x,y,z): return y<ground.get((x,z),0) or (x,y,z) in trees
     for (x,y,z),kind in trees.items():
         c=leaves if kind=='leaf' else dirt
         seed=(x*73856093+y*19349663+z*83492791)&0xffffffff
-        if not occupied(x,y+1,z): add_face(top(x,y+1,z),c,1.12,seed)
-        if not occupied(x,y,z-1): add_face(front(x,y,z),c,.80,seed+1)
-        if x>=0 and not occupied(x-1,y,z): add_face(side(x,y,z),c,.56,seed+2)
-        if x<0 and not occupied(x+1,y,z): add_face(side(x+1,y,z),c,.61,seed+3)
+        if not occupied(x,y+1,z): add_face(top(x,y+1,z),c,1.34,seed,kind)
+        if not occupied(x,y,z-1): add_face(front(x,y,z),c,1.01,seed+1,kind)
+        if x>=0 and not occupied(x-1,y,z): add_face(side(x,y,z),c,.67,seed+2,kind)
+        if x<0 and not occupied(x+1,y,z): add_face(side(x+1,y,z),c,.71,seed+3,kind)
     def interp(p,u,v):
         return tuple((1-v)*((1-u)*p[0][i]+u*p[1][i])+v*((1-u)*p[3][i]+u*p[2][i]) for i in (0,1))
     for _,pts,color,seed,tex in sorted(faces,key=lambda f:f[0],reverse=True):
         r=random.Random(seed); c=mul(color,r.uniform(.91,1.08)); d.polygon(pts,fill=c)
         size=max(math.dist(pts[i],pts[(i+1)%4]) for i in range(4))
-        if tex and size>12:
+        if size>11 and tex in ("leaf","wood","bank"):
+            n=12 if size>25 else 6
+            for i in range(n):
+                cap=r.randrange(1,4)
+                for j in range(n):
+                    if tex=="leaf" and r.random()<.23:continue
+                    shade=r.uniform(.66,1.34)
+                    if tex=="wood":shade*=.72 if i%3==0 else 1
+                    tone=c
+                    if tex=="bank":tone=mul(grass,.82) if j>=n-cap else mul(dirt,.85)
+                    u,v=i/n,j/n
+                    k=1/n
+                    d.polygon([interp(pts,u,v),interp(pts,u+k,v),interp(pts,u+k,v+k),interp(pts,u,v+k)],fill=mul(tone,shade))
+        elif tex and size>12:
             for _ in range(5 if size>25 else 2):
                 u,v=r.randrange(4)/4,r.randrange(4)/4; s=.25
                 patch=[interp(pts,u,v),interp(pts,u+s,v),interp(pts,u+s,v+s),interp(pts,u,v+s)]
@@ -147,6 +160,20 @@ def render_home_landscape(theme):
                 petal=rng.choice([(244,70,55),(249,225,161),(255,248,226)])
                 d.rectangle((x+6,y-36,x+22,y-26),fill=mul(petal,.6 if theme=='night' else 1))
                 d.rectangle((x+12,y-34,x+16,y-30),fill=sun)
+    # Backlit canopy framing the sky, dappled edges and gaps between leaves.
+    for flip in (False,True):
+        for row in range(4):
+            for col in range(6-row):
+                x=col*42 if not flip else W-42-col*42
+                y=42*row-12-(20 if flip else 0)
+                if col==5-row and rng.random()<.45:continue
+                for a in range(0,42,3):
+                    for b in range(0,42,3):
+                        if rng.random()<.09:continue
+                        light=(.48 if b>=33 else 1.04)+.10*col-.14*row
+                        if (a//9+b//9+col)%3==0: light+=.21
+                        tone=mix(leaves,sun,.16 if theme!="night" else .035)
+                        d.rectangle((x+a,y+b,x+a+2,y+b+2), fill=mul(tone,light*rng.uniform(.65,1.34)))
     return im
 
 if __name__=='__main__':

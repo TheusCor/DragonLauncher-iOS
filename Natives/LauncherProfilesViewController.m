@@ -654,7 +654,7 @@ static UIColor *DragonPanel(void) {
     [self.lobby addSubview:self.scenery];
     [self updateScenery];
     self.shade=[CAGradientLayer layer];
-    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.44].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.60].CGColor];
+    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.29].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.38].CGColor];
     [self.scenery.layer addSublayer:self.shade];
     self.mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     self.mark.contentMode=UIViewContentModeScaleAspectFit;[self.lobby addSubview:self.mark];
@@ -699,6 +699,7 @@ static UIColor *DragonPanel(void) {
         return;
     }
     if([note.name isEqualToString:UIApplicationWillResignActiveNotification]){
+        self.figure.moving=NO;
         [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
         return;
     }
@@ -712,6 +713,7 @@ static UIColor *DragonPanel(void) {
         UIApplication.sharedApplication.applicationState==UIApplicationStateActive &&
         !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
         device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
+    self.figure.moving=active;
     CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
     if(active && old && [old.toValue doubleValue]==distance)return;
     [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
@@ -742,7 +744,7 @@ static UIColor *DragonPanel(void) {
         picker.delegate=self;
         [self presentViewController:picker animated:YES completion:nil];
     }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Usar personagem Dragon" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Restaurar skin clássica" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
         [NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
         self.displayedSkinKey=nil;[self reloadSkin];
     }]];

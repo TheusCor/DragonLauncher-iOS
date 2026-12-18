@@ -2,122 +2,139 @@
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 
-// Original block character. Each limb rotates around its own joint.
-// Core Animation only runs during an emote, with no display link.
+typedef struct { CGFloat x,pivot,offset,w,h,d; } DragonBone;
+static const DragonBone DragonBones[]={
+#include "DragonRig.inc"
+};
+
 @interface DragonLobbyAvatar : UIView
-@property(nonatomic,strong) UIView *torso,*rig,*arm,*other,*head,*foot,*leg;
+@property(nonatomic,strong) CATransformLayer *root;
+@property(nonatomic,strong) NSArray<CATransformLayer *> *bones;
+@property(nonatomic,strong) CALayer *shadow;
+@property(nonatomic) BOOL moving;
 - (void)applySkin:(UIImage *)skin;
 - (void)performEmote:(NSInteger)kind;
 @end
+
 @implementation DragonLobbyAvatar
-- (UIView *)block:(CGRect)frame color:(NSUInteger)rgb in:(UIView *)parent {
-    UIView *part=[[UIView alloc] initWithFrame:frame];
-    part.backgroundColor=[UIColor colorWithRed:(rgb>>16)/255. green:((rgb>>8)&255)/255. blue:(rgb&255)/255. alpha:1];
-    [parent addSubview:part];
-    return part;
-}
-- (UIView *)joint:(CGRect)r color:(NSUInteger)c {
-    UIView *v=[self block:r color:c in:self.rig];
-    v.layer.anchorPoint=CGPointMake(.5,.15);
-    v.frame=r;
-    UIView *edge=[self block:CGRectMake(r.size.width-5,0,5,r.size.height) color:0 in:v];
-    edge.alpha=.32;
-    return v;
-}
 - (instancetype)initWithFrame:(CGRect)frame {
     if(!(self=[super initWithFrame:frame]))return nil;
     self.userInteractionEnabled=NO;
-    self.rig=[[UIView alloc] initWithFrame:CGRectMake(0,0,144,232)];
-    [self addSubview:self.rig];
-    UIView *shade=[self block:CGRectMake(15,217,114,13) color:0 in:self.rig];
-    shade.layer.cornerRadius=6;shade.alpha=.36;
-    self.leg=[self joint:CGRectMake(41,136,30,86) color:0x272737];
-    self.foot=[self joint:CGRectMake(73,136,30,86) color:0x323344];
-    for(UIView *v in @[self.leg,self.foot]){
-        [self block:CGRectMake(0,60,30,22) color:0x131522 in:v];
-        [self block:CGRectMake(0,79,30,5) color:0xb52030 in:v];
-    }
-    self.arm=[self joint:CGRectMake(10,62,30,84) color:0x252432];
-    self.other=[self joint:CGRectMake(104,62,30,84) color:0x292939];
-    for(UIView *v in @[self.arm,self.other]){
-        [self block:CGRectMake(0,0,30,21) color:0xab1223 in:v];
-        [self block:CGRectMake(0,51,30,8) color:0xed2334 in:v];
-        [self block:CGRectMake(0,73,30,11) color:0x15151e in:v];
-    }
-    UIView *torso=[self joint:CGRectMake(40,60,64,86) color:0x171823];
-    self.torso=torso;
-    UIImageView *mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
-    mark.frame=CGRectMake(8,13,46,46);[torso addSubview:mark];
-    [self block:CGRectMake(0,70,64,9) color:0xa91824 in:torso];
-    self.head=[self joint:CGRectMake(37,1,70,68) color:0x262634];
-    [self block:CGRectMake(5,8,55,54) color:0x10111a in:self.head];
-    [self block:CGRectMake(6,25,52,17) color:0xc58564 in:self.head];
-    for(int x=13;x<49;x+=25){
-        [self block:CGRectMake(x,29,12,8) color:0xffeddb in:self.head];
-        [self block:CGRectMake(x+3,29,6,8) color:0x2e1721 in:self.head];
-    }
-    [self block:CGRectMake(0,14,65,8) color:0xce1329 in:self.head];
-    [self block:CGRectMake(22,14,12,15) color:0x15151e in:self.head];
-    [self block:CGRectMake(6,43,52,6) color:0x92212a in:self.head];
-    return self;
-}
-// Front UVs in classic 64-pixel format. Legacy arms and legs are mirrored.
-- (void)applySkin:(UIImage *)skin {
-    NSArray<UIView *> *parts=@[self.head,self.torso,self.arm,self.other,self.leg,self.foot];
-    CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
-    CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
-    BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
+    _shadow=[CALayer layer];_shadow.backgroundColor=[UIColor colorWithWhite:0 alpha:.34].CGColor;
+    [self.layer addSublayer:_shadow];
+    _root=[CATransformLayer layer];[self.layer addSublayer:_root];
+    NSMutableArray *parts=[NSMutableArray array];
     for(int i=0;i<6;i++){
-        UIView *part=parts[i];
-        [[part viewWithTag:19043] removeFromSuperview];
-        for(UIView *detail in part.subviews)detail.hidden=(skin!=nil);
-        if(!skin)continue;
-        BOOL mirror=legacy && (i==3||i==5);
-        UIView *surface=[[UIView alloc] initWithFrame:part.bounds];
-        surface.tag=19043;
-        for(int layer=0;layer<2;layer++){
-            if(layer && legacy && i!=0)break;
-            CGRect uv=layer?outer[i]:base[mirror?i-1:i];
-            CGImageRef crop=CGImageCreateWithImageInRect(skin.CGImage,uv);
-            if(!crop)continue;
-            CALayer *pixels=[CALayer layer];
-            pixels.frame=surface.bounds;
-            pixels.contents=(__bridge id)crop;
-            pixels.magnificationFilter=kCAFilterNearest;
-            [surface.layer addSublayer:pixels];
-            CGImageRelease(crop);
-        }
-        if(mirror)surface.transform=CGAffineTransformMakeScale(-1,1);
-        [part addSubview:surface];
+        CATransformLayer *joint=[CATransformLayer layer];
+        joint.position=CGPointMake(DragonBones[i].x*10,(DragonBones[i].pivot-16)*10);
+        [_root addSublayer:joint];[parts addObject:joint];
     }
+    _bones=parts;
+    [self applySkin:nil];
+    return self;
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    CGFloat scale=MIN(self.bounds.size.width/144,self.bounds.size.height/232);
-    self.rig.center=CGPointMake(CGRectGetMidX(self.bounds),CGRectGetMidY(self.bounds));
-    self.rig.transform=CGAffineTransformMakeScale(scale,scale);
+    CGFloat s=MIN(self.bounds.size.width/208,self.bounds.size.height/346);
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    self.root.position=CGPointMake(CGRectGetMidX(self.bounds),CGRectGetMidY(self.bounds));
+    CATransform3D pose=CATransform3DMakeScale(s,s,s);
+    pose=CATransform3DRotate(pose,-.10,1,0,0);
+    self.root.transform=CATransform3DRotate(pose,-.31,0,1,0);
+    self.shadow.frame=CGRectMake(self.root.position.x-80*s,self.root.position.y+151*s,160*s,19*s);
+    self.shadow.cornerRadius=9*s;
+    [CATransaction commit];
 }
-- (void)move:(UIView *)part values:(NSArray *)values {
-    CAKeyframeAnimation *a=[CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];
-    a.values=values;a.duration=1.45;a.calculationMode=kCAAnimationCubic;
-    [part.layer addAnimation:a forKey:@"gesture"];
+// UV origin is the front face. Each plane is individually backface culled.
+- (void)box:(DragonBone)b on:(CATransformLayer *)joint image:(CGImageRef)image
+         uv:(CGRect)uv mirror:(BOOL)mirror inflate:(CGFloat)inflate {
+    CGFloat u=uv.origin.x,v=uv.origin.y,d=b.d,w=b.w,h=b.h;
+    CGRect rects[]={uv,{u+w+d,v,w,h},{u-d,v,d,h},{u+w,v,d,h},{u,v-d,w,d},{u+w,v-d,w,d}};
+    CGFloat W=w*10+inflate,H=h*10+inflate,D=d*10+inflate;
+    CGFloat faces[][8]={
+        {0,0,D/2,W,H,0,0,0},{0,0,-D/2,W,H,0,M_PI,.22},
+        {-W/2,0,0,D,H,0,-M_PI_2,.08},{W/2,0,0,D,H,0,M_PI_2,.24},
+        {0,-H/2,0,W,D,M_PI_2,0,0},{0,H/2,0,W,D,-M_PI_2,0,.32}
+    };
+    for(int k=0;k<6;k++){
+        CGFloat *f=faces[k];
+        int side=mirror && (k==2||k==3)?5-k:k;
+        CGImageRef pixels=CGImageCreateWithImageInRect(image,rects[side]);
+        if(!pixels)continue;
+        CALayer *face=[CALayer layer];
+        face.doubleSided=NO;
+        face.bounds=CGRectMake(0,0,f[3],f[4]);
+        face.position=CGPointMake(f[0],b.offset*10+f[1]);
+        CATransform3D t=CATransform3DMakeTranslation(0,0,f[2]);
+        t=CATransform3DRotate(t,f[5],1,0,0);
+        face.transform=CATransform3DRotate(t,f[6],0,1,0);
+        face.magnificationFilter=kCAFilterNearest;
+        face.contents=(__bridge id)pixels;
+        CGImageRelease(pixels);
+        if(mirror){
+            CALayer *flipped=[CALayer layer];
+            flipped.frame=face.bounds;flipped.contents=face.contents;face.contents=nil;
+            flipped.magnificationFilter=kCAFilterNearest;
+            flipped.transform=CATransform3DMakeScale(-1,1,1);[face addSublayer:flipped];
+        }
+        if(f[7] && !inflate){
+            CALayer *shade=[CALayer layer];shade.frame=face.bounds;
+            shade.backgroundColor=[UIColor colorWithWhite:0 alpha:f[7]].CGColor;
+            [face addSublayer:shade];
+        }
+        [joint addSublayer:face];
+    }
+}
+- (void)applySkin:(UIImage *)skin {
+    if(!skin)skin=[UIImage imageNamed:@"DragonClassic"];
+    if(!skin.CGImage)return;
+    CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
+    CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
+    BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    for(int i=0;i<6;i++){
+        CATransformLayer *joint=self.bones[i];joint.sublayers=nil;
+        BOOL mirror=legacy && (i==3||i==5);
+        [self box:DragonBones[i] on:joint image:skin.CGImage uv:base[mirror?i-1:i] mirror:mirror inflate:0];
+        if(!legacy||i==0)
+            [self box:DragonBones[i] on:joint image:skin.CGImage uv:outer[i] mirror:NO inflate:i?5:10];
+    }
+    [CATransaction commit];
+}
+- (void)animate:(int)i axis:(NSString *)axis values:(NSArray *)values idle:(BOOL)idle {
+    CAKeyframeAnimation *a=[CAKeyframeAnimation animationWithKeyPath:[@"transform.rotation." stringByAppendingString:axis]];
+    a.values=values;a.duration=idle?3.5:1.5;a.calculationMode=kCAAnimationCubic;
+    a.additive=YES;
+    if(idle)a.repeatCount=HUGE_VALF;
+    [self.bones[i] addAnimation:a forKey:idle?@"idle":@"gesture"];
+}
+- (void)setMoving:(BOOL)moving {
+    if(_moving==moving)return;
+    _moving=moving;
+    if(!moving){
+        for(CALayer *joint in self.bones)[joint removeAllAnimations];
+        return;
+    }
+    [self animate:0 axis:@"y" values:@[@0,@.18,@.13,@0,@(-.09),@0] idle:YES];
+    [self animate:2 axis:@"x" values:@[@0,@.07,@0,@(-.07),@0] idle:YES];
+    [self animate:3 axis:@"x" values:@[@0,@(-.07),@0,@.07,@0] idle:YES];
 }
 - (void)performEmote:(NSInteger)kind {
-    for(UIView *part in @[self.arm,self.other,self.head,self.leg,self.foot])[part.layer removeAnimationForKey:@"gesture"];
-    if(UIAccessibilityIsReduceMotionEnabled())return;
+    if(UIAccessibilityIsReduceMotionEnabled()||!self.moving)return;
+    for(CALayer *part in self.bones)[part removeAnimationForKey:@"gesture"];
     if(kind==0){
-        [self move:self.arm values:@[@0,@2.4,@1.8,@2.55,@1.8,@2.45,@0]];
-        [self move:self.head values:@[@0,@(-.14),@(-.14),@0]];
+        [self animate:2 axis:@"z" values:@[@0,@2.4,@1.8,@2.55,@1.8,@2.45,@0] idle:NO];
+        [self animate:0 axis:@"z" values:@[@0,@(-.14),@(-.14),@0] idle:NO];
     }else if(kind==1){
-        [self move:self.arm values:@[@0,@2.35,@2.35,@2.35,@0]];
-        [self move:self.other values:@[@0,@(-2.35),@(-2.35),@(-2.35),@0]];
-        [self move:self.foot values:@[@0,@(-.42),@0,@(-.42),@0]];
+        [self animate:2 axis:@"z" values:@[@0,@2.3,@2.3,@0] idle:NO];
+        [self animate:3 axis:@"z" values:@[@0,@(-2.3),@(-2.3),@0] idle:NO];
+        [self animate:5 axis:@"x" values:@[@0,@.58,@0,@.58,@0] idle:NO];
     }else{
-        [self move:self.head values:@[@0,@.25,@(-.25),@.25,@(-.25),@0]];
-        [self move:self.arm values:@[@0,@1.6,@.2,@1.6,@.2,@0]];
-        [self move:self.other values:@[@0,@(-.2),@(-1.6),@(-.2),@(-1.6),@0]];
-        [self move:self.leg values:@[@0,@.4,@0,@.4,@0,@0]];
-        [self move:self.foot values:@[@0,@0,@(-.4),@0,@(-.4),@0]];
+        [self animate:0 axis:@"z" values:@[@0,@.21,@(-.21),@.21,@(-.21),@0] idle:NO];
+        [self animate:2 axis:@"z" values:@[@0,@1.6,@.2,@1.6,@.2,@0] idle:NO];
+        [self animate:3 axis:@"z" values:@[@0,@(-.2),@(-1.6),@(-.2),@(-1.6),@0] idle:NO];
+        [self animate:4 axis:@"x" values:@[@0,@.4,@(-.4),@.4,@(-.4),@0] idle:NO];
+        [self animate:5 axis:@"x" values:@[@0,@(-.4),@.4,@(-.4),@.4,@0] idle:NO];
     }
 }
 @end
