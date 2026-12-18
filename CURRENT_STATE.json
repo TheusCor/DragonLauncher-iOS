@@ -4,8 +4,8 @@
   "checkpoint_date": "2026-12-18",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "f1000c02787dd1b49882784ba83fabef359788e6",
-  "revision": "43 R22",
+  "code_sha": "971b6610accf25bf46451f985fac056e81da4463",
+  "revision": "43 R23",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -14,6 +14,35 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50231445295,
+      "sha": "971b6610accf25bf46451f985fac056e81da4463",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-18",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50231445295",
+      "job_id": 154922190446,
+      "artifacts": [
+        {
+          "id": 17199206636,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 44243952,
+          "expired": false,
+          "expires": "2026-12-25T05:39:31Z",
+          "digest": "sha256:9318537f46001c8a37f971f4f1309b335a6c4948f1e069acf7048febe365a415",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50231445295/artifacts/17199206636"
+        },
+        {
+          "id": 17198029612,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 199560181,
+          "expired": false,
+          "expires": "2026-12-25T05:39:19Z",
+          "digest": "sha256:ad7bc948a5f084c6666b133eb3efd560aef8e2b719aa534ffaaf30c45b1f3a90",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50231445295/artifacts/17198029612"
+        }
+      ]
+    },
     {
       "id": 50216898043,
       "sha": "f1000c02787dd1b49882784ba83fabef359788e6",
@@ -505,10 +534,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico. R19 aguarda iPhone 15. R20 e R21 sem homologação física. R22 pendente no iPhone.",
-  "authorized_work": "Home R22 com luz direcional e sombras pré-calculadas, filtros Core Image CIExposureAdjust e CIVignette por troca de cenário. Cachoeira com movimento contínuo e duas camadas de folhagem em Core Animation. Pausas por acessibilidade, energia, temperatura e ciclo da Home. Nick pixelado pelo nome da conta, sem prefixo Demo., com toque de 44 pt e opção de troca preservados. Fonte padrão para nomes fora do alfabeto suportado. Mantidos avatar e skins da R21. Sem mudanças no renderizador do jogo, Java ou JIT.",
-  "next_action": "Validar R22 no iPhone 15 com Xbox em uma sessão. Comparar iluminação e alinhamento da água e folhas nas três paisagens. Verificar nick curto e longo, troca de conta e seleção sem conta. Conferir pausas das animações. Verificar volume, laterais, transparência, repouso e emotes. Comparar com e sem JAR vanilla, trocar conta durante leitura, restaurar skin e confirmar prioridade do PNG. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
-  "rollback_sha": "ca0891baa695d0ce7f7c973cd5cfbf191657c7d3",
+  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico. R19 aguarda iPhone 15. R20 e R21 sem homologação física. R22 pendente no iPhone. R23 pendente no iPhone.",
+  "authorized_work": "Home principal em paisagem no iPhone sem atalho de três pontos. Mantida tela clássica como fallback em área insuficiente e em outros dispositivos. Personagem 15% menor com cotovelos segmentados, repouso com respiração a partir da cintura, olhar por hover, arrasto e cursor nativo do controle. Tocar no personagem abre cinco emotes. Movimento de quatro grupos de copas por profundidade usando projeção da geometria das árvores. Ajustados recortes, encosta e margem do lago. Conta apresentada a partir do controlador visível, seletor sem perfis abre Perfis. Sem alteração em Java, JIT, mundos ou emotes do jogo.",
+  "next_action": "Validar R23 no iPhone 15 com Xbox em uma sessão. Testar os 11 botões, ida e volta das páginas, abrir conta pela Home e por Jogar, perfil vazio, hover e arrasto, modo mouse no controle, cinco emotes, escala e respiração sem deslizar pés. Comparar iluminação e alinhamento da água e folhas nas três paisagens. Verificar nick curto e longo, troca de conta e seleção sem conta. Conferir pausas das animações. Verificar volume, laterais, transparência, repouso e emotes. Comparar com e sem JAR vanilla, trocar conta durante leitura, restaurar skin e confirmar prioridade do PNG. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
+  "rollback_sha": "f1000c02787dd1b49882784ba83fabef359788e6",
   "pending_backlog": [
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
@@ -557,13 +586,18 @@
   },
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
+    "Natives/DragonLobby.h",
     "Natives/DragonValley.h",
     "Natives/LauncherProfilesViewController.m",
     "Natives/LauncherMenuViewController.m",
+    "Natives/LauncherNavigationController.m",
+    "Natives/input/DragonNativeGamepad.m",
+    "scripts/dragon_home_landscapes.py",
     "scripts/dragon_valley.py",
+    "scripts/dragon_rig.py",
     "scripts/prepare_dragon_artwork.py",
     ".github/workflows/dragon-identity.yml",
-    "tests/dragon_build43_r22_test.py"
+    "tests/dragon_build43_r23_test.py"
   ],
-  "local_tests": "12 C e 33 Python passaram localmente. A verificação do MP4 original foi concluída no CI. Prévia HTML simulada em Node, vídeo com 192 quadros do Blender e composição aproximada, sem teste visual de navegador ou aparelho."
+  "local_tests": "12 C e 34 Python passaram localmente. O CI verificou o MP4 original. Lógica da prévia HTML simulada em Node, 380 quadros do Blender conferidos por amostragem. Prévia sem validação visual no navegador ou iPhone."
 }

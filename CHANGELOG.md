@@ -322,3 +322,11 @@ Branch alpha-v0.3-controls, código f1000c02787dd1b49882784ba83fabef359788e6. [A
 Home R22 com luz direcional e sombras pré-calculadas, filtros Core Image CIExposureAdjust e CIVignette por troca de cenário. Cachoeira com movimento contínuo e duas camadas de folhagem em Core Animation. Pausas por acessibilidade, energia, temperatura e ciclo da Home. Nick pixelado pelo nome da conta, sem prefixo Demo., com toque de 44 pt e opção de troca preservados. Fonte padrão para nomes fora do alfabeto suportado. Mantidos avatar e skins da R21. Sem mudanças no renderizador do jogo, Java ou JIT.
 
 Prévias Dragon-R22.html, Dragon-R22.jpg e Dragon-R22.mp4 entregues separadamente. TheusCor é o exemplo da prévia. No aplicativo o nome é dinâmico.
+
+## 18/12/2026 — Build 43 R23
+
+Branch alpha-v0.3-controls, código 971b6610accf25bf46451f985fac056e81da4463. [Alpha 50231445295](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50231445295) concluído com sucesso. 47 testes (12 C e 35 Python), Full e Slim verificados.
+
+Home principal em paisagem no iPhone sem atalho de três pontos. Mantida tela clássica como fallback em área insuficiente e em outros dispositivos. Personagem 15% menor com cotovelos segmentados, repouso com respiração a partir da cintura, olhar por hover, arrasto e cursor nativo do controle. Tocar no personagem abre cinco emotes. Movimento de quatro grupos de copas por profundidade usando projeção da geometria das árvores. Ajustados recortes, encosta e margem do lago. Conta apresentada a partir do controlador visível, seletor sem perfis abre Perfis. Sem alteração em Java, JIT, mundos ou emotes do jogo.
+
+Vídeo de referência enviado pelo proprietário. Respiração e olhar próprios. Adaptações locais dos emotes Look Around e Jump de Kale Ko, CC0-1.0, https://github.com/KosmX/Emotecraft-emotes/tree/3a0b644eb896542dc6c2c8fe519bf5a9e00a8a5f/emotes. Sem uso do motor do mod ou arquivos de animação das versões recentes do Minecraft. Prévias Dragon-R23.html, Dragon-R23.jpg, Dragon-R23.mp4 e Dragon-R23.blend entregues separadamente.
