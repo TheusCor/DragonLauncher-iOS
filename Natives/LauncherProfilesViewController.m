@@ -359,7 +359,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 }
 
 // An app-owned modal keeps the native gamepad scope isolated from the lobby.
+#import "DragonCatalog.h"
+
 @interface DragonLobbyChoices : UIViewController
+@property(nonatomic,strong) NSArray<NSData *> *skins;
 @property(nonatomic,copy) NSArray<NSString *> *rows;
 @property(nonatomic,copy) void (^choice)(NSInteger);
 @property(nonatomic,strong) UIView *card;
@@ -381,6 +384,15 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (UIButton *)row:(NSString *)name index:(NSInteger)index {
     UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];
     b.tag=index;
+    if(index>=2 && index-2<self.skins.count && self.skins.count){
+        UIImage *png=[UIImage imageWithData:self.skins[index-2]];
+        CGImageRef face=CGImageCreateWithImageInRect(png.CGImage,CGRectMake(8,8,8,8));
+        if(face){
+            UIImageView *thumbnail=[[UIImageView alloc] initWithFrame:CGRectMake(8,6,32,32)];
+            thumbnail.layer.magnificationFilter=kCAFilterNearest;
+            thumbnail.image=[UIImage imageWithCGImage:face];[b addSubview:thumbnail];CGImageRelease(face);
+        }
+    }
     [b setTitle:name forState:UIControlStateNormal];
     b.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     b.titleLabel.lineBreakMode=NSLineBreakByTruncatingMiddle;
@@ -431,6 +443,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,strong) UIScrollView *classicScroll;
 @property(nonatomic,strong) DragonLobbyAvatar *figure;
 @property(nonatomic,strong) DragonValley *scenery;
+@property(nonatomic,strong) UIImageView *ground;
 @property(nonatomic,strong) UIImageView *mark;
 @property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
@@ -718,7 +731,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     btn.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightBold];
     if(icon){
         // A small visible tile inside the full 44-point hit target.
-        UIView *tile=[[UIView alloc] initWithFrame:CGRectMake(4,4,36,36)];
+        UIView *tile=[[UIView alloc] initWithFrame:CGRectMake(6,6,32,32)];
         tile.userInteractionEnabled=NO;
         tile.backgroundColor=btn.backgroundColor;
         tile.layer.cornerRadius=10;
@@ -732,7 +745,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
             btn.titleLabel.lineBreakMode=NSLineBreakByClipping;
             [btn setTitleColor:[UIColor colorWithRed:1 green:.54 blue:.51 alpha:1] forState:UIControlStateHighlighted];
         }
-        UIImageSymbolConfiguration *style=[UIImageSymbolConfiguration configurationWithPointSize:16 weight:UIImageSymbolWeightSemibold];
+        UIImageSymbolConfiguration *style=[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightSemibold];
         [btn setImage:[UIImage systemImageNamed:icon withConfiguration:style] forState:UIControlStateNormal];
     }
     else [btn setTitle:name forState:UIControlStateNormal];
@@ -754,7 +767,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (void)makeLobby {
     self.lobby=[[UIView alloc] initWithFrame:self.view.bounds];
     self.lobby.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    self.lobby.backgroundColor=UIColor.blackColor;
+    self.lobby.backgroundColor=[UIColor colorWithRed:.18 green:.15 blue:.37 alpha:1];
     [self.view addSubview:self.lobby];
     self.lobby.clipsToBounds=YES;
     NSInteger saved=[NSUserDefaults.standardUserDefaults integerForKey:@"dragon.home.scene"];
@@ -769,9 +782,11 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.scenery=[[DragonValley alloc] initWithFrame:self.lobby.bounds];
     self.scenery.contentMode=UIViewContentModeScaleAspectFill;self.scenery.clipsToBounds=YES;
     [self.lobby addSubview:self.scenery];
+    self.ground=[UIImageView new];self.ground.layer.magnificationFilter=kCAFilterNearest;
+    [self.lobby addSubview:self.ground];
     [self updateScenery];
     self.shade=[CAGradientLayer layer];
-    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.29].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.38].CGColor];
+    self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.17].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.18].CGColor];
     [self.scenery.layer addSublayer:self.shade];
     self.mark=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
     self.mark.contentMode=UIViewContentModeScaleAspectFit;[self.lobby addSubview:self.mark];
@@ -781,7 +796,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self.lobby addSubview:self.wordmark];
     self.routeBar=[self lobbyPanel];
     self.launchCard=[self lobbyPanel];
-    self.packButton=[self lobbyButton:@"Modpacks" icon:@"shippingbox" action:@selector(openModpacks)];
+    self.packButton=[self lobbyButton:@"Mods" icon:@"shippingbox" action:@selector(openModpacks)];
     self.shortcuts=@[self.packButton,[self lobbyButton:@"Notícias" icon:@"bell.fill" action:@selector(openNews)],
         [self lobbyButton:@"Perfis" icon:@"person.crop.rectangle" action:@selector(openProfiles)],
         [self lobbyButton:@"Controles" icon:@"gamecontroller.fill" action:@selector(openControls)],
@@ -905,23 +920,41 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         });
     });
 }
+- (NSArray<NSData *> *)skinHistory {
+    NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
+    NSString *key=[self skinKey];
+    NSMutableArray *history=[[prefs arrayForKey:[@"gallery." stringByAppendingString:key]] mutableCopy]?:[NSMutableArray array];
+    NSData *current=[prefs dataForKey:key];
+    if(current && ![history containsObject:current])[history insertObject:current atIndex:0];
+    return history;
+}
 - (void)presentChoices:(NSString *)title rows:(NSArray<NSString *> *)rows choice:(void (^)(NSInteger))choice {
     if(self.presentedViewController)return;
     DragonLobbyChoices *panel=[DragonLobbyChoices new];
     panel.modalPresentationStyle=UIModalPresentationOverFullScreen;
     panel.modalTransitionStyle=UIModalTransitionStyleCrossDissolve;
+    if([title hasPrefix:@"Skins locais"])panel.skins=[self skinHistory];
     panel.title=title;panel.rows=rows;panel.choice=choice;
     [self presentViewController:panel animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
 }
 - (void)skinOptions:(UIButton *)sender {
-    [self presentChoices:@"Skin local  ·  Prévia desta conta" rows:@[@"Importar PNG  64×64 ou 64×32",@"Restaurar skin clássica"] choice:^(NSInteger i){
+    NSString *account=[self skinKey];
+    NSArray *saved=[self skinHistory];
+    NSData *current=[NSUserDefaults.standardUserDefaults dataForKey:account];
+    NSMutableArray *names=[@[@"Importar PNG  64×64 ou 64×32",@"Restaurar skin clássica"] mutableCopy];
+    for(NSUInteger n=0;n<saved.count;n++)
+        [names addObject:[NSString stringWithFormat:@"Skin %lu%@",(unsigned long)n+1,[current isEqual:saved[n]]?@"   ✓":@""]];
+    [self presentChoices:@"Skins locais  ·  Prévia desta conta" rows:names choice:^(NSInteger i){
+        if(![account isEqualToString:[self skinKey]])return;
         if(i==0){
             UIDocumentPickerViewController *picker=[[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.png"] inMode:UIDocumentPickerModeImport];
             self.importSkinKey=[self skinKey];
             picker.delegate=self;
             [self presentViewController:picker animated:YES completion:nil];
         }else{
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
+            [NSUserDefaults.standardUserDefaults setObject:saved forKey:[@"gallery." stringByAppendingString:account]];
+            if(i==1)[NSUserDefaults.standardUserDefaults removeObjectForKey:[self skinKey]];
+            else if(i>=2 && i-2<saved.count)[NSUserDefaults.standardUserDefaults setObject:saved[i-2] forKey:account];
             self.displayedSkinKey=nil;[self reloadSkin];
         }
     }];
@@ -940,6 +973,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
        CGImageGetHeight(skin.CGImage)==bytes[23]){
         NSData *png=UIImagePNGRepresentation(skin);
         if(png){
+            NSMutableArray *history=[[self skinHistory] mutableCopy];
+            [history removeObject:png];[history insertObject:png atIndex:0];
+            while(history.count>8)[history removeLastObject];
+            [NSUserDefaults.standardUserDefaults setObject:history forKey:[@"gallery." stringByAppendingString:self.importSkinKey]];
             [NSUserDefaults.standardUserDefaults setObject:png forKey:self.importSkinKey];
             self.displayedSkinKey=nil;[self reloadSkin];return;
         }
@@ -969,6 +1006,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [sidebarViewController selectAccount:sender];
 }
 - (void)updateScenery {
+    self.ground.image=DLGrass(self.sceneIndex);
     [self.scenery scene:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
 }
 - (void)cycleScenery {
@@ -999,18 +1037,19 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [CATransaction begin];[CATransaction setDisableActions:YES];self.shade.frame=self.scenery.bounds;[CATransaction commit];
     self.mark.frame=CGRectMake(x,y,44,44);
     BOOL labels=w>=640;
-    CGFloat slot=labels?104:50, left=x+floor((w-3*slot)/2);
+    CGFloat slot=labels?104:50;slot=labels?90:slot;
+    CGFloat left=x+floor((w-3*slot)/2);
     CGFloat titleWidth=left-x-55;
     self.wordmark.hidden=titleWidth<123;
     self.wordmark.frame=CGRectMake(x+47,y,MIN(176,titleWidth),44);
-    self.routeBar.frame=CGRectMake(left,y,slot*3,48);
+    self.routeBar.frame=CGRectMake(left,y+5,slot*3,34);
     NSArray<UIButton *> *routes=@[self.packButton,self.shortcuts[2],self.shortcuts[3]];
     for(NSInteger i=0;i<3;i++){
         UIButton *btn=routes[i];
         NSString *title=labels?[@"  " stringByAppendingString:btn.accessibilityLabel]:nil;
         if(![btn.currentTitle isEqualToString:title] && (title || btn.currentTitle))
             [btn setTitle:title forState:UIControlStateNormal];
-        btn.frame=CGRectMake(left+slot*i,y,slot,48);
+        btn.frame=CGRectMake(left+slot*i,y,slot,44);
     }
     self.shortcuts[1].frame=CGRectMake(right-88,y+2,44,44);
     self.shortcuts[4].frame=CGRectMake(right-44,y+2,44,44);
@@ -1023,8 +1062,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.gestureButton.frame=CGRectMake(x+44,b-44,44,44);
     self.skinButton.frame=CGRectMake(x+88,b-44,44,44);
     CGFloat tagWidth=MIN(186,w*.30);
-    CGFloat actorHeight=floor(MIN(h-94,w*.34*346./208.)*.85);
-    CGFloat crown=b-1-actorHeight;
+    CGFloat actorHeight=floor(MIN((h-94)*.85,(w*.5-134)*346./241.));
+    CGFloat crown=b-floor(h*.048)-actorHeight;
+    CGFloat floorY=crown+actorHeight*.96;
+    self.ground.frame=CGRectMake(0,floorY-h*.125,self.lobby.bounds.size.width,self.lobby.bounds.size.height-floorY+h*.125);
     self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,crown-43,tagWidth,44);
     self.figure.frame=CGRectMake(x+w*.33,crown,w*.34,actorHeight);
 }
@@ -1367,9 +1408,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (void)openControls { [self openDragonPage:4]; }
 - (void)openModpacks {
     if (![self.dragonNav dragonCanSelectProfile]) return;
-    ModpackInstallViewController *vc = [ModpackInstallViewController new];
-    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
-    [self presentViewController:nav animated:YES completion:nil];
+    DragonCatalog *catalog=[DragonCatalog new];
+    catalog.modalPresentationStyle=UIModalPresentationFullScreen;
+    [self presentViewController:catalog animated:YES completion:nil];
 }
 
 @end

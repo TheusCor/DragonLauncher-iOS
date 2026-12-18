@@ -1,4 +1,5 @@
 #pragma once
+#import "DragonCompanion.h"
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 
@@ -13,6 +14,11 @@ static const DragonBone DragonBones[]={
 @property(nonatomic,strong) NSArray<CATransformLayer *> *bones;
 @property(nonatomic,strong) CALayer *shadow;
 @property(nonatomic) BOOL moving;
+@property(nonatomic,strong) DLWolf *wolf;
+@property(nonatomic,strong) CALayer *lids,*wolfShade;
+@property(nonatomic) NSUInteger gestureTicket;
+@property(nonatomic) BOOL tracking,acting;
+- (void)life:(BOOL)active;
 - (void)applySkin:(UIImage *)skin;
 - (void)performEmote:(NSInteger)kind;
 @end
@@ -23,7 +29,13 @@ static const DragonBone DragonBones[]={
     self.userInteractionEnabled=NO;
     _shadow=[CALayer layer];_shadow.backgroundColor=[UIColor colorWithWhite:0 alpha:.34].CGColor;
     [self.layer addSublayer:_shadow];
+    _wolf=[DLWolf new];
+    _wolfShade=[CALayer layer];_wolfShade.backgroundColor=[UIColor colorWithWhite:0 alpha:.32].CGColor;
+    [self.layer addSublayer:_wolfShade];
     _root=[CATransformLayer layer];[self.layer addSublayer:_root];
+    [_root addSublayer:_wolf.body];
+    _wolf.body.position=CGPointMake(-161,154);
+    _wolf.body.zPosition=46;
     _lift=[CATransformLayer layer];[_root addSublayer:_lift];
     _waist=[CATransformLayer layer];_waist.position=CGPointMake(0,40);[_lift addSublayer:_waist];
     _gaze=[CATransformLayer layer];_gaze.position=CGPointMake(0,-120);[_waist addSublayer:_gaze];
@@ -54,6 +66,11 @@ static const DragonBone DragonBones[]={
     self.root.transform=CATransform3DRotate(pose,-.31,0,1,0);
     self.shadow.frame=CGRectMake(self.root.position.x-80*s,self.root.position.y+151*s,160*s,19*s);
     self.shadow.cornerRadius=9*s;
+    self.shadow.shadowColor=UIColor.blackColor.CGColor;self.shadow.shadowOpacity=.65;
+    self.shadow.shadowOffset=CGSizeMake(12*s,4*s);self.shadow.shadowRadius=6*s;
+    self.wolfShade.bounds=CGRectMake(0,0,126*s,16*s);
+    self.wolfShade.position=CGPointMake(self.root.position.x-167*s,self.root.position.y+154*s);
+    self.wolfShade.cornerRadius=8*s;
     [CATransaction commit];
 }
 // UV origin is the front face. Each plane is individually backface culled.
@@ -106,6 +123,7 @@ static const DragonBone DragonBones[]={
 - (void)applySkin:(UIImage *)skin {
     if(!skin)skin=[UIImage imageNamed:@"DragonClassic"];
     if(!skin.CGImage)return;
+    self.lids=nil;
     CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
     CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
     BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
@@ -127,7 +145,36 @@ static const DragonBone DragonBones[]={
                 [self box:bone on:piece image:skin.CGImage uv:outer[i] mirror:NO inflate:i?5:10];
         }
     }
+    // Cover only the two eye windows with texels from the cheeks.
+    self.lids=[CALayer layer];self.lids.frame=CGRectMake(-40,-80,80,80);
+    self.lids.zPosition=40.4;self.lids.doubleSided=NO;self.lids.opacity=0;
+    for(int i=1;i<=5;i+=4){
+        CGImageRef patch=CGImageCreateWithImageInRect(skin.CGImage,CGRectMake(8+i,13,2,1));
+        if(!patch)continue;
+        CALayer *lid=[CALayer layer];lid.frame=CGRectMake(i*10,40,20,10);
+        lid.contents=(__bridge id)patch;CGImageRelease(patch);lid.magnificationFilter=kCAFilterNearest;
+        [self.lids addSublayer:lid];
+    }
+    [self.bones[0] addSublayer:self.lids];
     [CATransaction commit];
+    [self life:self.moving && !self.acting];
+}
+- (void)life:(BOOL)active {
+    for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolfShade])
+        for(NSString *key in layer.animationKeys)if([key hasPrefix:@"life."])[layer removeAnimationForKey:key];
+    [self.lids removeAllAnimations];[self.wolf animate:active];
+    if(!active)return;
+    DLCycle(self.lids,@"opacity",@[@0,@.26,@.265,@.28,@.285,@.77,@.775,@.79,@.795,@1],
+        @[@0,@0,@1,@1,@0,@0,@1,@1,@0,@0],7.4);
+    DLCycle(self.wolfShade,@"transform.translation.x",@[@0,@.21,@.33,@.60,@.72,@1],
+        @[@0,@0,@(42*self.root.transform.m11),@(42*self.root.transform.m11),@0,@0],18);
+    NSArray *t=@[@0,@.10,@.21,@.33,@.41,@.46,@.51,@.57,@.68,@.87,@1];
+    if(!self.tracking){
+        DLCycle(self.bones[0],@"transform.rotation.y",t,@[@0,@.62,@.38,@(-.64),@(-.64),@(-.60),@(-.63),@(-.64),@0,@.38,@0],18);
+        DLCycle(self.bones[0],@"transform.rotation.x",t,@[@0,@.23,@.08,@(-.55),@(-.59),@(-.51),@(-.57),@(-.54),@0,@0,@0],18);
+    }
+    DLCycle(self.bones[2],@"transform.rotation.z",t,@[@0,@0,@0,@.53,@.46,@.59,@.46,@.57,@0,@0,@0],18);
+    DLCycle(self.bones[6],@"transform.rotation.x",t,@[@0,@0,@0,@.50,@.33,@.54,@.33,@.51,@0,@0,@0],18);
 }
 - (void)track:(CALayer *)joint path:(NSString *)path frames:(NSArray *)frames idle:(BOOL)idle {
     CAKeyframeAnimation *a=[CAKeyframeAnimation animationWithKeyPath:path];
@@ -140,6 +187,12 @@ static const DragonBone DragonBones[]={
 }
 - (void)lookAt:(CGPoint)point tracking:(BOOL)tracking {
     if(!self.moving)return;
+    if(self.tracking!=tracking){
+        self.tracking=tracking;
+        if(tracking)for(NSString *key in self.bones[0].animationKeys)
+            if([key hasPrefix:@"life."])[self.bones[0] removeAnimationForKey:key];
+        if(!tracking && !self.acting)[self life:YES];
+    }
     CGFloat dx=point.x-CGRectGetMidX(self.bounds);
     CGFloat dy=point.y-self.bounds.size.height*.16;
     CGFloat radius=MAX(50,self.bounds.size.height*.61);
@@ -152,6 +205,8 @@ static const DragonBone DragonBones[]={
 - (void)setMoving:(BOOL)moving {
     if(_moving==moving)return;
     _moving=moving;
+    self.tracking=NO;self.acting=NO;self.gestureTicket++;
+    [self life:moving];
     if(!moving){
         [CATransaction begin];[CATransaction setDisableActions:YES];
         self.gaze.transform=CATransform3DIdentity;[self.shadow removeAllAnimations];
@@ -182,6 +237,12 @@ static const DragonBone DragonBones[]={
 }
 - (void)performEmote:(NSInteger)kind {
     if(UIAccessibilityIsReduceMotionEnabled())return;
+    self.acting=YES;[self life:NO];
+    NSUInteger ticket=++self.gestureTicket;
+    __weak DragonLobbyAvatar *owner=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)((kind==3?5.05:1.72)*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+        if(ticket==owner.gestureTicket){owner.acting=NO;if(owner.moving)[owner life:YES];}
+    });
     for(CALayer *part in self.bones)
         for(NSString *key in part.animationKeys)if([key hasPrefix:@"act."])[part removeAnimationForKey:key];
     [self.shadow removeAllAnimations];

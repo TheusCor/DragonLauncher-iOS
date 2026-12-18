@@ -49,12 +49,41 @@ static UIImage *DragonNamePlate(NSString *name) {
 }
 
 // Core Image runs once per scene change. Motion only composites small texture layers.
+// An anchored strip of terrain in front of the moving valley.
+static UIImage *DLGrass(NSInteger theme) {
+    static UIImage *tiles[3];
+    if(tiles[theme])return tiles[theme];
+    UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;
+    UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(320,38) format:fmt];
+    tiles[theme]=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){
+        uint32_t seed=123;
+        for(int x=0;x<320;x++){
+            int rim=9+(int)(3*sin(x*.044))+((x/16)%3);
+            for(int y=rim;y<38;y++){
+                seed=1664525*seed+1013904223;
+                CGFloat sun=.81+.13*cos(x*.055+y*.16)+.12*sin((x/8)*.64+y/4)+.20*(seed>>24)/255.-.009*(y-rim);
+                if(y==rim)sun+=.15;
+                if(theme==1)CGContextSetRGBFillColor(ctx.CGContext,.12*sun,.30*sun,.34*sun,1);
+                else CGContextSetRGBFillColor(ctx.CGContext,(theme==0?.61:.40)*sun,.77*sun,.18*sun,1);
+                CGContextFillRect(ctx.CGContext,CGRectMake(x,y,1,1));
+            }
+            if((seed>>24)<42 && (x<134||x>185)){
+                CGContextSetRGBFillColor(ctx.CGContext,.64,.87,.24,theme==1?.22:.92);
+                CGContextFillRect(ctx.CGContext,CGRectMake(x,rim-4,1,5));
+                CGContextFillRect(ctx.CGContext,CGRectMake(x+1,rim-2,1,3));
+            }
+        }
+    }];
+    return tiles[theme];
+}
+
 @interface DragonValley : UIImageView
 @property(nonatomic,strong) CALayer *world,*flow,*leftBough,*rightBough;
 @property(nonatomic) NSUInteger generation;
 @property(nonatomic,strong) NSArray<CALayer *> *crowns;
 - (void)scene:(NSString *)asset;
-@property(nonatomic,strong) CALayer *flyer;
+@property(nonatomic,strong) CALayer *flyer,*flame;
+@property(nonatomic) BOOL revealed;
 @property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
 - (void)gentleWind;
 - (void)wind:(BOOL)active;
@@ -76,17 +105,79 @@ static UIImage *DragonNamePlate(NSString *name) {
     _flyer=[CALayer layer];_flyer.bounds=CGRectMake(0,0,82,60);_flyer.position=CGPointMake(-80,120);
     [_world addSublayer:_flyer];
     _farWing=[CAShapeLayer layer];_nearWing=[CAShapeLayer layer];
-    _farWing.fillColor=[UIColor colorWithRed:.29 green:.12 blue:.18 alpha:1].CGColor;
-    _nearWing.fillColor=[UIColor colorWithRed:.14 green:.065 blue:.11 alpha:1].CGColor;
+    _farWing.fillColor=[UIColor colorWithRed:.27 green:.20 blue:.39 alpha:1].CGColor;
+    _nearWing.fillColor=[UIColor colorWithRed:.125 green:.095 blue:.20 alpha:1].CGColor;
     [_flyer addSublayer:_farWing];
-    CAShapeLayer *body=[CAShapeLayer layer];
-    UIBezierPath *p=[UIBezierPath bezierPath];[p moveToPoint:CGPointMake(0,36)];
-    [p addCurveToPoint:CGPointMake(38,27) controlPoint1:CGPointMake(14,44) controlPoint2:CGPointMake(23,28)];
-    const CGPoint ridge[]={{41,24},{43,27},{48,23},{48,27},{55,26},{60,21},{57,17},{65,20},{69,18},{68,21},{76,23},{75,26},{66,26},{58,31},{52,32},{55,36},{48,33},{40,33},{35,38},{30,37},{35,33}};
-    for(NSUInteger i=0;i<sizeof(ridge)/sizeof(*ridge);i++)[p addLineToPoint:ridge[i]];
-    [p addCurveToPoint:CGPointMake(0,36) controlPoint1:CGPointMake(23,32) controlPoint2:CGPointMake(12,48)];
-    [p closePath];body.path=p.CGPath;body.fillColor=_nearWing.fillColor;
-    [_flyer addSublayer:body];[_flyer addSublayer:_nearWing];
+    void (^block)(CGFloat,CGFloat,CGFloat,CGFloat,int)=^(CGFloat x,CGFloat y,CGFloat w,CGFloat h,int rgb){
+        CALayer *b=[CALayer layer];b.frame=CGRectMake(x,y,w,h);
+        b.backgroundColor=[UIColor colorWithRed:(rgb>>16)/255. green:((rgb>>8)&255)/255. blue:(rgb&255)/255. alpha:1].CGColor;
+        [self.flyer addSublayer:b];
+    };
+    for(int i=0;i<9;i++){
+        CGFloat y=32+5*cos(.49*i)-.54*i;
+        block(4*i,y,5,2+i*.47,0x211831);block(4*i,y,4,1,0x63547b);
+    }
+    block(34,24,23,10,0x181326);block(34,24,23,2,0x594572);
+    for(int i=0;i<2;i++){
+        block(35+i*15,32,4,6,0x201632);block(36+i*15,36,6,2,0x201632);
+        block(54+i*5,23-i*3,7,7,0x211a30);block(54+i*5,21-i*3,3,2,0x807393);
+        block(60+i*6,13+i,3,6,0xaea0b4);
+    }
+    block(62,17,11,10,0x15101f);block(62,17,11,2,0x473d57);
+    block(71,21,8,5,0x20172a);block(71,27,7,2,0x171221);block(67,20,5,2,0xe259ff);
+    [_flyer addSublayer:_nearWing];
+    _flame=[CALayer layer];_flame.anchorPoint=CGPointMake(0,.5);_flame.position=CGPointMake(78,26);
+    _flame.bounds=CGRectMake(0,0,54,22);_flame.opacity=0;
+    _flame.transform=CATransform3DMakeRotation(.32,0,0,1);
+    for(int i=0;i<14;i++){
+        CALayer *spark=[CALayer layer];CGFloat size=i<9?4+i:5;
+        spark.frame=CGRectMake(i<9?i*5:(i-9)*6,11-size/2+2*sin(i*4.),size+3,size);
+        spark.backgroundColor=[UIColor colorWithRed:1 green:i<9?.31:.92 blue:.14 alpha:.88].CGColor;
+        [_flame addSublayer:spark];
+    }
+    _flame.shadowColor=UIColor.orangeColor.CGColor;_flame.shadowOpacity=.95;_flame.shadowRadius=6;
+    [_flyer addSublayer:_flame];
+}
+- (void)assemble {
+    if(self.revealed || self.bounds.size.height<150)return;
+    self.revealed=YES;
+    CALayer *mask=[CALayer layer];mask.frame=self.bounds;
+    CGFloat w=ceil(self.bounds.size.width/12),h=ceil(self.bounds.size.height/5);
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    __weak DragonValley *owner=self;
+    [CATransaction setCompletionBlock:^{if(owner.layer.mask==mask)owner.layer.mask=nil;}];
+    self.layer.mask=mask;
+    for(int y=0;y<5;y++)for(int x=0;x<12;x++){
+        CALayer *tile=[CALayer layer];tile.frame=CGRectMake(w*x,h*y,w+1,h+1);
+        tile.backgroundColor=UIColor.blackColor.CGColor;[mask addSublayer:tile];
+        CABasicAnimation *rise=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
+        rise.fromValue=@(h);rise.toValue=@0;
+        CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];
+        fade.fromValue=@0;fade.toValue=@1;
+        CAAnimationGroup *g=[CAAnimationGroup animation];g.animations=@[rise,fade];g.duration=.32;
+        g.beginTime=CACurrentMediaTime()+.077*y+.056*fabs(x-5.5)+.035*((x*7+y*3)%4);
+        g.fillMode=kCAFillModeBackwards;
+        [tile addAnimation:g forKey:@"chunk"];
+    }
+    [CATransaction commit];
+}
+- (void)breath:(BOOL)automatic {
+    if(![self.flyer animationForKey:@"pass"])return;
+    CAKeyframeAnimation *burn=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    burn.values=@[@0,@1,@.78,@1,@.68,@.9,@0];
+    CAKeyframeAnimation *jet=[CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+    jet.values=@[@.12,@.7,@1,@.83,@1.1,@.94,@.2];
+    burn.duration=jet.duration=1.28;
+    burn.beginTime=jet.beginTime=automatic?10.6:0;
+    CAAnimationGroup *burst=[CAAnimationGroup animation];burst.animations=@[burn,jet];
+    burst.duration=automatic?38:1.28;burst.repeatCount=automatic?HUGE_VALF:1;
+    [self.flame addAnimation:burst forKey:automatic?@"pass":@"tap"];
+}
+- (void)skyTap:(UITapGestureRecognizer *)tap {
+    CGPoint p=[tap locationInView:self];
+    CALayer *dragon=self.flyer.presentationLayer;
+    if(dragon && CGRectContainsPoint(CGRectInset(dragon.frame,-20,-20),[self.world convertPoint:p fromLayer:self.layer]))
+        [self breath:NO];
 }
 - (void)flyAcrossValley {
     if([self.flyer animationForKey:@"pass"])return;
@@ -98,8 +189,12 @@ static UIImage *DragonNamePlate(NSString *name) {
     CAKeyframeAnimation *bank=[CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
     bank.values=@[@.65,@.84,@1,@.74,@.53];bank.duration=15;
     CAAnimationGroup *flight=[CAAnimationGroup animation];
-    flight.animations=@[pass,bank];flight.duration=38;flight.repeatCount=HUGE_VALF;
+    CAKeyframeAnimation *roll=[CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.x"];
+    roll.values=@[@0,@(M_PI_2),@(M_PI),@(1.5*M_PI),@(2*M_PI)];
+    roll.beginTime=5.5;roll.duration=1.6;roll.additive=YES;
+    flight.animations=@[pass,bank,roll];flight.duration=38;flight.repeatCount=HUGE_VALF;
     [self.flyer addAnimation:flight forKey:@"pass"];
+    [self breath:YES];
     for(CAShapeLayer *wing in @[self.nearWing,self.farWing]){
         CGFloat d=wing==self.nearWing?0:12;
         NSMutableArray *poses=[NSMutableArray array];
@@ -115,6 +210,8 @@ static UIImage *DragonNamePlate(NSString *name) {
 }
 - (instancetype)initWithFrame:(CGRect)frame {
     if(!(self=[super initWithFrame:frame]))return nil;
+    self.userInteractionEnabled=YES;
+    [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(skyTap:)]];
     _world=[CALayer layer];_world.bounds=CGRectMake(0,0,1000,540);
     [self.layer addSublayer:_world];
     [self buildSkyDragon];
@@ -167,8 +264,9 @@ static UIImage *DragonNamePlate(NSString *name) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
         @autoreleasepool {
             CIImage *input=[CIImage imageWithCGImage:source.CGImage];
-            CIImage *lit=[input imageByApplyingFilter:@"CIExposureAdjust" withInputParameters:@{@"inputEV":dark?@(-.09):@(-.42)}];
-            CIImage *shaded=[lit imageByApplyingFilter:@"CIVignette" withInputParameters:@{@"inputIntensity":@.8,@"inputRadius":@1.7}];
+            CIImage *lit=[input imageByApplyingFilter:@"CIExposureAdjust" withInputParameters:@{@"inputEV":dark?@(-.03):@(-.12)}];
+            lit=[lit imageByApplyingFilter:@"CIColorControls" withInputParameters:@{@"inputSaturation":dark?@1.09:@1.26,@"inputContrast":@1.08}];
+            CIImage *shaded=[lit imageByApplyingFilter:@"CIVignette" withInputParameters:@{@"inputIntensity":@.52,@"inputRadius":@1.7}];
             if(!shaded)return;
             CIContext *context=[CIContext contextWithOptions:nil];
             CGImageRef rendered=[context createCGImage:shaded fromRect:input.extent];
@@ -199,11 +297,13 @@ static UIImage *DragonNamePlate(NSString *name) {
     [self.flow removeAnimationForKey:@"gentle"];
     [self.crowns.firstObject removeAnimationForKey:@"gentle"];
     if(!active){
+        self.layer.mask=nil;[self.flame removeAllAnimations];
         for(CALayer *part in @[self.flyer,self.nearWing,self.farWing])[part removeAnimationForKey:@"pass"];
         for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *layer in @[self.flow,self.leftBough,self.rightBough])[layer removeAnimationForKey:@"valley"];
         return;
     }
+    [self assemble];
     [self flyAcrossValley];
     if([self.flow animationForKey:@"valley"] && [self.crowns.firstObject animationForKey:@"valley"])return;
     CABasicAnimation *fall=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];

@@ -645,17 +645,10 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 
 - (void)showDragonLoading {
     if(UIDevice.currentDevice.userInterfaceIdiom!=UIUserInterfaceIdiomPhone||self.dragonLoading)return;
-    UIView *cover=[[UIView alloc] initWithFrame:self.view.bounds];
-    cover.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    cover.backgroundColor=[UIColor colorWithRed:.055 green:.021 blue:.04 alpha:1];
-    self.dragonLoading=cover;
-    UIImageView *logo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];
-    logo.contentMode=UIViewContentModeScaleAspectFit;
-    [logo.heightAnchor constraintEqualToConstant:72].active=YES;
-    UILabel *title=[UILabel new];title.text=@"DRAGON LAUNCHER";
-    title.font=[UIFont systemFontOfSize:28 weight:UIFontWeightBlack];
-    title.textColor=UIColor.whiteColor;title.textAlignment=NSTextAlignmentCenter;
-    title.adjustsFontSizeToFitWidth=YES;
+    // Keep the home visible while the external JIT handoff is pending.
+    UIView *cover=[UIView new];cover.translatesAutoresizingMaskIntoConstraints=NO;
+    cover.backgroundColor=[UIColor colorWithWhite:.045 alpha:.94];cover.layer.cornerRadius=12;
+    self.dragonLoading=cover;[self.view addSubview:cover];
     UIProgressView *bar=[[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
     bar.progressTintColor=[UIColor colorWithRed:.95 green:.08 blue:.14 alpha:1];
     bar.trackTintColor=[UIColor colorWithWhite:1 alpha:.17];
@@ -665,15 +658,19 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     details.tintColor=UIColor.whiteColor;
     [details.heightAnchor constraintEqualToConstant:44].active=YES;
     [details addTarget:self action:@selector(dragonLoadingDetails:) forControlEvents:UIControlEventPrimaryActionTriggered];
-    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[logo,title,bar,details]];
-    stack.axis=UILayoutConstraintAxisVertical;stack.spacing=10;
+    details.titleLabel.font=[UIFont boldSystemFontOfSize:13];
+    UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[bar,details]];
+    stack.axis=UILayoutConstraintAxisVertical;
     stack.translatesAutoresizingMaskIntoConstraints=NO;[cover addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
-        [stack.centerXAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.centerXAnchor],
-        [stack.centerYAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.centerYAnchor],
-        [stack.widthAnchor constraintEqualToAnchor:cover.safeAreaLayoutGuide.widthAnchor multiplier:.58]
+        [cover.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],
+        [cover.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6],
+        [cover.widthAnchor constraintEqualToConstant:220],
+        [stack.leadingAnchor constraintEqualToAnchor:cover.leadingAnchor constant:10],
+        [stack.trailingAnchor constraintEqualToAnchor:cover.trailingAnchor constant:-10],
+        [stack.topAnchor constraintEqualToAnchor:cover.topAnchor constant:5],
+        [stack.bottomAnchor constraintEqualToAnchor:cover.bottomAnchor]
     ]];
-    [self.view addSubview:cover];
 }
 - (void)dragonLoadingDetails:(UIButton *)sender {
     if(self.task)[self performInstallOrShowDetails:sender];
