@@ -370,10 +370,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
 @property(nonatomic,strong) UILabel *wordmark,*versionLine;
-@property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*detailButton,*pick,*start,*exitDetails;
+@property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*pick,*start;
 @property(nonatomic,strong) NSArray<UIButton *> *shortcuts;
 @property(nonatomic) NSInteger sceneIndex;
-@property(nonatomic) BOOL showDetailsPage;
+
 @property(nonatomic, strong) NSLayoutConstraint *bannerHeight;
 @property(nonatomic, strong) UIScrollView *landscapeScroll;
 @property(nonatomic, strong) UIPageControl *landscapePages;
@@ -699,11 +699,21 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self lobbyButton:@"Perfis" icon:@"person.crop.rectangle" action:@selector(openProfiles)],
         [self lobbyButton:@"Controles" icon:@"gamecontroller.fill" action:@selector(openControls)],
         [self lobbyButton:@"Ajustes" icon:@"gearshape.fill" action:@selector(openSettings)]];
-    self.figure=[DragonLobbyAvatar new];[self.lobby addSubview:self.figure];
+    self.figure=[[DragonLobbyAvatar alloc] initWithFrame:CGRectZero];[self.lobby addSubview:self.figure];
+    self.figure.userInteractionEnabled=YES;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(virtualPointer:) name:@"DragonHomePointer" object:nil];
+    UIPanGestureRecognizer *drag=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(lookWithPointer:)];
+    drag.maximumNumberOfTouches=1;
+    [self.figure addGestureRecognizer:drag];
+    [self.figure addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapAvatar:)]];
+    if(@available(iOS 13.0,*)){
+        UIHoverGestureRecognizer *hover=[[UIHoverGestureRecognizer alloc] initWithTarget:self action:@selector(lookWithPointer:)];
+        hover.cancelsTouchesInView=NO;
+        [self.lobby addGestureRecognizer:hover];
+    }
     self.skinButton=[self lobbyButton:@"Skin do personagem" icon:@"person.crop.square" action:@selector(skinOptions:)];
     self.gestureButton=[self lobbyButton:@"Emotes" icon:@"face.smiling" action:@selector(showGestures:)];
     self.sceneButton=[self lobbyButton:@"Mudar paisagem" icon:@"photo" action:@selector(cycleScenery)];
-    self.detailButton=[self lobbyButton:@"Mais opções" icon:@"ellipsis" action:@selector(toggleLobby)];
     self.accountShortcut=[self lobbyButton:@"Conta" icon:nil action:@selector(lobbyAccount:)];
     self.accountShortcut.layer.cornerRadius=0;
     self.accountShortcut.layer.borderWidth=0;
@@ -719,11 +729,18 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.versionLine=[self label:@"" style:UIFontTextStyleFootnote color:UIColor.whiteColor];
     self.versionLine.textAlignment=NSTextAlignmentCenter;self.versionLine.numberOfLines=1;
     [self.lobby addSubview:self.versionLine];
-    self.exitDetails=[UIButton buttonWithType:UIButtonTypeSystem];
-    [self.exitDetails setTitle:@"‹  Voltar ao personagem" forState:UIControlStateNormal];
-    [self.exitDetails addTarget:self action:@selector(toggleLobby) forControlEvents:UIControlEventPrimaryActionTriggered];
-    self.exitDetails.tintColor=UIColor.whiteColor;
-    [self.exitDetails sizeToFit];
+}
+- (void)tapAvatar:(UITapGestureRecognizer *)tap {
+    if(!self.presentedViewController)[self showGestures:self.gestureButton];
+}
+- (void)virtualPointer:(NSNotification *)note {
+    if(!self.lobbyVisible || !self.figure.moving || self.figure.window!=note.object)return;
+    NSValue *point=note.userInfo[@"point"];
+    [self.figure lookAt:[self.figure convertPoint:point.CGPointValue fromView:self.figure.window] tracking:point!=nil];
+}
+- (void)lookWithPointer:(UIGestureRecognizer *)input {
+    BOOL tracking=input.state==UIGestureRecognizerStateBegan || input.state==UIGestureRecognizerStateChanged;
+    [self.figure lookAt:[input locationInView:self.figure] tracking:tracking];
 }
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
@@ -854,9 +871,15 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self updateScenery];
 }
 - (void)showGestures:(UIButton *)sender {
+    if(UIAccessibilityIsReduceMotionEnabled()){
+        UIAlertController *notice=[UIAlertController alertControllerWithTitle:@"Emotes pausados" message:@"A opção Reduzir Movimento está ativa no iOS." preferredStyle:UIAlertControllerStyleAlert];
+        [notice addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:notice animated:YES completion:nil];
+        return;
+    }
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Emotes" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar"];
-    for(NSInteger i=0;i<3;i++){
+    NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar",@"Olhar ao redor",@"Pular"];
+    for(NSInteger i=0;i<names.count;i++){
         [sheet addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action){
             [self.figure performEmote:i];
         }]];
@@ -865,19 +888,12 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     sheet.popoverPresentationController.sourceView=sender;sheet.popoverPresentationController.sourceRect=sender.bounds;
     [self presentViewController:sheet animated:YES completion:nil];
 }
-- (void)toggleLobby {
-    self.showDetailsPage=!self.showDetailsPage;
-    self.navigationItem.titleView=self.showDetailsPage?self.exitDetails:nil;
-    [self.exitDetails sizeToFit];
-    [self.navigationController setNavigationBarHidden:!self.showDetailsPage animated:NO];
-    [self.view setNeedsLayout];
-}
 - (void)layoutLobby {
     if(!self.lobby)return;
     CGRect r=CGRectInset(self.view.safeAreaLayoutGuide.layoutFrame,10,6);
     CGFloat w=r.size.width,h=r.size.height,x=r.origin.x,y=r.origin.y,b=CGRectGetMaxY(r),right=CGRectGetMaxX(r);
     BOOL compact=w<480||h<210;
-    self.lobby.hidden=compact||self.showDetailsPage;
+    self.lobby.hidden=compact;
     self.classicScroll.hidden=!self.lobby.hidden;
     if(self.lobby.hidden){[self updatePan];return;}
     self.scenery.frame=CGRectInset(self.lobby.bounds,-ceil(self.lobby.bounds.size.width*.06),0);
@@ -891,13 +907,14 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.pick.frame=CGRectMake(right-pw,b-96,pw,44);
     self.start.frame=CGRectMake(right-pw,b-48,pw,48);
     self.versionLine.frame=CGRectMake(right-pw,b-122,pw,24);
-    self.detailButton.frame=CGRectMake(x,b-44,44,44);
-    self.sceneButton.frame=CGRectMake(x+44,b-44,44,44);
-    self.gestureButton.frame=CGRectMake(x+88,b-44,44,44);
-    self.skinButton.frame=CGRectMake(x+132,b-44,44,44);
+    self.sceneButton.frame=CGRectMake(x,b-44,44,44);
+    self.gestureButton.frame=CGRectMake(x+44,b-44,44,44);
+    self.skinButton.frame=CGRectMake(x+88,b-44,44,44);
     CGFloat tagWidth=MIN(186,w*.30);
-    self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,y+46,tagWidth,44);
-    self.figure.frame=CGRectMake(x+w*.33,y+93,w*.34,h-94);
+    CGFloat actorHeight=floor(MIN(h-94,w*.34*346./208.)*.85);
+    CGFloat crown=b-1-actorHeight;
+    self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,crown-43,tagWidth,44);
+    self.figure.frame=CGRectMake(x+w*.33,crown,w*.34,actorHeight);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -1125,7 +1142,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     }
     if(self.lobby){
         self.lobbyVisible=YES;
-        [self.navigationController setNavigationBarHidden:!self.showDetailsPage animated:NO];
+        [self.navigationController setNavigationBarHidden:YES animated:NO];
         [self.view setNeedsLayout];
     }
     UIBarButtonItem *account = [sidebarViewController drawAccountButton];
@@ -1138,10 +1155,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     if(self.lobby){
         self.lobbyVisible=NO;[self updatePan];
         [self.navigationController setNavigationBarHidden:NO animated:NO];
-        if(!self.presentedViewController){
-            self.showDetailsPage=NO;
-            self.navigationItem.titleView=nil;
-        }
+
     }
 }
 - (void)refreshDashboard {
@@ -1195,6 +1209,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (void)chooseProfile:(UIButton *)sender {
     if (![self.dragonNav dragonCanSelectProfile]) return;
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:localize(@"dragon.change_profile", nil) message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    if(!PLProfiles.current.profiles.count){[self openProfiles];return;}
     for (NSString *key in [PLProfiles.current.profiles.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) {
         NSString *name = PLProfiles.current.profiles[key][@"name"] ?: key;
         [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {

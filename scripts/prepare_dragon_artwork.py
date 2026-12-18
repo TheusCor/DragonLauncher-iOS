@@ -198,14 +198,21 @@ print("Liquid Glass edition backdrops and voxel scenes prepared")
 
 # Build home-only artwork without changing the existing control/profile backgrounds.
 from dragon_home_landscapes import render_home_landscape
-from dragon_valley import valley, branch, highlights
+from dragon_valley import forest_layers, branch, highlights
 image_asset("DragonStream",highlights(),"stream.png")
 for theme, asset in (("sunset", "DragonHomeSunset"), ("forest", "DragonHomeForest"), ("night", "DragonHomeNight")):
     # Prefer final composited artwork, never a raw archive or standalone game textures.
     panorama = Path(__file__).resolve().parent.parent / "branding" / ("valley-" + theme + ".jpg")
     artwork = Image.open(panorama).convert("RGB") if panorama.exists() else render_home_landscape(theme)
     assert artwork.size == (1000, 540)
-    image_asset(asset, valley(artwork,theme), theme + ".png")
+    scene, crowns=forest_layers(artwork,theme)
+    image_asset(asset,scene,theme+".png")
+    for i,crown in enumerate(crowns):
+        x=(i%2)*500
+        mask=crown.crop((x,112,x+500,418)).getchannel("A")
+        tile=Image.new("RGBA",mask.size,"white")
+        tile.putalpha(mask)
+        image_asset(asset+"Tree"+str(i),tile,theme+"Tree"+str(i)+".png")
     for side, suffix in enumerate(("Left","Right")):
         image_asset(asset+suffix,branch(theme,side),theme+suffix+".png")
 print("Three high-resolution home landscapes prepared")

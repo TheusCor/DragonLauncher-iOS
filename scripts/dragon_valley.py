@@ -2,7 +2,7 @@
 from PIL import Image,ImageDraw,ImageFilter,ImageEnhance,ImageChops
 import random,math
 
-def valley(source,theme):
+def valley(source,theme,foliage=None):
     rng=random.Random(43)
     night=theme=='night'
     warm=theme=='sunset'
@@ -14,32 +14,58 @@ def valley(source,theme):
     rock=(56,76,102) if night else (92,91,121) if warm else (82,111,130)
     turf=(39,91,98) if night else (92,131,49)
     pool=(35,78,114) if night else (47,124,164)
-    for y in range(281,351,3):
-        span=int(119*math.sqrt(max(0,1-((y-316)/36)**2)))
-        for x in range(687-span,687+span,8):
-            d.rectangle((x,y,x+7,y+2),tone(pool,rng.uniform(.8,1.22)))
-    for j in range(-13,20):
-        x=687+j*9
-        y=176+int((abs(j)**1.4)*.39)*6+rng.randrange(-1,2)*6
-        if -3<=j<=3:y=174
-        bottom=308+int(abs(j)*.95)+rng.randint(-5,4)
-        if y>bottom:continue
-        if abs(j)>9:bottom+=10
-        bias=rng.uniform(.72,1.1)
-        for v in range(y,bottom,8):
-            lit=(1.28 if j<0 else .94)*bias*(1-.002*(v-y))
-            c=tone(rock,lit*rng.uniform(.89,1.08))
+    # Irregular stepped shore and shadowed rock shelf.
+    terrain=im.copy()
+    for j in range(-14,16):
+        x=685+j*9
+        upper=174+round((abs(j)**1.29)*.70)*6+rng.randrange(-1,2)*6
+        if -2<=j<=2:upper=174
+        bottom=312+int(4*math.sin(j*1.4))
+        if upper>bottom:continue
+        bias=rng.uniform(.74,1.09)
+        for v in range(upper,bottom,8):
+            lit=(1.19 if j<0 else .91)*bias*(1-.002*(v-upper))
+            c=tone(rock,lit*rng.uniform(.83,1.12))
             d.rectangle((x,v,x+8,v+7),c)
-            d.rectangle((x,v,x+1,v+7),tone(c,1.14))
+            d.rectangle((x,v,x+1,v+7),tone(c,1.09))
             d.rectangle((x+3,v+2,x+6,v+3),tone(c,.87))
-            if abs(j)>5 and rng.random()<.08:d.rectangle((x,v,x+8,v+2),tone(turf,bias))
-        d.rectangle((x,y-3,x+8,y+2),tone(turf,1.18*bias))
+            if abs(j)>4 and rng.random()<.10:d.rectangle((x,v,x+8,v+2),tone(turf,bias))
+        d.rectangle((x,upper-4,x+8,upper+1),tone(turf,1.18*bias))
         if abs(j)>3 and rng.random()<.29:
-            h=rng.randrange(9,22)
-            d.rectangle((x+3,y-h,x+5,y-4),tone(rock,.52))
+            h=rng.randrange(12,23)
+            d.rectangle((x+3,upper-h,x+5,upper-4),tone(rock,.52))
             for k in range(3):
                 w=10-3*k
-                d.rectangle((x+4-w,y-h-k*5-5,x+4+w,y-h-k*5),tone(turf,.54+.21*k))
+                d.rectangle((x+4-w,upper-h-k*5-5,x+4+w,upper-h-k*5),tone(turf,.54+.21*k))
+    for j in range(-15,16):
+        x=688+j*8
+        bottom=354-3*round(.056*j*j+1.2*math.sin(j*.72)+rng.random())
+        top=293+3*round(.035*j*j)
+        for y in range(top,bottom,3):
+            lit=rng.uniform(.74,1.18)*(1.2 if abs(j)<3 else .87)
+            d.rectangle((x,y,x+7,y+2),tone(pool,lit))
+            if rng.random()<.15:d.line((x,y,x+6,y),fill=tone(pool,1.53))
+        d.rectangle((x,bottom,x+7,bottom+4),tone(rock,.86))
+        d.rectangle((x,bottom+4,x+7,bottom+8),tone(turf,rng.uniform(.79,1.16)))
+    # Restore trees and river banks in front of the distant waterfall.
+    if foliage is not None:
+        front=foliage.point([0,255,0,0]+[0]*252)
+        front=front.filter(ImageFilter.MaxFilter(3))
+        terrainMask=Image.new('L',im.size)
+        polygon=[(540,280),(568,285),(606,322),(620,339),(645,351),(723,355),(751,339),(781,317),(823,299),(846,280),(846,411),(540,411)]
+        for (x0,y0),(x1,y1) in zip(polygon,polygon[1:]):
+            for x in range(x0,x1,8):
+                shore=round((y0+(y1-y0)*(x-x0)/(x1-x0))/5)*5
+                ImageDraw.Draw(terrainMask).rectangle((x,shore,x+7,411),fill=255)
+        front=ImageChops.lighter(front,terrainMask)
+        if theme=='forest':
+            ImageDraw.Draw(front).polygon([(597,160),(750,160),(749,223),(739,223),(739,247),(729,247),(729,289),(718,289),(718,321),(663,321),(663,280),(643,280),(643,247),(597,247)],fill=0)
+        else:
+            ImageDraw.Draw(front).rectangle((660,158,715,309),fill=0)
+        im.paste(terrain,(0,0),front)
+        occluded=ImageChops.difference(im,terrain).convert('L').point(lambda v:255 if v else 0)
+        foliage.paste(0,(0,0,1000,540),occluded)
+        ImageDraw.Draw(foliage).rectangle((651,151,722,325),fill=0)
     d.rectangle((669,170,708,176),tone(pool,1.45))
     # Deep water, static behind a seamless scrolling highlight layer.
     for x in range(669,709,2):
@@ -53,7 +79,7 @@ def valley(source,theme):
         md.ellipse((x-10,y-8,x+10,y+8),(163,213,255,rng.randrange(48,165)))
     im.paste(mist.filter(ImageFilter.GaussianBlur(7)),(0,0),mist.getchannel('A').filter(ImageFilter.GaussianBlur(7)))
     d=ImageDraw.Draw(im)
-    for _ in range(70):
+    for _ in range(46):
         x=round(rng.gauss(689,20));y=round(rng.gauss(308,4))
         d.rectangle((x,y,x+rng.randint(2,9),y+1),tone((189,231,255),rng.uniform(.65,1.06)))
     # Dappled shadows on the banks, anchored to the landscape.
@@ -81,6 +107,23 @@ def valley(source,theme):
             ld.ellipse((x-r,y-r,x+r,y+r),tone((255,126,36) if warm else (231,216,149),.64*(1-r/215)**2))
         im=ImageChops.screen(im,light)
     return im
+
+def forest_layers(source,theme):
+    from dragon_home_landscapes import render_home_landscape
+    mask=Image.new('L',source.size)
+    render_home_landscape(theme,foliage=mask)
+    scene=valley(source,theme,mask)
+    # Four independent groups by depth and side. Neutralize clear pixels.
+    layers=[]
+    for i in range(4):
+        alpha=mask.point([0,255,0,0]+[0]*252 if i<2 else [0,0,255,255]+[0]*252)
+        cut=ImageDraw.Draw(alpha)
+        cut.rectangle((0,0,499,539) if i%2 else (500,0,999,539),fill=0)
+        cut.rectangle((0,413,999,539),fill=0)
+        leaf=Image.new('RGBA',source.size)
+        leaf.paste(scene,(0,0),alpha)
+        layers.append(leaf)
+    return scene,layers
 
 def highlights():
     r=random.Random(305)

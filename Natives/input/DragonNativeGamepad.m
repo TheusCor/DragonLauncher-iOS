@@ -57,6 +57,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
     [self.outline removeFromSuperview];self.outline=nil;self.selected=nil;self.focusedTable=nil;self.focusedPath=nil;
 }
 - (void)clear {
+    if(self.cursor)[NSNotificationCenter.defaultCenter postNotificationName:@"DragonHomePointer" object:self.window];
     [self clearFocus];[self.cursor removeFromSuperview];self.cursor=nil;self.deleteAt=0;self.repeatDirection=0;self.repeatAt=0;
 }
 - (void)stop {
@@ -416,6 +417,8 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         self.cursorPoint=CGPointMake(MAX(0,MIN(bounds.size.width-1,self.cursorPoint.x+dx*9)),MAX(0,MIN(bounds.size.height-1,self.cursorPoint.y-dy*9)));
         self.cursor.frame=CGRectMake(self.cursorPoint.x,self.cursorPoint.y,18,27);
         [self.window bringSubviewToFront:self.cursor];
+        if(dx||dy)[NSNotificationCenter.defaultCenter postNotificationName:@"DragonHomePointer"
+            object:self.window userInfo:@{@"point":[NSValue valueWithCGPoint:self.cursorPoint]}];
         if((edge&DNA)&&!scrolled){
             UIView *hit=[self.window hitTest:self.cursorPoint withEvent:nil];
             if(hit&&[hit isDescendantOfView:scope.view]){

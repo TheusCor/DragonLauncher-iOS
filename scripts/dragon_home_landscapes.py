@@ -4,7 +4,7 @@ import random
 from PIL import Image, ImageDraw, ImageFilter
 
 
-def render_home_landscape(theme, textures=None):
+def render_home_landscape(theme, textures=None, foliage=None):
     W, H = 1000, 540
     palette = {
         'sunset': ((34, 73, 200), (255, 144, 103), (255, 223, 152), (126, 183, 35), (103, 77, 52), (68, 143, 30), (68, 119, 153), (128, 119, 180)),
@@ -122,7 +122,13 @@ def render_home_landscape(theme, textures=None):
         if x<0 and not occupied(x+1,y,z): add_face(side(x+1,y,z),c,.71,seed+3,kind)
     def interp(p,u,v):
         return tuple((1-v)*((1-u)*p[0][i]+u*p[1][i])+v*((1-u)*p[3][i]+u*p[2][i]) for i in (0,1))
-    for _,pts,color,seed,tex in sorted(faces,key=lambda f:f[0],reverse=True):
+    mask=ImageDraw.Draw(foliage) if foliage is not None else None
+    for depth,pts,color,seed,tex in sorted(faces,key=lambda f:f[0],reverse=True):
+        # Same projection and painter order as the baked terrain. Trunks, ground
+        # and nearer faces write zero and occlude the leaves behind them.
+        if mask:
+            group=1 if depth<38 else 2 if depth<62 else 3
+            mask.polygon(pts,fill=group if tex=="leaf" else 0)
         r=random.Random(seed); c=mul(color,r.uniform(.91,1.08)); d.polygon(pts,fill=c)
         size=max(math.dist(pts[i],pts[(i+1)%4]) for i in range(4))
         if textures and size>9 and tex in textures:

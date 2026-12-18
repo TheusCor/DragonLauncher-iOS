@@ -52,6 +52,7 @@ static UIImage *DragonNamePlate(NSString *name) {
 @interface DragonValley : UIImageView
 @property(nonatomic,strong) CALayer *world,*flow,*leftBough,*rightBough;
 @property(nonatomic) NSUInteger generation;
+@property(nonatomic,strong) NSArray<CALayer *> *crowns;
 - (void)scene:(NSString *)asset;
 - (void)wind:(BOOL)active;
 @end
@@ -65,6 +66,15 @@ static UIImage *DragonNamePlate(NSString *name) {
     _flow=[CALayer layer];_flow.frame=CGRectMake(0,-64,40,256);
     _flow.contents=(__bridge id)[UIImage imageNamed:@"DragonStream"].CGImage;
     [channel addSublayer:_flow];
+    NSMutableArray *groups=[NSMutableArray array];
+    for(int i=0;i<4;i++){
+        CALayer *leaves=[CALayer layer];
+        leaves.frame=CGRectMake((i%2)*500,112,500,306);
+        leaves.contentsRect=CGRectMake((i%2)*.5,112./540.,.5,306./540.);
+        leaves.mask=[CALayer layer];leaves.mask.frame=leaves.bounds;
+        [_world addSublayer:leaves];[groups addObject:leaves];
+    }
+    _crowns=groups;
     _leftBough=[CALayer layer];_rightBough=[CALayer layer];
     _leftBough.frame=CGRectMake(0,0,256,188);
     _rightBough.frame=CGRectMake(744,0,256,188);
@@ -85,6 +95,11 @@ static UIImage *DragonNamePlate(NSString *name) {
     [CATransaction begin];[CATransaction setDisableActions:YES];
     self.leftBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Left"]].CGImage;
     self.rightBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Right"]].CGImage;
+    for(int i=0;i<4;i++){
+        NSString *key=[asset stringByAppendingFormat:@"Tree%d",i];
+        self.crowns[i].mask.contents=(__bridge id)[UIImage imageNamed:key].CGImage;
+        self.crowns[i].contents=(__bridge id)source.CGImage;
+    }
     BOOL dark=[asset hasSuffix:@"Night"];
     self.flow.opacity=dark?.53:.9;
     [CATransaction commit];
@@ -104,13 +119,18 @@ static UIImage *DragonNamePlate(NSString *name) {
             CGImageRelease(rendered);
             dispatch_async(dispatch_get_main_queue(),^{
                 DragonValley *valley=owner;
-                if(valley.generation==ticket)valley.image=result;
+                if(valley.generation!=ticket)return;
+                [CATransaction begin];[CATransaction setDisableActions:YES];
+                valley.image=result;
+                for(CALayer *tree in valley.crowns)tree.contents=(__bridge id)result.CGImage;
+                [CATransaction commit];
             });
         }
     });
 }
 - (void)wind:(BOOL)active {
     if(!active){
+        for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *layer in @[self.flow,self.leftBough,self.rightBough])[layer removeAnimationForKey:@"valley"];
         return;
     }
@@ -119,6 +139,14 @@ static UIImage *DragonNamePlate(NSString *name) {
     fall.fromValue=@0;fall.toValue=@64;fall.duration=.63;fall.repeatCount=HUGE_VALF;
     fall.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
     [self.flow addAnimation:fall forKey:@"valley"];
+    for(int i=0;i<4;i++){
+        CAKeyframeAnimation *rustle=[CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+        CGFloat reach=i<2?3.6:1.9;
+        rustle.values=@[@0,@(reach),@(reach*.48),@(reach*.83),@(-reach*.69),@(-reach*.28),@0];
+        rustle.duration=3.7+.47*i;rustle.timeOffset=i*.71;
+        rustle.calculationMode=kCAAnimationCubic;rustle.repeatCount=HUGE_VALF;
+        [self.crowns[i] addAnimation:rustle forKey:@"valley"];
+    }
     for(CALayer *branch in @[self.leftBough,self.rightBough]){
         BOOL left=branch==self.leftBough;
         CAKeyframeAnimation *sway=[CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];

@@ -670,9 +670,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
 
     if (BaseAuthenticator.current == nil) {
         // Present the account selector if none selected
-        UIViewController *view = [(UINavigationController *)self.splitViewController.viewControllers[0]
-        viewControllers][0];
-        [view performSelector:@selector(selectAccount:) withObject:sender];
+        [sidebarViewController selectAccount:sender];
         return;
     }
 

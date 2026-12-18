@@ -350,7 +350,10 @@
     popoverController.sourceRect = sender.bounds;
     popoverController.permittedArrowDirections = UIPopoverArrowDirectionAny;
     popoverController.delegate = vc;
-    [self presentViewController:vc animated:YES completion:nil];
+    // The sidebar may be off-screen while the landscape Home owns the button.
+    UIViewController *presenter=contentNavigationController.visibleViewController;
+    if(!presenter.viewIfLoaded.window || ![sender isDescendantOfView:presenter.view])presenter=self;
+    if(!presenter.presentedViewController)[presenter presentViewController:vc animated:YES completion:nil];
 }
 
 - (void)updateAccountInfo {
