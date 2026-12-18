@@ -383,3 +383,13 @@ Branch alpha-v0.3-controls, código 103b3bdd5f73e57cc133da3df993da397348ff37. [A
 R19, R24, R25 e R26 passaram localmente. Prévia Dragon-R26.html em Biblioteca com skins privadas, catálogo ilustrativo e lógica de navegação testada em Node com DOM simulado. Chromium sem binário, sem validação visual ou física.
 
 Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.
+
+## 18/12/2026 — Build 43 R27 corrigida
+
+Branch alpha-v0.3-controls, código 8835c53449cbca2ad0f498ee117f5d0458bd86ab. [Alpha 50376619461](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461) concluído com sucesso. 50 testes (12 C e 38 Python), Full e Slim verificados.
+
+Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.
+
+R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.
+
+Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar para acionar fogo, aguardar até 60 s sem interagir, conferir contato das patas, virada e desaparecimento após 18 s. Conferir emote e Reduzir Movimento, retorno por toque e B, DBC com JIT externo. A integração dos GLBs continua pendente.

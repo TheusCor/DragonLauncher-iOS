@@ -305,3 +305,9 @@ Pedido futuro do proprietário: repouso autônomo, respiração, piscadas, olhar
 Recuperação R25 038f6ff8aa182bd3044dadef1df48f735ca47b98, Alpha 50320578009. Última homologação explícita R7, R24 parcial.
 
 Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.
+
+## 18/12/2026 — Build 43 R27 corrigida
+
+Recuperação R26 103b3bdd5f73e57cc133da3df993da397348ff37, Alpha 50335519559. Última homologação explícita R7, R24 parcial.
+
+Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar para acionar fogo, aguardar até 60 s sem interagir, conferir contato das patas, virada e desaparecimento após 18 s. Conferir emote e Reduzir Movimento, retorno por toque e B, DBC com JIT externo. A integração dos GLBs continua pendente.

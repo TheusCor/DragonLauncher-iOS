@@ -1,5 +1,5 @@
 {
-  "code_sha": "103b3bdd5f73e57cc133da3df993da397348ff37",
+  "code_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
   "modules": [
     {
       "path": "Natives/SurfaceViewController.m",
@@ -383,15 +383,16 @@
       "path": "Natives/DragonLobby.h",
       "topic": "Avatar e emotes",
       "symbols": [
-        [27, "initWithFrame"],
-        [59, "layoutSubviews"],
-        [123, "applySkin"],
-        [162, "life"],
-        [179, "track"],
-        [188, "lookAt"],
-        [205, "setMoving"],
-        [230, "clip"],
-        [238, "performEmote"]
+        [28, "initWithFrame"],
+        [61, "layoutSubviews"],
+        [125, "applySkin"],
+        [164, "life"],
+        [185, "companion"],
+        [204, "track"],
+        [213, "lookAt"],
+        [228, "setMoving"],
+        [253, "clip"],
+        [261, "performEmote"]
       ]
     },
     {
@@ -457,19 +458,19 @@
         [164, "breath"],
         [176, "skyTap"],
         [182, "flyAcrossValley"],
-        [211, "initWithFrame"],
-        [238, "layoutSubviews"],
-        [246, "scene"],
-        [287, "gentleWind"],
-        [296, "wind"]
+        [225, "initWithFrame"],
+        [252, "layoutSubviews"],
+        [260, "scene"],
+        [301, "gentleWind"],
+        [310, "wind"]
       ]
     },
     {
       "path": "Natives/DragonCompanion.h",
       "topic": "lobo e movimentos articulados",
       "symbols": [
-        [36, "init"],
-        [62, "animate"]
+        [60, "init"],
+        [86, "animate"]
       ]
     },
     {

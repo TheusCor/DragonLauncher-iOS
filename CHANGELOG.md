@@ -352,3 +352,11 @@ Branch alpha-v0.3-controls, código 103b3bdd5f73e57cc133da3df993da397348ff37. [A
 Vale com entrada em blocos por máscara, gramado fixo, cor e contraste Core Image, dragão voxel próprio com giro, fogo e toque. Lobo articulado, piscadas, olhar e carinho com prioridade de emotes. Barra compacta, busca Modrinth com saída para página de mods e shaders, instalador de modpacks preservado. Galeria local por conta de até oito importações. Faixa de progresso, JIT externo preservado.
 
 Quatro referências do proprietário. O cenário simula chunks sobre o panorama da R25 e usa pós-processamento. Sem mundo ativo, mudança no renderizador do jogo, instalação automática de mods individuais ou publicação de skins.
+
+## 18/12/2026 — Build 43 R27 corrigida
+
+Branch alpha-v0.3-controls, código 8835c53449cbca2ad0f498ee117f5d0458bd86ab. [Alpha 50376619461](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461) concluído com sucesso. 50 testes (12 C e 38 Python), Full e Slim verificados.
+
+Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.
+
+Prévia isolada Dragon-Valley-R27.mp4 com trajetória nativa. Dragon-Walk.mp4 e Dragon-Walk.glb são protótipos separados da Biblioteca, com apoios fixos e passos na curva. O IPA usa o modelo nativo do Dot. Preservar crédito de Vincent Yanez, CC BY 4.0.

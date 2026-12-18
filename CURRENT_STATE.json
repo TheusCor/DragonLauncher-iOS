@@ -4,8 +4,8 @@
   "checkpoint_date": "2026-12-18",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "103b3bdd5f73e57cc133da3df993da397348ff37",
-  "revision": "43 R26",
+  "code_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
+  "revision": "43 R27",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -14,6 +14,45 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50376619461,
+      "sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-18",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461",
+      "job_id": 155417161018,
+      "artifacts": [
+        {
+          "id": 17262772330,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 44283566,
+          "expired": false,
+          "expires": "2026-12-25T20:12:19Z",
+          "digest": "sha256:2fcdf358f176f638ea166efb03cf992fa18a6f728fbc706365c7020577e551b7",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461/artifacts/17262772330"
+        },
+        {
+          "id": 17262093354,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 199600896,
+          "expired": false,
+          "expires": "2026-12-25T20:12:08Z",
+          "digest": "sha256:b28a0619f71ec315104ae7c5bd62ef1fe62bb6ba78ebf467cdcf61f162d2e3d6",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461/artifacts/17262093354"
+        }
+      ]
+    },
+    {
+      "id": 50369995908,
+      "sha": "f64d2ba0f72bb436bc1bcc7436acdee75af10a58",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed_date": "2026-12-18",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50369995908",
+      "job_id": 155394085363,
+      "artifacts": []
+    },
     {
       "id": 50335519559,
       "sha": "103b3bdd5f73e57cc133da3df993da397348ff37",
@@ -621,12 +660,12 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone.",
-  "authorized_work": "Vale com entrada em blocos por máscara, gramado fixo, cor e contraste Core Image, dragão voxel próprio com giro, fogo e toque. Lobo articulado, piscadas, olhar e carinho com prioridade de emotes. Barra compacta, busca Modrinth com saída para página de mods e shaders, instalador de modpacks preservado. Galeria local por conta de até oito importações. Faixa de progresso, JIT externo preservado.",
-  "next_action": "Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.",
-  "rollback_sha": "038f6ff8aa182bd3044dadef1df48f735ca47b98",
+  "device_validation": "Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
+  "authorized_work": "Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.",
+  "next_action": "Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar para acionar fogo, aguardar até 60 s sem interagir, conferir contato das patas, virada e desaparecimento após 18 s. Conferir emote e Reduzir Movimento, retorno por toque e B, DBC com JIT externo. A integração dos GLBs continua pendente.",
+  "rollback_sha": "103b3bdd5f73e57cc133da3df993da397348ff37",
   "pending_backlog": [
-    "R26 aguarda validação do repouso autônomo, lobo e cenário. Referência de trailers. Integração futura de JIT no app fora deste lote.",
+    "R27 aguarda validação física. Avaliar incorporação futura da caminhada 3D Dragon-Walk.glb e do jogador articulado sem publicar skin privada. JIT integrado fora deste lote.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
     "Improve unknown mod metadata based on actual JARs",
@@ -653,37 +692,16 @@
     "original_chat_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
     "original_chat_size": 2637686
   },
-  "last_ci_correction": {
-    "revision": "43 R18",
-    "job": 154761655356,
-    "run": 50183325118,
-    "summary": "Primeira tentativa falhou no checkout recursivo, antes do Xcode. Timeout de GLM e falha DNS de Perfetto em MobileGlues. Reexecução do job no mesmo SHA, sem remover dependências ou testes.",
-    "previous": {
-      "date": "2026-12-16",
-      "failed_run": 49697586898,
-      "failed_job": 153086637350,
-      "initial_fix_sha": "397b3e03d7ef450cb5b70a7b23868840011af6e9",
-      "verified_fix_sha": "235b9aeae92752b41a4f2cabb836befb7153bd09",
-      "files": [
-        "tests/dragon_build43_r4_test.py"
-      ],
-      "scope": "Replace historical hardcoded R12 assertion with agreement of run-name, generated metadata and IPA check, retaining all behavior assertions; exact readback verified. No runtime or asset changes.",
-      "local_validation": "Full Alpha CI passed after correction; both IPA identities and exact packaged intro bytes verified by CI. No on-device validation yet."
-    },
-    "result": "Segundo job 154773333243 passou, 42 testes e dois IPAs verificados."
-  },
+  "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
+    ".github/workflows/dragon-identity.yml",
     "Natives/DragonValley.h",
     "Natives/DragonCompanion.h",
     "Natives/DragonLobby.h",
-    "Natives/DragonCatalog.h",
-    "Natives/LauncherProfilesViewController.m",
-    "Natives/LauncherNavigationController.m",
-    "tests/dragon_build43_r26_test.py",
-    ".github/workflows/dragon-identity.yml"
+    "tests/dragon_build43_r26_test.py"
   ],
-  "local_tests": "R19, R24, R25 e R26 passaram localmente. Prévia Dragon-R26.html em Biblioteca com skins privadas, catálogo ilustrativo e lógica de navegação testada em Node com DOM simulado. Chromium sem binário, sem validação visual ou física.",
+  "local_tests": "R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
@@ -691,9 +709,9 @@
   },
   "pending_animation_validation": {
     "revision": "43 R27",
-    "scope": "Fundo nativo: voo em arco com planeio e inclinação sem giro completo; caminhada do lobo/cachorro com virada antes da volta, apoio de patas e sombra sincronizados. Folhagens e restante do cenário preservados.",
-    "local_validation": "12 testes C e 38 Python passaram no Linux, incluindo a matemática nativa de apoio das patas e a tangente do arco.",
-    "ci": "Uma execução Alpha solicitada pelo push do lote; esta entrada não substitui o snapshot verificado da R26.",
-    "device": "Não testado no iPhone."
+    "scope": "Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.",
+    "local_validation": "R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.",
+    "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461",
+    "device": "Pendente de iPhone."
   }
 }
