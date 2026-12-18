@@ -23,6 +23,8 @@ Aplica-se a `TheusCor/DragonLauncher-iOS`, branch `alpha-v0.3-controls`. Disposi
 
 ### Skills operacionais sob demanda
 
+Quando uma tarefa precisar de procedimento especializado, abra apenas a seção pertinente do [Dragon Skills Studio](.agents/skills/studio/README.md). Recursos externos são candidatos: não importar pacotes, executar instaladores ou carregar coleções inteiras sem revisão e autorização. Não depender do GPT-6.3 para esta equipe.
+
 Consulte o [índice das skills](.agents/skills/README.md). Dragon Core seleciona o papel e fornece ao executor o `SKILL.md` e os arquivos relevantes. Se o ambiente não carregar a skill por conta própria, leia o arquivo explicitamente. Skills são guias do repositório, não cadastram agentes permanentes no Dot nem ampliam permissões.
 
 ### Coordenação e especialidades sob demanda

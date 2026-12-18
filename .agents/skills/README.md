@@ -1,6 +1,6 @@
 # Skills da equipe Dragon
 
-Abra só o `SKILL.md` do papel necessário, conforme [AGENTS.md](../../AGENTS.md). Dragon Core pode usar a skill diretamente ou passá-la a um subagente autorizado. As skills não são processos ativos e não selecionam modelos automaticamente.
+Use o [Dragon Skills Studio](studio/README.md) para abrir somente o módulo técnico pertinente. Abra só o `SKILL.md` do papel necessário, conforme [AGENTS.md](../../AGENTS.md). Dragon Core pode usar a skill diretamente ou passá-la a um subagente autorizado. As skills não são processos ativos e não selecionam modelos automaticamente.
 
 - [Dragon Core](dragon-core/SKILL.md): Coordene arquitetura, escopo, delegação e integração do Dragon Launcher.
 - [Dragon Forge](dragon-forge/SKILL.md): Implemente ou corrija módulos nativos iOS em Objective-C, Swift, C/C++, UIKit ou SceneKit.
