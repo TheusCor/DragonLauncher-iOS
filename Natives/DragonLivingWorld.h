@@ -26,10 +26,27 @@ static UIColor *DLWMix(uint32_t a,uint32_t b,CGFloat f) {
         green:(((a>>8)&255)*m+((b>>8)&255)*f)/255.
         blue:((a&255)*m+(b&255)*f)/255. alpha:1];
 }
+// Single pixel tile shared by the terrain. Mipmaps keep the ridgeline quiet.
+static UIImage *DLWTexture(void) {
+    UIGraphicsImageRendererFormat *format=[UIGraphicsImageRendererFormat defaultFormat];
+    format.scale=1;format.opaque=YES;
+    UIGraphicsImageRenderer *bitmap=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(16,16) format:format];
+    return [bitmap imageWithActions:^(UIGraphicsImageRendererContext *ctx){
+        for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+            CGContextSetGrayFillColor(ctx.CGContext,DLWGrain(x,y)/255.,1);
+            CGContextFillRect(ctx.CGContext,CGRectMake(x,y,1,1));
+        }
+    }];
+}
 static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     const NSUInteger count=mesh->count;
-    if(!count || count>UINT16_MAX)return nil;
-    NSData *vertices=[NSData dataWithBytes:mesh->v length:count*sizeof(DLWVertex)];
+    if(mesh->overflow || !count || count>UINT16_MAX)return nil;
+    NSMutableData *vertices=[NSMutableData dataWithBytes:mesh->v length:count*sizeof(DLWVertex)];
+    // Vertex colors feed the linear lighting pass. The palette is authored in display RGB.
+    DLWVertex *v=vertices.mutableBytes;
+    for(NSUInteger i=0;i<count;i++){
+        v[i].r*=v[i].r;v[i].g*=v[i].g;v[i].b*=v[i].b;
+    }
     NSMutableData *indices=[NSMutableData dataWithLength:count/4*6*sizeof(uint16_t)];
     uint16_t *idx=indices.mutableBytes;
     for(NSUInteger i=0;i<count;i+=4) {
@@ -46,6 +63,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         primitiveType:SCNGeometryPrimitiveTypeTriangles primitiveCount:count/2 bytesPerIndex:sizeof(uint16_t)];
     SCNGeometry *geometry=[SCNGeometry geometryWithSources:@[source(SCNGeometrySourceSemanticVertex,offsetof(DLWVertex,x),3),
         source(SCNGeometrySourceSemanticNormal,offsetof(DLWVertex,nx),3),
+        source(SCNGeometrySourceSemanticTexcoord,offsetof(DLWVertex,u),2),
         source(SCNGeometrySourceSemanticColor,offsetof(DLWVertex,r),4)] elements:@[element]];
     geometry.firstMaterial=material;
     return geometry;
@@ -56,13 +74,19 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 @property(nonatomic,strong) SCNNode *cameraNode,*sunNode,*ambientNode;
 @property(nonatomic,strong) NSArray<SCNNode *> *chunks,*clouds;
 @property(nonatomic,strong) CAGradientLayer *sky;
-@property(nonatomic,strong) CALayer *sunDisc;
+@property(nonatomic,strong) CALayer *sunDisc,*stars;
+@property(nonatomic,strong) CAGradientLayer *glow;
+@property(nonatomic,weak) UIImageView *nightGrass;
 @property(nonatomic,strong) NSTimer *clock;
-@property(nonatomic) CGFloat elapsed,lastPaletteTime;
+@property(nonatomic) CGFloat elapsed,riseTime,lastPaletteTime;
 @property(nonatomic) CFTimeInterval lastTick;
 @property(nonatomic) NSInteger quality,environment;
 @property(nonatomic) BOOL settling;
 - (BOOL)available;
+- (void)paintAtmosphere:(BOOL)transition;
+- (void)applyFrame;
+- (void)revealTerrain;
+- (void)attachGrass:(UIImageView *)grass;
 - (void)configureQuality:(NSInteger)quality environment:(NSInteger)environment;
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle;
 @end
@@ -75,9 +99,23 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     self.clipsToBounds=YES; self.backgroundColor=DLWRGB(0x211b36);
     _quality=-1; _environment=-1; _lastPaletteTime=-100; _settling=YES;
     _sky=[CAGradientLayer layer];
-    _sky.locations=@[@0,@.55,@.74,@1];
+    _sky.locations=@[@0,@.28,@.47,@1];
     [self.layer addSublayer:_sky];
-    _sunDisc=[CALayer layer];_sunDisc.shadowOpacity=.58;_sunDisc.shadowRadius=18;
+    _stars=[CALayer layer];
+    UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;
+    UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(640,120) format:fmt];
+    UIImage *dots=[r imageWithActions:^(UIGraphicsImageRendererContext *context){
+        for(int i=0;i<78;i++){
+            CGFloat x=DLWHash(i,5)%640,y=DLWHash(7,i)%120,side=i%9?1:2;
+            CGContextSetRGBFillColor(context.CGContext,.83,.96,1,.70-.004*y);
+            CGContextFillRect(context.CGContext,CGRectMake(x,y,side,side));
+        }
+    }];
+    _stars.contents=(__bridge id)dots.CGImage;[self.layer addSublayer:_stars];
+    _glow=[CAGradientLayer layer];_glow.type=kCAGradientLayerRadial;
+    _glow.startPoint=CGPointMake(.5,.5);_glow.endPoint=CGPointMake(1,1);
+    _glow.locations=@[@0,@.46,@1];[self.layer addSublayer:_glow];
+    _sunDisc=[CALayer layer];_sunDisc.shadowOpacity=.94;_sunDisc.shadowRadius=10;
     [self.layer addSublayer:_sunDisc];
     SCNView *view=[[SCNView alloc] initWithFrame:self.bounds
         options:@{SCNPreferredRenderingAPIKey:@(SCNRenderingAPIMetal)}];
@@ -91,36 +129,47 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [self addSubview:view];_renderer=view;
 
     SCNScene *scene=[SCNScene scene];
-    scene.fogStartDistance=25;scene.fogEndDistance=115;scene.fogDensityExponent=1.2;
-    SCNMaterial *ground=[SCNMaterial material];ground.diffuse.contents=UIColor.whiteColor;
+    scene.fogStartDistance=DLWFogStart;scene.fogEndDistance=DLWFogEnd;scene.fogDensityExponent=1.5;
+    SCNMaterial *ground=[SCNMaterial material];
+    ground.diffuse.contents=DLWTexture();
+    ground.diffuse.wrapS=SCNWrapModeRepeat;ground.diffuse.wrapT=SCNWrapModeRepeat;
+    ground.diffuse.magnificationFilter=SCNFilterModeNearest;
+    ground.diffuse.minificationFilter=SCNFilterModeLinear;
+    ground.diffuse.mipFilter=SCNFilterModeLinear;
     ground.lightingModelName=SCNLightingModelLambert;
-    DLWTopQuad(mesh,(DLWColor){.22,.23,.18},-50,-80,50,21,-10.7f);
-    [scene.rootNode addChildNode:[SCNNode nodeWithGeometry:DLWGeometry(mesh,ground)]];
+    SCNMaterial *plain=[SCNMaterial material];plain.diffuse.contents=UIColor.whiteColor;
+    plain.lightingModelName=SCNLightingModelLambert;
+    DLWHorizon(mesh);
+    SCNNode *horizon=[SCNNode nodeWithGeometry:DLWGeometry(mesh,plain)];
+    horizon.castsShadow=NO;
+    [scene.rootNode addChildNode:horizon];
+    DLWMap map;DLWPrepareMap(&map);
     NSMutableArray *chunks=[NSMutableArray arrayWithCapacity:DLWAcross*DLWDepth];
     for(int row=0;row<DLWDepth;row++)for(int col=0;col<DLWAcross;col++) {
-        DLWBuildChunk(mesh,row,col);
-        SCNNode *chunk=[SCNNode nodeWithGeometry:DLWGeometry(mesh,ground)];
+        DLWBuildChunkFromMap(mesh,&map,row,col);
+        SCNGeometry *geometry=DLWGeometry(mesh,ground);
+        if(!geometry){free(mesh);_renderer=nil;return self;}
+        SCNNode *chunk=[SCNNode nodeWithGeometry:geometry];
         [scene.rootNode addChildNode:chunk];[chunks addObject:chunk];
     }
     _chunks=[chunks copy];
     NSMutableArray *clouds=[NSMutableArray array];
-    SCNMaterial *vapor=[SCNMaterial material];vapor.diffuse.contents=UIColor.whiteColor;
-    vapor.lightingModelName=SCNLightingModelLambert;
-    for(int i=0;i<5;i++){
-        mesh->count=0;
-        for(int b=0;b<3;b++) DLWBox(mesh,(DLWColor){.87f,.85f,.92f},b*3.2f,0,(i*b)%4-1,
-            4.1f+b*.76f,.26f+b*.18f,1.7f+b);
-        SCNNode *cloud=[SCNNode nodeWithGeometry:DLWGeometry(mesh,vapor)];cloud.castsShadow=NO;
+    for(int i=0;i<DLWCloudCount;i++){
+        DLWCloud(mesh,i);
+        SCNNode *cloud=[SCNNode nodeWithGeometry:DLWGeometry(mesh,plain)];cloud.castsShadow=NO;
         [scene.rootNode addChildNode:cloud];[clouds addObject:cloud];
     }
     _clouds=[clouds copy];free(mesh);
     _cameraNode=[SCNNode node];_cameraNode.camera=[SCNCamera camera];
-    _cameraNode.camera.fieldOfView=52;_cameraNode.camera.zNear=.75;_cameraNode.camera.zFar=125;
+    _cameraNode.camera.fieldOfView=DLWFov;_cameraNode.camera.zNear=.75;_cameraNode.camera.zFar=196;
     [scene.rootNode addChildNode:_cameraNode];
     _ambientNode=[SCNNode node];_ambientNode.light=[SCNLight light];_ambientNode.light.type=SCNLightTypeAmbient;
     _sunNode=[SCNNode node];_sunNode.light=[SCNLight light];_sunNode.light.type=SCNLightTypeDirectional;
     _sunNode.light.shadowMapSize=CGSizeMake(512,512);
     _sunNode.light.shadowRadius=1;
+    _sunNode.light.orthographicScale=42;
+    _sunNode.light.zFar=175;
+    _sunNode.position=SCNVector3Make(-42,48,-62);
     _sunNode.light.shadowColor=[UIColor colorWithWhite:0 alpha:.35];
     [scene.rootNode addChildNode:_ambientNode];[scene.rootNode addChildNode:_sunNode];
     view.scene=scene;view.pointOfView=_cameraNode;
@@ -132,38 +181,51 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [super layoutSubviews];
     [CATransaction begin];[CATransaction setDisableActions:YES];
     self.sky.frame=self.bounds;
-    CGFloat side=MAX(12,MIN(34,self.bounds.size.height*.053));
+    self.stars.frame=CGRectMake(0,0,self.bounds.size.width,self.bounds.size.height*.39);
+    CGFloat side=MAX(12,MIN(38,self.bounds.size.height*.068));
     self.sunDisc.bounds=CGRectMake(0,0,side,side);
+    CGFloat diameter=self.bounds.size.height*.684;
+    self.glow.bounds=CGRectMake(0,0,diameter,diameter);
     [CATransaction commit];
     [self paintAtmosphere:NO];
 }
+- (void)attachGrass:(UIImageView *)grass {
+    self.nightGrass=grass;
+    [self paintAtmosphere:NO];
+}
 - (void)paintAtmosphere:(BOOL)transition {
-    if(!self.renderer)return;
-    // Palette values are original; automatic loops continuously, starting at sunset.
-    static const uint32_t palette[4][7]={
-        {0x386084,0x6ba3bb,0xcad6be,0x9fb7a9,0xbad0ed,0xffe1ac,0xffefb1},
-        {0x222043,0x67527c,0xee9d78,0xc78985,0xcfb0d9,0xffb16f,0xffe2a1},
-        {0x0e142b,0x253359,0x626587,0x424866,0x7e9fdf,0xa6b5db,0xcddaf5},
-        {0x312749,0x725c88,0xe7a998,0xc09aa4,0xb8b9ee,0xffc88b,0xffdab0}};
-    static const CGFloat ambient[]={590,470,320,435}, sunlight[]={840,690,240,610},
-        altitude[]={.19,.44,.24,.42}, pitch[]={-.85,-.30,-.52,-.37};
+    if(!self.renderer || self.environment<0)return;
     CGFloat phase=self.environment==DLWAuto?fmod(1+self.elapsed/52,4):self.environment;
     NSUInteger a=(NSUInteger)phase,b=(a+1)%4;
     CGFloat f=phase-a;f=f*f*(3-2*f);
-    UIColor *(^mix)(int)=^UIColor *(int k){return DLWMix(palette[a][k],palette[b][k],f);};
+    DLWLight first=DLWLighting[a],next=DLWLighting[b];
+    CGFloat night=(a==DLWNight?1-f:b==DLWNight?f:0);
+    UIColor *sun=DLWMix(first.sun,next.sun,f);
     [CATransaction begin];[CATransaction setDisableActions:!transition];
     [CATransaction setAnimationDuration:.48];
-    self.sky.colors=@[(id)mix(0).CGColor,(id)mix(1).CGColor,(id)mix(2).CGColor,(id)mix(3).CGColor];
-    self.sunDisc.backgroundColor=mix(6).CGColor;self.sunDisc.shadowColor=mix(5).CGColor;
-    self.sunDisc.position=CGPointMake(self.bounds.size.width*.49,
-        self.bounds.size.height*(altitude[a]+(altitude[b]-altitude[a])*f));
+    UIColor *horizon=DLWMix(first.horizon,next.horizon,f);
+    self.sky.colors=@[(id)DLWMix(first.sky,next.sky,f).CGColor,(id)DLWMix(first.mid,next.mid,f).CGColor,
+        (id)horizon.CGColor,(id)horizon.CGColor];
+    self.glow.colors=@[(id)[sun colorWithAlphaComponent:.91].CGColor,(id)[sun colorWithAlphaComponent:.26].CGColor,
+        (id)[sun colorWithAlphaComponent:0].CGColor];
+    self.stars.opacity=(float)night;self.nightGrass.alpha=night;
+    self.sunDisc.backgroundColor=DLWMix(first.disc,next.disc,f).CGColor;
+    self.sunDisc.shadowColor=sun.CGColor;
+    self.glow.position=self.sunDisc.position=CGPointMake(self.bounds.size.width*DLWSunX,
+        self.bounds.size.height*(first.altitude+(next.altitude-first.altitude)*f));
     [CATransaction commit];
     [SCNTransaction begin];[SCNTransaction setAnimationDuration:transition?.48:0];
-    self.renderer.scene.fogColor=mix(3);
-    self.ambientNode.light.color=mix(4);self.ambientNode.light.intensity=ambient[a]+(ambient[b]-ambient[a])*f;
-    self.sunNode.light.color=mix(5);self.sunNode.light.intensity=sunlight[a]+(sunlight[b]-sunlight[a])*f;
-    self.sunNode.eulerAngles=SCNVector3Make(pitch[a]+(pitch[b]-pitch[a])*f,-.72,0);
+    self.renderer.scene.fogColor=DLWMix(first.mist,next.mist,f);
+    self.ambientNode.light.color=DLWMix(first.bounce,next.bounce,f);
+    self.ambientNode.light.intensity=first.ambient+(next.ambient-first.ambient)*f;
+    self.sunNode.light.color=sun;self.sunNode.light.intensity=first.direct+(next.direct-first.direct)*f;
+    self.sunNode.eulerAngles=SCNVector3Make(-(first.elevation+(next.elevation-first.elevation)*f),-2.16,0);
     [SCNTransaction commit];
+}
+- (void)revealTerrain {
+    if(!self.clock || !self.renderer)return;
+    self.riseTime=0;self.lastTick=0;
+    self.settling=YES;[self applyFrame];
 }
 - (void)applyFrame {
     if(!self.renderer)return;
@@ -173,17 +235,18 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     self.cameraNode.position=SCNVector3Make(camera.x,camera.y,camera.z);
     [self.cameraNode lookAt:SCNVector3Make(camera.aimX,camera.aimY,camera.aimZ)];
     if(self.settling){
+        float rise=(float)self.riseTime;
         NSUInteger index=0;
         for(SCNNode *chunk in self.chunks){
-            chunk.position=SCNVector3Make(0,DLWLift(t,(int)(index/DLWAcross),(int)(index%DLWAcross)),0);
+            chunk.position=SCNVector3Make(0,DLWOffset(rise,(int)(index/DLWAcross),(int)(index%DLWAcross)),0);
             index++;
         }
-        if(t>=2.2f)self.settling=NO;
+        if(rise>=2.2f)self.settling=NO;
     }
-    NSUInteger i=0;
+    int i=0;
     for(SCNNode *cloud in self.clouds){
-        cloud.position=SCNVector3Make(-43+i*19.f+6*sinf(t*.047f+i*.43f),22+i%3*3.8f,-41-i%3*12.f);
-        i++;
+        float xyz[3];DLWCloudAt(i++,t,xyz);
+        cloud.position=SCNVector3Make(xyz[0],xyz[1],xyz[2]);
     }
     [SCNTransaction commit];
     if(self.environment==DLWAuto && self.elapsed-self.lastPaletteTime>=.15){
@@ -202,7 +265,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         self.sunNode.light.castsShadow=quality==DLWHigh;
     }
     if(self.environment!=environment){
-        BOOL initial=self.environment<0;self.environment=environment;[self paintAtmosphere:!initial];
+        BOOL initial=self.environment<0;self.environment=environment;[self paintAtmosphere:!initial && !UIAccessibilityIsReduceMotionEnabled()];
     }
 }
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle {
@@ -223,9 +286,13 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     NSTimer *timer=[NSTimer timerWithTimeInterval:1.0/MAX(1,self.renderer.preferredFramesPerSecond)
         repeats:YES block:^(NSTimer *tick) {
         DragonLivingWorld *view=world;
-        if(!view || !view.window){[tick invalidate];view.clock=nil;return;}
+        if(!view || !view.window || view.hidden){[tick invalidate];view.clock=nil;view.renderer.playing=NO;return;}
         CFTimeInterval now=CACurrentMediaTime();
-        if(view.lastTick>0)view.elapsed+=MIN(.12,now-view.lastTick);
+        if(view.lastTick>0){
+            CFTimeInterval dt=MIN(.12,now-view.lastTick);
+            view.elapsed+=dt;
+            if(view.settling)view.riseTime+=dt;
+        }
         view.lastTick=now;
         [view applyFrame];
     }];
