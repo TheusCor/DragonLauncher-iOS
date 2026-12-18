@@ -338,3 +338,9 @@ Branch alpha-v0.3-controls, código a64daa54a60180c640755e57a073a30ef097bc34. [A
 Home do iPhone com Modpacks, Perfis e Controles agrupados no centro superior, Notícias e Ajustes à direita. Cartão de versão, perfil e Jogar. O menu carrega as opções antes da primeira navegação. Se a coluna primária estiver ausente ou não trocar a tela visível, a Home empilha o controlador original com retorno. Gamepad Studio, HUD, mapeamentos, mundos, Java e JIT preservados.
 
 Análise estática do APK Obsidian 0.7.0-beta.4 arm64 enviado pelo proprietário. Consultados README e design_tokens do kit de UI, perfis e nomes de componentes do DEX. Organização visual adaptada em UIKit com a identidade Dragon. Nenhum recurso ou código Android incorporado.
+
+## 18/12/2026 — Build 43 R25
+
+Branch alpha-v0.3-controls, código 038f6ff8aa182bd3044dadef1df48f735ca47b98. [Alpha 50320578009](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50320578009) concluído com sucesso. 49 testes (12 C e 37 Python), Full e Slim verificados.
+
+Restaurar barra com seta compacta e retorno direto ao Início pelo B nas abas do launcher. Preservar edição, descarte, LB/RB e navegação interna. Trocar folhas de skin, emotes e seleção de perfil por painéis com foco, A e B. Ajustar texto de Controles e retomada do cenário. Voo de dragão por Core Animation atrás das copas, 15 s a cada 38 s. Movimento leve de água e uma copa no estado térmico sério. Pausar com estado crítico, economia, Reduzir Movimento, download ou Home inativa. Mantidos Java, JIT, HUD e Gamepad Studio.

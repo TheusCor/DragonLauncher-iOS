@@ -291,3 +291,11 @@ Validar R23 no iPhone 15 com Xbox em uma sessão. Testar os 11 botões, ida e vo
 Recuperação R23 971b6610accf25bf46451f985fac056e81da4463, Alpha 50231445295. Última homologação explícita R7, R16 parcial.
 
 Validar R24 no iPhone 15 com Xbox em uma sessão. Após abertura a frio, tocar primeiro em Controles, abrir Toque e Gamepad Studio, voltar ao Início. Repetir com Ajustes como primeiro toque. Verificar retorno, LB/RB, perfis, Notícias, Modpacks, conta e Jogar, sem tela duplicada. Conferir tamanho e margens em ambos os lados. Manter roteiro R23 de avatar, emotes, fundos, contas, PNG e pausas. Testar M → e Z ←, edição e envio de favoritos, cursor de inventário, DBC e 1.20.1. Sem Build 44 ou Rust nesta etapa.
+
+## 18/12/2026 — Build 43 R25
+
+Recuperação R24 a64daa54a60180c640755e57a073a30ef097bc34, Alpha 50243704485.
+
+R25 no iPhone 15 com e sem Xbox. Conferir seta em Perfis, Controles, Ajustes e Notícias, B direto ao Início, LB/RB, retorno dentro de subpáginas e proteção de edições. Abrir skin, emotes e perfil, selecionar com A e fechar com B. Importar skin e comparar nos três cenários. Verificar animações ao abrir, voltar das abas, retomar do segundo plano e após descarga, com economia, Reduzir Movimento e temperatura. Manter roteiro R24 para os demais itens. Depois das correções, medir desempenho do launcher e do jogo em 1.7.10 e 1.20.1 antes de otimizar.
+
+Pedido futuro do proprietário: repouso autônomo, respiração, piscadas, olhares e interação ocasional com um cachorrinho. Manter emotes manuais com prioridade. Não incluído na R25.
