@@ -306,3 +306,11 @@ Branch alpha-v0.3-controls, código 5334bf7e260180f4e88d3e96a25941e9cb725536. [A
 Home horizontal com três cenários originais em blocos, panorama lateral com pausa por energia, temperatura e acessibilidade, escolha persistente, atalhos visuais de 36 pt com toque de 44 pt e acesso ao catálogo existente de modpacks. Conta acima do avatar. Skin PNG local por nome de conta, frente clássica e sobreposição nos três emotes, com restauração Dragon. Sem sincronização com o jogo, tema automático, galeria de múltiplas skins ou novo catálogo de mods individuais. Mantidos R17/R18, intro, Java e JIT. Rust adiado.
 
 Referência visual do vídeo e de https://github.com/Gruktoolz/obsidian-better-together/releases/tag/v0.7.0-beta.4 (Android ARM64). A branch main consultada não fornece a implementação Android da interface. Código e arte próprios. Prévia Dragon-Launcher-R19.html e Dragon-Launcher-R19.png entregues separadamente.
+
+## 17/12/2026 — Build 43 R20 e R21
+
+Branch alpha-v0.3-controls. R20 c8812ea7386ab8eabf2c607cba374c1529c3d1b5, [Alpha 50205166662](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50205166662), 44 testes. R21 ca0891baa695d0ce7f7c973cd5cfbf191657c7d3, [Alpha 50206934851](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50206934851), 45 testes. Ambas concluídas com sucesso, Full e Slim verificados.
+
+R20 substituiu a frente plana por seis volumes com pivôs exportados do Blender 4.3.2, mapeamento de seis faces e camada externa, emotes, movimento de cabeça e braços em repouso e pausas térmicas. R21 incorpora três panoramas compostos com texturas do ZIP de 1.7.10 enviado pelo proprietário. A skin importada por conta tem prioridade. Sem ela, busca em segundo plano o Steve nos JARs vanilla locais de 1.7.10 e 1.20.1, nessa ordem, via UnzipKit. Sem o JAR compatível usa arte adaptada do vídeo. Sem enviar o ZIP ou a skin avulsa ao GitHub. Alterações só na Home, sem mudar skin online, Java, JIT ou controles.
+
+Arte da R21 gerada com scripts/dragon_textures.py em cópia local e modelo via scripts/dragon_rig.py. Prévias Dragon-R21.html, Dragon-R21.mp4 e Dragon-R21.blend entregues separadamente. O aplicativo usa Core Animation e a geometria exportada, sem motor Blender em execução.

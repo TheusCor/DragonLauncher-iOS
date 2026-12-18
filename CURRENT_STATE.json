@@ -4,8 +4,8 @@
   "checkpoint_date": "2026-12-17",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
-  "code_sha": "5334bf7e260180f4e88d3e96a25941e9cb725536",
-  "revision": "43 R19",
+  "code_sha": "ca0891baa695d0ce7f7c973cd5cfbf191657c7d3",
+  "revision": "43 R21",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -14,6 +14,64 @@
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   },
   "ci_snapshots": [
+    {
+      "id": 50206934851,
+      "sha": "ca0891baa695d0ce7f7c973cd5cfbf191657c7d3",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-17",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50206934851",
+      "job_id": 154841620479,
+      "artifacts": [
+        {
+          "id": 17188009119,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197688424,
+          "expired": false,
+          "expires": "2026-12-25T02:25:29Z",
+          "digest": "sha256:db826ab3ae929e99c4fd1d3c5bb51da26e4f454619243ace828074517be3c629",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50206934851/artifacts/17188009119"
+        },
+        {
+          "id": 17187748433,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42372141,
+          "expired": false,
+          "expires": "2026-12-25T02:25:40Z",
+          "digest": "sha256:869e32471d6f8792788c0a5fee250328c81276842caa5021772c5306927e1fae",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50206934851/artifacts/17187748433"
+        }
+      ]
+    },
+    {
+      "id": 50205166662,
+      "sha": "c8812ea7386ab8eabf2c607cba374c1529c3d1b5",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-17",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50205166662",
+      "job_id": 154835751409,
+      "artifacts": [
+        {
+          "id": 17188025066,
+          "name": "DragonLauncher-v0.3.0-alpha-slim",
+          "size": 42309979,
+          "expired": false,
+          "expires": "2026-12-25T02:12:35Z",
+          "digest": "sha256:3f4cedc601a56ba3d16b9a2744d355c5f6908573bb8d79527f70fadaeee52b87",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50205166662/artifacts/17188025066"
+        },
+        {
+          "id": 17186516823,
+          "name": "DragonLauncher-v0.3.0-alpha-full",
+          "size": 197626477,
+          "expired": false,
+          "expires": "2026-12-25T02:12:24Z",
+          "digest": "sha256:1f5c501e73a3bc662ac364c27f20a2a57275ba952e1ffc0d8117d5b7e89e6991",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50205166662/artifacts/17186516823"
+        }
+      ]
+    },
     {
       "id": 50189826132,
       "sha": "5334bf7e260180f4e88d3e96a25941e9cb725536",
@@ -418,10 +476,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico. R19 aguarda iPhone 15.",
-  "authorized_work": "Home horizontal com três cenários originais em blocos, panorama lateral com pausa por energia, temperatura e acessibilidade, escolha persistente, atalhos visuais de 36 pt com toque de 44 pt e acesso ao catálogo existente de modpacks. Conta acima do avatar. Skin PNG local por nome de conta, frente clássica e sobreposição nos três emotes, com restauração Dragon. Sem sincronização com o jogo, tema automático, galeria de múltiplas skins ou novo catálogo de mods individuais. Mantidos R17/R18, intro, Java e JIT. Rust adiado.",
-  "next_action": "Validar R19 no iPhone 15 com Xbox em uma sessão. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
-  "rollback_sha": "efc8263935abae4f440842fd61fdcb31e68d5bdb",
+  "device_validation": "R16 parcial em 17/12, vídeo no iPhone 15 com Xbox. Foco de M para Voltar (2–3 s), atalho X invisível em Comandos (19 s), seta sobre inventário (2min06). Proprietário relata melhora do analógico. DBC e Studio vistos, sem homologação completa. Estado térmico Sério em várias amostras. Última homologação explícita R7. R17 sem teste físico. R18 sem teste físico. R19 aguarda iPhone 15. R20 e R21 sem homologação física.",
+  "authorized_work": "R20 substituiu a frente plana por seis volumes com pivôs exportados do Blender 4.3.2, mapeamento de seis faces e camada externa, emotes, movimento de cabeça e braços em repouso e pausas térmicas. R21 incorpora três panoramas compostos com texturas do ZIP de 1.7.10 enviado pelo proprietário. A skin importada por conta tem prioridade. Sem ela, busca em segundo plano o Steve nos JARs vanilla locais de 1.7.10 e 1.20.1, nessa ordem, via UnzipKit. Sem o JAR compatível usa arte adaptada do vídeo. Sem enviar o ZIP ou a skin avulsa ao GitHub. Alterações só na Home, sem mudar skin online, Java, JIT ou controles.",
+  "next_action": "Validar R21 no iPhone 15 com Xbox em uma sessão. Verificar volume, laterais, transparência, repouso e emotes. Comparar com e sem JAR vanilla, trocar conta durante leitura, restaurar skin e confirmar prioridade do PNG. Alternar os três fundos, reabrir, conferir pausa em Reduzir Movimento e economia de energia, importar PNG 64×64 e 64×32, rejeitar formato inválido, trocar conta, testar os três emotes e restaurar Dragon. Abrir Modpacks e voltar. Conferir intro e Home em ambos os lados, margens, conta, atalhos, retorno, LB/RB, perfis, emotes, paisagens e carregamento. Testar M → e Z ←, troca vertical, favoritos com X e toque longo, salvar, cancelar, reabrir e enviar. Verificar centro do cursor em inventário, craft, DBC e retorno de foco. Manter roteiro anterior para itens não testados, inclusive 1.20.1. Sem Build 44 ou Rust nesta etapa.",
+  "rollback_sha": "c8812ea7386ab8eabf2c607cba374c1529c3d1b5",
   "pending_backlog": [
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
     "Direct Minecraft rebinding: safe version-specific integration pending",
@@ -470,11 +528,16 @@
   },
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    "Natives/DragonLobby.h",
     "Natives/LauncherProfilesViewController.m",
     "scripts/dragon_home_landscapes.py",
-    "tests/dragon_build43_r19_test.py",
-    ".github/workflows/dragon-identity.yml"
+    "scripts/dragon_textures.py",
+    "scripts/dragon_rig.py",
+    "scripts/prepare_dragon_artwork.py",
+    ".github/workflows/dragon-identity.yml",
+    "tests/dragon_build43_r21_test.py",
+    "branding/valley-forest.jpg",
+    "branding/valley-sunset.jpg",
+    "branding/valley-night.jpg"
   ],
-  "local_tests": "12 C com GCC/UBSan e 30 Python passaram localmente. O teste da intro exigiu o MP4 disponível no CI. Lógica da prévia HTML simulada em Node, sem validação visual no navegador ou aparelho."
+  "local_tests": "12 C e 32 Python locais passaram na R21. A intro original foi validada pelo CI. Blender renderizou 192 quadros em 8 segundos. Prévia HTML com lógica simulada em Node, sem teste visual de navegador. Reprodução local das três paisagens e conversão 64×32 para 64×64 com hashes idênticos. Prévia usa o ZIP fornecido, o app carrega texturas do personagem em tempo de execução."
 }
