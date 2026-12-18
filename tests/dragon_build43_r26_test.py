@@ -42,7 +42,7 @@ assert 'DLWolfTravelValues(self.root.transform.m11),DLWolfLoop,start)' in actor
 # Compile and exercise the exact native math in isolation; UIKit is not needed.
 travel=re.search(r'DLWolfTravel=(\d+);',wolf).group(1)
 foot=re.search(r'static void DLWolfFoot\([^\n]+\n.*?\n}',wolf,re.S).group()
-program='#include <math.h>\n#include <assert.h>\n#define M_PI 3.14159265358979323846\n'
+program='#include <math.h>\n#include <assert.h>\n#ifndef M_PI\n#define M_PI 3.14159265358979323846\n#endif\n'
 program+=f'static const double DLWolfTravel={travel};\n'+foot
 program+=r'''
 int main(void) {
@@ -75,3 +75,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run([os.environ.get('CC','cc'),'-std=c11','-Wall','-Wextra','-Werror',str(source),'-lm','-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 print('Dragon flight tangent and native wolf foot-contact checks passed')
+assert "visitTicket" in actor and "owner.visitTicket!=ticket" in actor
+assert "self.wolf.body.hidden" in actor and "arc4random_uniform(31)" in actor
+assert "owner.moving" in actor and "owner.acting" in actor
+print("R27 idle visit lifecycle contracts passed")

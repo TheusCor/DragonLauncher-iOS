@@ -16,9 +16,10 @@ static const DragonBone DragonBones[]={
 @property(nonatomic) BOOL moving;
 @property(nonatomic,strong) DLWolf *wolf;
 @property(nonatomic,strong) CALayer *lids,*wolfShade;
-@property(nonatomic) NSUInteger gestureTicket;
+@property(nonatomic) NSUInteger gestureTicket,visitTicket;
 @property(nonatomic) BOOL tracking,acting;
 - (void)life:(BOOL)active;
+- (void)companion:(BOOL)active;
 - (void)applySkin:(UIImage *)skin;
 - (void)performEmote:(NSInteger)kind;
 @end
@@ -30,7 +31,8 @@ static const DragonBone DragonBones[]={
     _shadow=[CALayer layer];_shadow.backgroundColor=[UIColor colorWithWhite:0 alpha:.34].CGColor;
     [self.layer addSublayer:_shadow];
     _wolf=[DLWolf new];
-    _wolfShade=[CALayer layer];_wolfShade.backgroundColor=[UIColor colorWithWhite:0 alpha:.32].CGColor;
+    _wolf.body.hidden=YES;
+    _wolfShade=[CALayer layer];_wolfShade.hidden=YES;_wolfShade.backgroundColor=[UIColor colorWithWhite:0 alpha:.32].CGColor;
     [self.layer addSublayer:_wolfShade];
     _root=[CATransformLayer layer];[self.layer addSublayer:_root];
     [_root addSublayer:_wolf.body];
@@ -160,13 +162,35 @@ static const DragonBone DragonBones[]={
     [self life:self.moving && !self.acting];
 }
 - (void)life:(BOOL)active {
-    for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolfShade])
-        for(NSString *key in layer.animationKeys)if([key hasPrefix:@"life."])[layer removeAnimationForKey:key];
-    CFTimeInterval start=CACurrentMediaTime();
-    [self.lids removeAllAnimations];[self.wolf animate:active at:start];
+    NSUInteger ticket=++self.visitTicket;
+    [self companion:NO];
+    [self.lids removeAllAnimations];
     if(!active)return;
     DLCycle(self.lids,@"opacity",@[@0,@.26,@.265,@.28,@.285,@.77,@.775,@.79,@.795,@1],
         @[@0,@0,@1,@1,@0,@0,@1,@1,@0,@0],7.4);
+    if(self.tracking || self.acting)return;
+    DLCycle(self.bones[0],@"transform.rotation.y",@[@0,@.13,@.35,@.57,@.81,@1],
+        @[@0,@.52,@.12,@(-.26),@.09,@0],13);
+    DLCycle(self.bones[0],@"transform.rotation.x",nil,@[@0,@.12,@0,@(-.13),@0],11);
+    __weak DragonLobbyAvatar *owner=self;
+    int64_t delay=(30+arc4random_uniform(31))*NSEC_PER_SEC;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,delay),dispatch_get_main_queue(),^{
+        if(!owner.moving || owner.acting || owner.tracking || owner.visitTicket!=ticket)return;
+        [owner companion:YES];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(DLWolfLoop*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+            if(owner.moving && !owner.acting && owner.visitTicket==ticket)[owner life:YES];
+        });
+    });
+}
+- (void)companion:(BOOL)active {
+    for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolfShade])
+        for(NSString *key in layer.animationKeys)if([key hasPrefix:@"life."])[layer removeAnimationForKey:key];
+    CFTimeInterval start=CACurrentMediaTime();
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    self.wolf.body.hidden=self.wolfShade.hidden=!active;
+    [CATransaction commit];
+    [self.wolf animate:active at:start];
+    if(!active)return;
     DLCycleAt(self.wolfShade,@"transform.translation.x",DLWolfTravelTimes(),
         DLWolfTravelValues(self.root.transform.m11),DLWolfLoop,start);
     NSArray *t=@[@0,@.10,@.21,@.33,@.41,@.46,@.51,@.57,@.68,@.87,@1];
@@ -190,9 +214,7 @@ static const DragonBone DragonBones[]={
     if(!self.moving)return;
     if(self.tracking!=tracking){
         self.tracking=tracking;
-        if(tracking)for(NSString *key in self.bones[0].animationKeys)
-            if([key hasPrefix:@"life."])[self.bones[0] removeAnimationForKey:key];
-        if(!tracking && !self.acting)[self life:YES];
+        if(!self.acting)[self life:YES];
     }
     CGFloat dx=point.x-CGRectGetMidX(self.bounds);
     CGFloat dy=point.y-self.bounds.size.height*.16;
