@@ -1,6 +1,7 @@
 #pragma once
 #import <UIKit/UIKit.h>
 #import <CoreImage/CoreImage.h>
+#import "DragonChunkReveal.h"
 
 // A compact original pixel alphabet, five columns per glyph, top bit first.
 static UIImage *DragonNamePlate(NSString *name) {
@@ -84,6 +85,10 @@ static UIImage *DLGrass(NSInteger theme) {
 - (void)scene:(NSString *)asset;
 @property(nonatomic,strong) CALayer *flyer,*flame;
 @property(nonatomic) BOOL revealed;
+@property(nonatomic,strong) CALayer *terrainArt,*chunkReveal;
+@property(nonatomic,strong) UIImage *pendingTerrain;
+- (void)finishTerrainReveal;
+- (void)applyTerrain:(UIImage *)image;
 @property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
 - (void)gentleWind;
 - (void)wind:(BOOL)active;
@@ -138,25 +143,65 @@ static UIImage *DLGrass(NSInteger theme) {
     _flame.shadowColor=UIColor.orangeColor.CGColor;_flame.shadowOpacity=.95;_flame.shadowRadius=6;
     [_flyer addSublayer:_flame];
 }
-- (void)assemble {
-    if(self.revealed || self.bounds.size.height<150)return;
-    self.revealed=YES;
-    CALayer *mask=[CALayer layer];mask.frame=self.bounds;
-    CGFloat w=ceil(self.bounds.size.width/12),h=ceil(self.bounds.size.height/5);
+- (void)finishTerrainReveal {
     [CATransaction begin];[CATransaction setDisableActions:YES];
+    CALayer *chunks=self.chunkReveal;
+    self.chunkReveal=nil;
+    self.terrainArt.mask=nil;
+    [chunks removeFromSuperlayer];
+    UIImage *pending=self.pendingTerrain;
+    self.pendingTerrain=nil;
+    if(pending)[self applyTerrain:pending];
+    [CATransaction commit];
+}
+- (void)applyTerrain:(UIImage *)image {
+    self.terrainArt.contents=(__bridge id)image.CGImage;
+    for(CALayer *tree in self.crowns)tree.contents=(__bridge id)image.CGImage;
+}
+- (void)assemble {
+    if(self.revealed || self.bounds.size.height<150 || self.bounds.size.width<=0)return;
+    CGImageRef image=(__bridge CGImageRef)self.terrainArt.contents;
+    if(!image)return;
+    self.revealed=YES;
+    if(UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled)return;
+    const CGFloat width=self.bounds.size.width,height=self.bounds.size.height;
+    const CGFloat horizon=height*DLChunkHorizon;
+    const CGFloat cellWidth=width/DLChunkCols,cellHeight=(height-horizon)/DLChunkRows;
+    const CGFloat iw=CGImageGetWidth(image),ih=CGImageGetHeight(image);
+    const CGFloat zoom=MAX(width/iw,height/ih),drawnWidth=iw*zoom,drawnHeight=ih*zoom;
+    CALayer *mask=[CALayer layer];mask.frame=CGRectMake(0,0,width,horizon);
+    mask.backgroundColor=UIColor.blackColor.CGColor;
+    CALayer *chunks=[CALayer layer];chunks.frame=self.terrainArt.frame;
+    chunks.masksToBounds=YES;
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    self.chunkReveal=chunks;
+    self.terrainArt.mask=mask;
+    [self.layer insertSublayer:chunks above:self.terrainArt];
+    CFTimeInterval start=[chunks convertTime:CACurrentMediaTime() fromLayer:nil];
     __weak DragonValley *owner=self;
-    [CATransaction setCompletionBlock:^{if(owner.layer.mask==mask)owner.layer.mask=nil;}];
-    self.layer.mask=mask;
-    for(int y=0;y<5;y++)for(int x=0;x<12;x++){
-        CALayer *tile=[CALayer layer];tile.frame=CGRectMake(w*x,h*y,w+1,h+1);
-        tile.backgroundColor=UIColor.blackColor.CGColor;[mask addSublayer:tile];
+    [CATransaction setCompletionBlock:^{if(owner.chunkReveal==chunks)[owner finishTerrainReveal];}];
+    for(int row=0;row<DLChunkRows;row++)for(int column=0;column<DLChunkCols;column++){
+        CGFloat x=cellWidth*column,y=horizon+cellHeight*row;
+        CALayer *tile=[CALayer layer];
+        tile.anchorPoint=CGPointMake(.5,1);
+        tile.bounds=CGRectMake(0,0,cellWidth,cellHeight);
+        tile.position=CGPointMake(x+cellWidth*.5,y+cellHeight);
+        tile.contents=(__bridge id)image;
+        tile.contentsRect=CGRectMake(DLChunkTexture(x,width,drawnWidth),
+                                      DLChunkTexture(y,height,drawnHeight),
+                                      cellWidth/drawnWidth,cellHeight/drawnHeight);
+        [chunks addSublayer:tile];
         CABasicAnimation *rise=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
-        rise.fromValue=@(h);rise.toValue=@0;
+        rise.fromValue=@(cellHeight*.68);rise.toValue=@0;rise.duration=DLChunkDuration;
+        CABasicAnimation *grow=[CABasicAnimation animationWithKeyPath:@"transform.scale.y"];
+        grow.fromValue=@.24;grow.toValue=@1;grow.duration=DLChunkDuration;
         CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];
-        fade.fromValue=@0;fade.toValue=@1;
-        CAAnimationGroup *g=[CAAnimationGroup animation];g.animations=@[rise,fade];g.duration=.32;
-        g.beginTime=CACurrentMediaTime()+.077*y+.056*fabs(x-5.5)+.035*((x*7+y*3)%4);
-        g.fillMode=kCAFillModeBackwards;
+        fade.fromValue=@0;fade.toValue=@1;fade.duration=DLChunkDuration*.48;
+        fade.fillMode=kCAFillModeForwards;fade.removedOnCompletion=NO;
+        CAAnimationGroup *g=[CAAnimationGroup animation];
+        g.animations=@[rise,grow,fade];g.duration=DLChunkDuration;
+        g.beginTime=start+DLChunkDelay(column,row);g.fillMode=kCAFillModeBackwards;
+        g.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
         [tile addAnimation:g forKey:@"chunk"];
     }
     [CATransaction commit];
@@ -226,6 +271,9 @@ static UIImage *DLGrass(NSInteger theme) {
     if(!(self=[super initWithFrame:frame]))return nil;
     self.userInteractionEnabled=YES;
     [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(skyTap:)]];
+    _terrainArt=[CALayer layer];
+    _terrainArt.contentsGravity=kCAGravityResizeAspectFill;
+    [self.layer addSublayer:_terrainArt];
     _world=[CALayer layer];_world.bounds=CGRectMake(0,0,1000,540);
     [self.layer addSublayer:_world];
     [self buildSkyDragon];
@@ -253,20 +301,22 @@ static UIImage *DLGrass(NSInteger theme) {
     [super layoutSubviews];
     CGFloat zoom=MAX(self.bounds.size.width/1000.,self.bounds.size.height/540.);
     [CATransaction begin];[CATransaction setDisableActions:YES];
+    if(self.chunkReveal && !CGRectEqualToRect(self.terrainArt.frame,self.bounds))[self finishTerrainReveal];
+    self.terrainArt.frame=self.bounds;
     self.world.position=CGPointMake(CGRectGetMidX(self.bounds),CGRectGetMidY(self.bounds));
     self.world.transform=CATransform3DMakeScale(zoom,zoom,1);
     [CATransaction commit];
 }
 - (void)scene:(NSString *)asset {
     UIImage *source=[UIImage imageNamed:asset];
-    self.image=source;
+    [self finishTerrainReveal];
     [CATransaction begin];[CATransaction setDisableActions:YES];
+    [self applyTerrain:source];
     self.leftBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Left"]].CGImage;
     self.rightBough.contents=(__bridge id)[UIImage imageNamed:[asset stringByAppendingString:@"Right"]].CGImage;
     for(int i=0;i<4;i++){
         NSString *key=[asset stringByAppendingFormat:@"Tree%d",i];
         self.crowns[i].mask.contents=(__bridge id)[UIImage imageNamed:key].CGImage;
-        self.crowns[i].contents=(__bridge id)source.CGImage;
     }
     BOOL dark=[asset hasSuffix:@"Night"];
     self.flow.opacity=dark?.53:.9;
@@ -291,8 +341,8 @@ static UIImage *DLGrass(NSInteger theme) {
                 DragonValley *valley=owner;
                 if(valley.generation!=ticket)return;
                 [CATransaction begin];[CATransaction setDisableActions:YES];
-                valley.image=result;
-                for(CALayer *tree in valley.crowns)tree.contents=(__bridge id)result.CGImage;
+                if(valley.chunkReveal)valley.pendingTerrain=result;
+                else [valley applyTerrain:result];
                 [CATransaction commit];
             });
         }
@@ -311,7 +361,7 @@ static UIImage *DLGrass(NSInteger theme) {
     [self.flow removeAnimationForKey:@"gentle"];
     [self.crowns.firstObject removeAnimationForKey:@"gentle"];
     if(!active){
-        self.layer.mask=nil;[self.flame removeAllAnimations];
+        [self finishTerrainReveal];[self.flame removeAllAnimations];
         for(CALayer *part in @[self.flyer,self.nearWing,self.farWing])[part removeAnimationForKey:@"pass"];
         for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *layer in @[self.flow,self.leftBough,self.rightBough])[layer removeAnimationForKey:@"valley"];

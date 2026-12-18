@@ -21,3 +21,7 @@ Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar 
 Arquivos da R27 — .github/workflows/dragon-identity.yml, Natives/DragonValley.h, Natives/DragonCompanion.h, Natives/DragonLobby.h, tests/dragon_build43_r26_test.py
 
 Protocolo econômico em AGENTS.md ativo. Preservar Continuity v3.
+
+## 18/12/2026 — Experimento visual: terreno em chunks (branch separada)
+
+Em `experiment/dragon-terrain-chunks` a partir de `58d712cfd04b9e77a21ad0b1b0454ffe608d84f2`. Não mesclado na Alpha. Na primeira exibição, a faixa inferior da arte sobe em 30 blocos reais de textura, do centro para as bordas; céu, voo e camadas separadas de folhas preservados. Faz fallback estático em Reduzir Movimento/Modo Pouca Energia e resolve sem reiniciar em redimensionamento ou interrupção. Sem mod, alteração no mundo do jogo ou render loop. Contratos locais C/Python passaram; execução Core Animation e iPhone 15 pendentes. Preserve o lote Alpha em andamento, compare o diff com HEAD antes da integração e não inicie build exclusiva para este experimento.

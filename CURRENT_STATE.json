@@ -713,5 +713,14 @@
     "local_validation": "R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.",
     "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50376619461",
     "device": "Pendente de iPhone."
+  },
+  "terrain_chunk_experiment": {
+    "branch": "experiment/dragon-terrain-chunks",
+    "base_sha": "58d712cfd04b9e77a21ad0b1b0454ffe608d84f2",
+    "status": "validated_locally_pending_ios",
+    "workflow": "none; isolated branch",
+    "scope": "Abertura por blocos no fundo do launcher, não nos mundos Minecraft.",
+    "local_evidence": "Teste de contratos R26/R27 e compilação C11 de tempo e recorte em retrato/paisagem passaram.",
+    "next": "Comparar a prévia e revisar o diff com o lote Alpha vigente antes de integrar; validar em uma única build futura e no iPhone 15."
   }
 }
