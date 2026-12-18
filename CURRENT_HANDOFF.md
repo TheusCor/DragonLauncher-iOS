@@ -17,3 +17,7 @@ Recuperação R25 038f6ff8aa182bd3044dadef1df48f735ca47b98, Alpha 50320578009. �
 Validar em uma sessão no iPhone 15. Abrir em paisagem, conferir blocos e sombras, observar lobo e dragão por 45 s, tocar no dragão, interromper carinho com emote, testar Mods, Shaders e Modpacks, importar e alternar duas skins, trocar conta, voltar por toque e B, conferir Gamepad Studio e iniciar DBC com JIT externo. Verificar pausa e retorno, Reduzir Movimento e baixa energia. Após validação, retomar desempenho conforme autorização.
 
 Arquivos da R26 — Natives/DragonValley.h, Natives/DragonCompanion.h, Natives/DragonLobby.h, Natives/DragonCatalog.h, Natives/LauncherProfilesViewController.m, Natives/LauncherNavigationController.m, tests/dragon_build43_r26_test.py, .github/workflows/dragon-identity.yml
+
+## 18/12/2026 — Protocolo de execução econômica
+
+Registrado em [AGENTS.md](AGENTS.md#protocolo-de-execução-econômica--18122026): modelo por função e risco, delegação só quando útil, compilação em lotes e relatório do que foi efetivamente executado. O fluxo vigente de retomada em START_HERE.md e as regras anteriores permanecem. Atualização só documental, sem nova revisão de código ou teste no iPhone.

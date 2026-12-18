@@ -6,6 +6,17 @@
 
 iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license and attribution. Main test device: iPhone 15. User-facing project language: Brazilian Portuguese.
 
+## Protocolo de execução econômica — 18/12/2026
+
+- Resolva diretamente quando isso for suficiente. Para trabalho complexo e autorizado, use agentes especializados somente se houver benefício concreto. Paralelize apenas tarefas independentes; nunca duplique análise Ultra do mesmo problema.
+- **Principal:** decide arquitetura e resolve problemas críticos. Prefira GPT-6.3 Astra Ultra quando estiver disponível e a complexidade justificar. O ambiente atual do Dot não permite trocar o modelo principal, e execuções de subagentes com GPT-6.3 Astra foram recusadas nesta sessão. Não trate uma opção listada como execução comprovada.
+- **Programador:** modelo eficiente, raciocínio médio, para implementação. **Revisor:** raciocínio alto, somente quando o risco técnico justificar. **Testador:** modelo leve, raciocínio baixo, para testes, validação e acompanhamento de compilações. Mantenha a configuração explícita solicitada para uma tarefa específica; GPT-6.2 Astra Ultra já foi validado como opção para programação complexa, não como padrão para todas as etapas.
+- Se o modelo ou nível escolhido falhar, informe a mensagem original e use a alternativa compatível mais eficiente para a função, sem contrariar um pedido expresso. Não simule agentes, execução ou consumo.
+- Reutilize análises anteriores e leia só os arquivos necessários. Agrupe correções relacionadas antes de compilar. Não corte a qualidade visual ou funcional nem as validações necessárias para economizar.
+- Preserve as regras do Continuity v2 e o fluxo vigente v3: [START_HERE.md](START_HERE.md) como ponto de entrada e [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) para decisões, alterações, pendências e resultados. Não reconstrua todo o contexto a cada sessão. Mantenha os checkpoints na mesma revisão e não confunda commit documental com mudança de código.
+- Quando o pedido for implementar, prossiga da análise à correção, implementação e validação dentro das permissões. Execute os testes ao seu alcance antes de solicitar intervenção; identifique separadamente o que exige iPhone.
+- Em trabalho complexo, avalie o custo/benefício de Ultra antes de começar. No fechamento, liste brevemente: modelos e raciocínios efetivamente usados, número de subagentes executados, consumo quando verificável, alterações e validação. Se não houver medição disponível, diga isso.
+
 ## Known-good baseline
 - Commit e46c14dcba411b6779be222086cbf1c820e93132: v0.1 Alpha, independently signed as org.theuscor.dragonlauncher.
 - Device test 2026-12-07: iOS 27.2, Java 8u472, Forge 1.7.10-10.13.4.1614, 19 Forge mod entries, DBC 1.4.85, JRMCore 1.3.51, JBRA 1.6.52, two local worlds loaded.

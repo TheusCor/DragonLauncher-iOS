@@ -683,5 +683,10 @@
     "tests/dragon_build43_r26_test.py",
     ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "R19, R24, R25 e R26 passaram localmente. Prévia Dragon-R26.html em Biblioteca com skins privadas, catálogo ilustrativo e lógica de navegação testada em Node com DOM simulado. Chromium sem binário, sem validação visual ou física."
+  "local_tests": "R19, R24, R25 e R26 passaram localmente. Prévia Dragon-R26.html em Biblioteca com skins privadas, catálogo ilustrativo e lógica de navegação testada em Node com DOM simulado. Chromium sem binário, sem validação visual ou física.",
+  "execution_protocol": {
+    "adopted_date": "2026-12-18",
+    "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
+    "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
+  }
 }
