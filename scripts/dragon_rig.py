@@ -1,4 +1,4 @@
-"""Run python scripts/dragon_avatar.py then blender -b -P scripts/dragon_rig.py."""
+"""Run python scripts/dragon_textures.py with a local archive or python scripts/dragon_avatar.py then blender -b -P scripts/dragon_rig.py."""
 import bpy, math
 from pathlib import Path
 from mathutils import Vector
@@ -77,6 +77,6 @@ for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         area.spaces.active.region_3d.view_perspective='CAMERA'
         area.spaces.active.shading.color_type='TEXTURE'
-bpy.ops.wm.save_as_mainfile(filepath=str(Path('../Dragon-R20.blend').resolve()))
+bpy.ops.wm.save_as_mainfile(filepath=str(Path('../Dragon-R21.blend').resolve()))
 scene.render.filepath='/tmp/rig20.png'
 bpy.ops.render.render(write_still=True)

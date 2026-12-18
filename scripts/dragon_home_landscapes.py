@@ -4,7 +4,7 @@ import random
 from PIL import Image, ImageDraw, ImageFilter
 
 
-def render_home_landscape(theme):
+def render_home_landscape(theme, textures=None):
     W, H = 1000, 540
     palette = {
         'sunset': ((34, 73, 200), (255, 144, 103), (255, 223, 152), (126, 183, 35), (103, 77, 52), (68, 143, 30), (68, 119, 153), (128, 119, 180)),
@@ -105,13 +105,13 @@ def render_home_landscape(theme):
             if abs(x-river(z))<1.1: reflected=mix(reflected,sun,.12)
             add_face(top(x,2.8,z),reflected,1,seed); continue
         base=mix(grass,(207,218,214),.85) if theme=='night' and h>=12 else grass
-        add_face(top(x,h,z),base,1.03,seed)
+        add_face(top(x,h,z),base,1.03,seed,"grass_top")
         for nx,nz,fx,kind in [(x,z-1,x,'front'),(x-1,z,x,'side'),(x+1,z,x+1,'side')]:
             if kind=='side' and ((nx<x and x<0) or (nx>x and x>=0)): continue
             low=max(2,ground.get((nx,nz),h))
             for y in range(low,h):
                 color=mix(dirt,base,.50) if y==h-1 else (dirt if y>=h-3 else mix(dirt,(94,98,98),.64))
-                add_face(front(x,y,z) if kind=='front' else side(fx,y,z),color,.76 if kind=='front' else .57,seed+y*37,"bank" if y==h-1 else True)
+                add_face(front(x,y,z) if kind=='front' else side(fx,y,z),color,.76 if kind=='front' else .57,seed+y*37,"bank" if y==h-1 else "dirt")
     def occupied(x,y,z): return y<ground.get((x,z),0) or (x,y,z) in trees
     for (x,y,z),kind in trees.items():
         c=leaves if kind=='leaf' else dirt
@@ -125,7 +125,19 @@ def render_home_landscape(theme):
     for _,pts,color,seed,tex in sorted(faces,key=lambda f:f[0],reverse=True):
         r=random.Random(seed); c=mul(color,r.uniform(.91,1.08)); d.polygon(pts,fill=c)
         size=max(math.dist(pts[i],pts[(i+1)%4]) for i in range(4))
-        if size>11 and tex in ("leaf","wood","bank"):
+        if textures and size>9 and tex in textures:
+            tile=textures[tex]
+            n=16 if size>=22 else 8
+            light=(.92 if tex=="leaf" else 1.02)*(.85+r.random()*.3)
+            if tex=="leaf":light*=max(.6,min(1.38,c[1]/leaves[1]))
+            for j in range(n):
+                for i in range(n):
+                    red,green,blue,a=tile.getpixel((16*i//n,15-16*j//n))
+                    if a==0:continue
+                    u,v=i/n,j/n;k=1/n
+                    shade=mul((red,green,blue),light)
+                    d.polygon([interp(pts,u,v),interp(pts,u+k,v),interp(pts,u+k,v+k),interp(pts,u,v+k)], fill=mix(shade,c,.22))
+        elif size>11 and tex in ("leaf","wood","bank"):
             n=12 if size>25 else 6
             for i in range(n):
                 cap=r.randrange(1,4)
@@ -160,6 +172,18 @@ def render_home_landscape(theme):
                 petal=rng.choice([(244,70,55),(249,225,161),(255,248,226)])
                 d.rectangle((x+6,y-36,x+22,y-26),fill=mul(petal,.6 if theme=='night' else 1))
                 d.rectangle((x+12,y-34,x+16,y-30),fill=sun)
+    if textures:
+        from PIL import ImageEnhance
+        for i in range(0,W,64):
+            y=420+int(abs(i-480)/140)*10
+            tile=textures['grass_top'].resize((64,32),Image.Resampling.NEAREST)
+            for b in range(y,H,32):
+                light=(1.04 if i<510 else .9)-.001*(b-420)+rng.uniform(-.07,.08)
+                im.paste(ImageEnhance.Brightness(tile).enhance(light),(i,b))
+            if abs(i-480)>98:
+                for j in range(2):
+                    tuft=textures['tallgrass' if rng.random()<.78 else 'flower_rose'].resize((44,44),Image.Resampling.NEAREST)
+                    im.paste(tuft,(i+j*24,y-34),tuft)
     # Backlit canopy framing the sky, dappled edges and gaps between leaves.
     for flip in (False,True):
         for row in range(4):
@@ -167,6 +191,13 @@ def render_home_landscape(theme):
                 x=col*42 if not flip else W-42-col*42
                 y=42*row-12-(20 if flip else 0)
                 if col==5-row and rng.random()<.45:continue
+                if textures:
+                    leaf=textures['leaf'].resize((42,42),Image.Resampling.NEAREST)
+                    leaf=ImageEnhance.Brightness(leaf).enhance(.72+.14*col-.10*row)
+                    shadow=ImageEnhance.Brightness(leaf).enhance(.46)
+                    im.paste(shadow,(x-4,y-8),shadow)
+                    im.paste(leaf,(x,y),leaf)
+                    continue
                 for a in range(0,42,3):
                     for b in range(0,42,3):
                         if rng.random()<.09:continue

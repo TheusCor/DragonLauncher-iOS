@@ -9,6 +9,7 @@
 #import "LauncherProfilesViewController.h"
 #import "DragonGlassStyle.h"
 #import "DragonLobby.h"
+#import "external/UnzipKit/UnzipKit.h"
 #import <GameController/GameController.h>
 #import "input/DragonNavigationMode.h"
 #import "input/DragonModBindings.h"
@@ -328,8 +329,35 @@ static UIColor *DragonPanel(void) {
     return DragonGlassCard();
 }
 
+// Read only the standard skin from a previously installed vanilla client.
+// User-imported skins always win. No download or writes inside the game directory.
+static UIImage *DragonClientSkin(NSString *gameDir) {
+    for(NSString *version in @[@"1.7.10",@"1.20.1"]){
+        NSString *jar=[gameDir stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"versions/%@/%@.jar",version,version]];
+        NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:jar error:nil];
+        if(![attrs.fileType isEqualToString:NSFileTypeRegular] || attrs.fileSize>128*1024*1024)continue;
+        NSError *error=nil;
+        UZKArchive *archive=[[UZKArchive alloc] initWithPath:jar error:&error];
+        for(UZKFileInfo *entry in [archive listFileInfo:&error]){
+            if(![entry.filename isEqualToString:@"assets/minecraft/textures/entity/steve.png"] &&
+               ![entry.filename isEqualToString:@"assets/minecraft/textures/entity/player/wide/steve.png"])continue;
+            if(entry.uncompressedSize<33 || entry.uncompressedSize>262144)continue;
+            NSData *data=[archive extractData:entry error:&error];
+            const unsigned char *bytes=data.bytes;
+            if(data.length!=entry.uncompressedSize || memcmp(bytes,"\211PNG\r\n\032\n\0\0\0\015IHDR\0\0\0\100\0\0\0",23)
+                || (bytes[23]!=32 && bytes[23]!=64))continue;
+            UIImage *image=[UIImage imageWithData:data];
+            if(image.CGImage && !image.images.count && CGImageGetWidth(image.CGImage)==64 &&
+               CGImageGetHeight(image.CGImage)==bytes[23])return image;
+        }
+    }
+    return nil;
+}
+
 @interface DragonHomeViewController () <UIScrollViewDelegate, UIDocumentPickerDelegate>
-@property(nonatomic,copy) NSString *displayedSkinKey,*importSkinKey;
+@property(nonatomic,copy) NSString *displayedSkinKey,*importSkinKey,*skinDirectory;
+@property(nonatomic) NSUInteger skinGeneration;
 @property(nonatomic,strong) UIButton *skinButton,*packButton;
 @property(nonatomic) BOOL lobbyVisible;
 @property(nonatomic, weak) UIStackView *dragonHomeBody;
@@ -731,10 +759,25 @@ static UIColor *DragonPanel(void) {
 }
 - (void)reloadSkin {
     NSString *key=[self skinKey];
-    if([self.displayedSkinKey isEqualToString:key])return;
+    const char *game=getenv("GAME_DIR");
+    NSString *dir=game?[NSString stringWithUTF8String:game]:@"";
+    if([self.displayedSkinKey isEqualToString:key] && [self.skinDirectory isEqualToString:dir])return;
+    self.skinDirectory=dir;
+    NSUInteger ticket=++self.skinGeneration;
     self.displayedSkinKey=key;
     NSData *data=[NSUserDefaults.standardUserDefaults dataForKey:key];
     [self.figure applySkin:data?[UIImage imageWithData:data]:nil];
+    if(data || !dir.length)return;
+    __weak DragonHomeViewController *owner=self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+        UIImage *classic=DragonClientSkin(dir);
+        if(!classic)return;
+        dispatch_async(dispatch_get_main_queue(),^{
+            DragonHomeViewController *home=owner;
+            if(home.skinGeneration==ticket && [[home skinKey] isEqualToString:key])
+                [home.figure applySkin:classic];
+        });
+    });
 }
 - (void)skinOptions:(UIButton *)sender {
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:@"Skin do personagem" message:@"Prévia local desta conta • PNG 64×64 ou 64×32. Não altera a skin no jogo." preferredStyle:UIAlertControllerStyleActionSheet];
