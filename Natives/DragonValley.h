@@ -183,16 +183,19 @@ static UIImage *DLGrass(NSInteger theme) {
     if([self.flyer animationForKey:@"pass"])return;
     CAKeyframeAnimation *pass=[CAKeyframeAnimation animationWithKeyPath:@"position"];
     UIBezierPath *route=[UIBezierPath bezierPath];[route moveToPoint:CGPointMake(-80,152)];
-    [route addCurveToPoint:CGPointMake(1080,115) controlPoint1:CGPointMake(390,56) controlPoint2:CGPointMake(545,239)];
+    // Two connected arcs keep the muzzle travelling through the bank.
+    [route addCurveToPoint:CGPointMake(515,91) controlPoint1:CGPointMake(154,152) controlPoint2:CGPointMake(311,41)];
+    [route addCurveToPoint:CGPointMake(1080,175) controlPoint1:CGPointMake(719,141) controlPoint2:CGPointMake(885,229)];
     pass.path=route.CGPath;pass.rotationMode=kCAAnimationRotateAuto;pass.calculationMode=kCAAnimationPaced;
     pass.duration=15;
     CAKeyframeAnimation *bank=[CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
     bank.values=@[@.65,@.84,@1,@.74,@.53];bank.duration=15;
     CAAnimationGroup *flight=[CAAnimationGroup animation];
-    CAKeyframeAnimation *roll=[CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.x"];
-    roll.values=@[@0,@(M_PI_2),@(M_PI),@(1.5*M_PI),@(2*M_PI)];
-    roll.beginTime=5.5;roll.duration=1.6;roll.additive=YES;
-    flight.animations=@[pass,bank,roll];flight.duration=38;flight.repeatCount=HUGE_VALF;
+    CAKeyframeAnimation *tilt=[CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.x"];
+    tilt.values=@[@0,@(-.19),@(-.37),@(-.22),@.12,@0];
+    tilt.keyTimes=@[@0,@.18,@.40,@.62,@.83,@1];
+    tilt.beginTime=3.8;tilt.duration=7;tilt.additive=YES;
+    flight.animations=@[pass,bank,tilt];flight.duration=38;flight.repeatCount=HUGE_VALF;
     [self.flyer addAnimation:flight forKey:@"pass"];
     [self breath:YES];
     for(CAShapeLayer *wing in @[self.nearWing,self.farWing]){
@@ -200,9 +203,20 @@ static UIImage *DLGrass(NSInteger theme) {
         NSMutableArray *poses=[NSMutableArray array];
         for(NSNumber *lift in @[@.68,@1,@(-.62),@.32,@.68,@.63,@.68])
             [poses addObject:(__bridge id)[self wingPath:lift.doubleValue depth:d].CGPath];
+        // Use the same flaps before and after the turn; stretch the existing
+        // wings through the centre of the turn instead of freezing the flyer.
+        NSMutableArray *frames=[NSMutableArray array],*times=[NSMutableArray array];
+        NSArray *fractions=@[@0,@.13,@.26,@.42,@.58,@.85,@1];
+        for(NSUInteger cycle=0;cycle<6;cycle++){
+            for(NSUInteger j=cycle?1:0;j<fractions.count;j++){
+                BOOL glide=(cycle==2 || cycle==3);
+                CGFloat lift=(j==6 ? .68 : (j<4 ? .76 : .59));
+                [frames addObject:glide?(__bridge id)[self wingPath:lift depth:d].CGPath:poses[j]];
+                [times addObject:@((2.5*(cycle+[fractions[j] doubleValue]))/15.)];
+            }
+        }
         CAKeyframeAnimation *beat=[CAKeyframeAnimation animationWithKeyPath:@"path"];
-        beat.values=poses;beat.keyTimes=@[@0,@.13,@.26,@.42,@.58,@.85,@1];
-        beat.duration=2.5;beat.repeatCount=6;
+        beat.values=frames;beat.keyTimes=times;beat.duration=15;
         CAAnimationGroup *beats=[CAAnimationGroup animation];beats.animations=@[beat];
         beats.duration=38;beats.repeatCount=HUGE_VALF;
         [wing addAnimation:beats forKey:@"pass"];

@@ -162,12 +162,13 @@ static const DragonBone DragonBones[]={
 - (void)life:(BOOL)active {
     for(CALayer *layer in @[self.bones[0],self.bones[2],self.bones[6],self.wolfShade])
         for(NSString *key in layer.animationKeys)if([key hasPrefix:@"life."])[layer removeAnimationForKey:key];
-    [self.lids removeAllAnimations];[self.wolf animate:active];
+    CFTimeInterval start=CACurrentMediaTime();
+    [self.lids removeAllAnimations];[self.wolf animate:active at:start];
     if(!active)return;
     DLCycle(self.lids,@"opacity",@[@0,@.26,@.265,@.28,@.285,@.77,@.775,@.79,@.795,@1],
         @[@0,@0,@1,@1,@0,@0,@1,@1,@0,@0],7.4);
-    DLCycle(self.wolfShade,@"transform.translation.x",@[@0,@.21,@.33,@.60,@.72,@1],
-        @[@0,@0,@(42*self.root.transform.m11),@(42*self.root.transform.m11),@0,@0],18);
+    DLCycleAt(self.wolfShade,@"transform.translation.x",DLWolfTravelTimes(),
+        DLWolfTravelValues(self.root.transform.m11),DLWolfLoop,start);
     NSArray *t=@[@0,@.10,@.21,@.33,@.41,@.46,@.51,@.57,@.68,@.87,@1];
     if(!self.tracking){
         DLCycle(self.bones[0],@"transform.rotation.y",t,@[@0,@.62,@.38,@(-.64),@(-.64),@(-.60),@(-.63),@(-.64),@0,@.38,@0],18);

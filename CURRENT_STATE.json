@@ -688,5 +688,12 @@
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
     "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
+  },
+  "pending_animation_validation": {
+    "revision": "43 R27",
+    "scope": "Fundo nativo: voo em arco com planeio e inclinação sem giro completo; caminhada do lobo/cachorro com virada antes da volta, apoio de patas e sombra sincronizados. Folhagens e restante do cenário preservados.",
+    "local_validation": "12 testes C e 38 Python passaram no Linux, incluindo a matemática nativa de apoio das patas e a tangente do arco.",
+    "ci": "Uma execução Alpha solicitada pelo push do lote; esta entrada não substitui o snapshot verificado da R26.",
+    "device": "Não testado no iPhone."
   }
 }

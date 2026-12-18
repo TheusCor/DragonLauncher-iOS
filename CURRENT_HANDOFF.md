@@ -21,3 +21,9 @@ Arquivos da R26 — Natives/DragonValley.h, Natives/DragonCompanion.h, Natives/D
 ## 18/12/2026 — Protocolo de execução econômica
 
 Registrado em [AGENTS.md](AGENTS.md#protocolo-de-execução-econômica--18122026): modelo por função e risco, delegação só quando útil, compilação em lotes e relatório do que foi efetivamente executado. O fluxo vigente de retomada em START_HERE.md e as regras anteriores permanecem. Atualização só documental, sem nova revisão de código ou teste no iPhone.
+
+## 18/12/2026 — Lote de animações R27
+
+Mudança nativa isolada: o dragão segue um arco contínuo e plana no trecho central; preservados toque, fogo, cenário e folhagens. O companheiro voxel nativo vira antes da volta e usa passadas diagonais com patas de apoio e sombra sincronizadas à posição. Sem importação de novos GLBs nem alteração das telas, HUD ou perfis.
+
+Validação local no Linux: 12 testes C e 38 Python passaram, incluindo o teste compilado da passada e a continuidade do arco. R26 permanece a última fotografia de CI verificada neste arquivo; consultar o workflow Alpha pelo SHA do lote. R27 ainda precisa de verificação visual no iPhone 15: observar uma passagem inteira e a ida/volta do companheiro com um ponto fixo no chão; conferir toque no dragão e ativar e desativar Reduzir Movimento na mesma sessão.
