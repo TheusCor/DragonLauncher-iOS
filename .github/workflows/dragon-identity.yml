@@ -1,5 +1,5 @@
 name: Dragon Launcher - v0.3.0 Alpha
-run-name: ${{ github.ref_name == 'experiment/dragon-living-world' && 'Dragon Living World - DLW2' || 'Dragon Launcher - Build 43 R28' }}
+run-name: ${{ github.ref_name == 'experiment/dragon-living-world' && 'Dragon Launcher - DLW2' || 'Dragon Launcher - Build 43 R28' }}
 
 on:
   workflow_dispatch:
@@ -67,7 +67,7 @@ jobs:
 
           original_id = "org.angelauramc.amethyst"
           experimental = os.environ["DRAGON_EXPERIMENT"] == "1"
-          dragon_id = "org.theuscor.dragonlauncher.dlw" if experimental else "org.theuscor.dragonlauncher"
+          dragon_id = "org.theuscor.dragonlauncher"
 
           def load(path):
               return plistlib.loads(Path(path).read_bytes())
@@ -79,7 +79,7 @@ jobs:
           info = load(path)
           assert info["CFBundleIdentifier"] == original_id
           info["CFBundleIdentifier"] = dragon_id
-          info["CFBundleDisplayName"] = "Dragon Launcher DLW" if experimental else "Dragon Launcher"
+          info["CFBundleDisplayName"] = "Dragon Launcher"
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
           info["CFBundleVersion"] = "43"
@@ -90,7 +90,7 @@ jobs:
               if item.get("CFBundleURLName") == original_id + ".urlscheme":
                   item["CFBundleURLName"] = dragon_id + ".urlscheme"
               item["CFBundleURLSchemes"] = [
-                  ("dragonlauncher-dlw" if experimental else "dragonlauncher") if scheme == "amethyst" else scheme
+                  "dragonlauncher" if scheme == "amethyst" else scheme
                   for scheme in item.get("CFBundleURLSchemes", [])
               ]
           for key in ("NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription"):
@@ -115,8 +115,8 @@ jobs:
 
           # Keep the native executable name, runtime paths and Java ABI unchanged.
           # Separate the non-sandboxed fallback storage and keychain service too.
-          replace_exact("Natives/main.m", '@"/AngelAuraAmethyst"', '@"/DragonLauncherDLW"' if experimental else '@"/DragonLauncher"')
-          replace_exact("Natives/authenticator/MicrosoftAuthenticator.m", '@"AccountToken"', '@"DragonLauncherDLWAccountToken"' if experimental else '@"DragonLauncherAccountToken"')
+          replace_exact("Natives/main.m", '@"/AngelAuraAmethyst"', '@"/DragonLauncher"')
+          replace_exact("Natives/authenticator/MicrosoftAuthenticator.m", '@"AccountToken"', '@"DragonLauncherAccountToken"')
           PY
           plutil -lint Natives/Info.plist entitlements.sideload.xml
 
@@ -222,8 +222,8 @@ jobs:
               with zipfile.ZipFile(ipa) as z:
                   prefix = "Payload/AngelAuraAmethyst.app/"
                   info = plistlib.loads(z.read(prefix + "Info.plist"))
-                  assert info["CFBundleIdentifier"] == ("org.theuscor.dragonlauncher.dlw" if experimental else "org.theuscor.dragonlauncher"), info
-                  assert info["CFBundleDisplayName"] == ("Dragon Launcher DLW" if experimental else "Dragon Launcher")
+                  assert info["CFBundleIdentifier"] == "org.theuscor.dragonlauncher", info
+                  assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
                   assert info["CFBundleVersion"] == "43"
                   assert info["DragonBuildRevision"] == ("DLW2" if experimental else "R28")
@@ -245,7 +245,7 @@ jobs:
       - name: Upload Dragon Launcher full IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLivingWorld-DLW2-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
+          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW2-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-full.ipa
           if-no-files-found: error
           retention-days: 7
@@ -253,7 +253,7 @@ jobs:
       - name: Upload Dragon Launcher slim IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLivingWorld-DLW2-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
+          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW2-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-slim.ipa
           if-no-files-found: error
           retention-days: 7
