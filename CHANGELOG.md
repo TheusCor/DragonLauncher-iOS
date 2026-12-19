@@ -360,3 +360,9 @@ Branch alpha-v0.3-controls, código 8835c53449cbca2ad0f498ee117f5d0458bd86ab. [A
 Preservado lote f64d2ba do Dot com arcos tangentes, planeio, fogo, toque, passada diagonal e inversão antes do retorno. Folhagens preservadas. Visita do lobo nativo por 18 s após 30–60 s de repouso do avatar. Emote e rastreamento interrompem a visita. JIT e jogo sem alteração.
 
 Prévia isolada Dragon-Valley-R27.mp4 com trajetória nativa. Dragon-Walk.mp4 e Dragon-Walk.glb são protótipos separados da Biblioteca, com apoios fixos e passos na curva. O IPA usa o modelo nativo do Dot. Preservar crédito de Vincent Yanez, CC BY 4.0.
+
+## 19/12/2026 — Dragon Launcher DLW3
+
+O avatar e a cena 3D passaram a ter condições de pausa separadas. Pouca Energia usa o modo econômico, temperatura séria pausa o 3D e crítica pausa também o avatar. A montagem pendente retorna com o relógio. O cachorro de Vincent Yanez (CC BY 4.0), adaptado no Dragon-Wolf-Run.glb, chega após dois segundos em repouso. O cursor e a troca da skin não reiniciam a visita. Carinho em dois momentos e chamada manual em Emotes. Dragão voxel vermelho autoral, asas, cauda e sopro. Shader da Home com vento por altura e posição, brilhos no rio e luz no terreno. Modo clássico preservado.
+
+559fbb94824d61f10b15474aa90e0f8f85e139d1 · [Actions 50506762269](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269). Build e verificação de identidade dos IPAs Full e Slim passaram. Teste no aparelho pendente.

@@ -4,13 +4,13 @@
   "dragon_living_world_experiment": {
     "branch": "experiment/dragon-living-world",
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
-    "revision": "DLW2",
+    "revision": "DLW3",
     "bundle_id": "org.theuscor.dragonlauncher",
-    "status": "DLW2 recompilada para atualizar a Alpha existente no SideStore. Branch experimental mantida.",
-    "validation": "Teste local R4, malha C11, integração DLW2, plist e entitlements passaram. CI e verificação de identidade Full/Slim aprovados. Instalação no iPhone pendente.",
-    "next": "Backup externo, atualizar com a mesma conta e confirmar mundos, controles, login e cenário no iPhone 15.",
-    "code_sha": "4ad0a35ff324cff9bf4fc83efbd792b5e205991b",
-    "ci_run_id": 50502918413,
+    "status": "Build e verificação de identidade dos IPAs Full e Slim passaram. Homologação no iPhone pendente.",
+    "validation": "Malha C11 com ASan/UBSan, voo, relógio, ciclo do avatar, R4, R17–R26 incluindo verificações R27/R28, intro e workflow passaram localmente. Prévia visual de 22 s e WebGL verificadas. As prévias aproximam a iluminação e o MP4 usa skin ilustrativa. Metal e contato da mão precisam de validação física.",
+    "next": "Na Home dinâmica do iPhone 15, abrir e pular a intro, rever a montagem, conferir raízes firmes, rajadas nas copas, luz e água. Verificar respiração, piscadas, corrida, dois carinhos e saída. Repetir por Emotes → Chamar cachorro e interromper com outro emote. Observar asas, cauda e toque no dragão. Alternar estático e dinâmico, usar Pouca Energia, Reduzir Movimento e retornar do segundo plano. Conferir aquecimento, perfis, mundos e controles. Registrar o resultado antes de promover à Alpha.",
+    "code_sha": "559fbb94824d61f10b15474aa90e0f8f85e139d1",
+    "ci_run_id": 50506762269,
     "rollback": {
       "revision": "Alpha R28",
       "sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
@@ -19,38 +19,55 @@
       "slim_artifact_id": 17270117509
     },
     "ci": {
-      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413",
-      "job_id": 155830019061,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269",
+      "job_id": 155841944325,
       "conclusion": "success",
       "verified_on": "2026-12-19",
       "artifacts": [
         {
-          "id": 17316412332,
-          "name": "DragonLauncher-DLW2-full",
-          "size": 199672477,
-          "digest": "sha256:71183d259fd87ced1a30219a56f738c27eab976ebdf4ebf69b08771d927b9169",
-          "expires": "2026-12-26T15:27:03Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413/artifacts/17316412332"
+          "id": 17318052342,
+          "name": "DragonLauncher-DLW3-slim",
+          "size": 44365802,
+          "digest": "sha256:f23b47a6f769eea3de23bc5c9af0abe483668165257ae9289ea0543190c3bb91",
+          "expires": "2026-12-26T16:01:47Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269/artifacts/17318052342"
         },
         {
-          "id": 17316113280,
-          "name": "DragonLauncher-DLW2-slim",
-          "size": 44355251,
-          "digest": "sha256:5abec84b10552fde549c65b7c1ce521de221690774cc496163b76ad09700826e",
-          "expires": "2026-12-26T15:27:16Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413/artifacts/17316113280"
+          "id": 17317398597,
+          "name": "DragonLauncher-DLW3-full",
+          "size": 199683144,
+          "digest": "sha256:7a4bcbf1193b3e2dbf079749cc538c601efc5f45d890e4e10eb6f341961454e2",
+          "expires": "2026-12-26T16:01:34Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269/artifacts/17317398597"
         }
       ]
     },
     "changed_files": [
       ".github/workflows/dragon-identity.yml",
+      "Natives/DragonLivingWorld.h",
+      "Natives/DragonWorldMesh.h",
+      "Natives/DragonFlight.h",
+      "Natives/DragonLobby.h",
+      "Natives/DragonValley.h",
+      "Natives/LauncherProfilesViewController.m",
+      "tests/dragon_living_world_test.c",
+      "tests/dragon_living_world_test.py",
       "tests/dragon_build43_r4_test.py"
     ],
     "previous_isolated_build": {
       "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
       "bundle_id": "org.theuscor.dragonlauncher.dlw",
       "ci_run_id": 50402205075
-    }
+    },
+    "prior_experiment": {
+      "revision": "DLW2",
+      "sha": "4ad0a35ff324cff9bf4fc83efbd792b5e205991b",
+      "verified_ci_run_id": 50502918413,
+      "full_artifact_id": 17316412332,
+      "slim_artifact_id": 17316113280
+    },
+    "device_report": "Na gravação de 117 s da DLW2, a paisagem aparece pronta, o personagem fica parado entre gestos e o menu aos 78 s está sem a opção de rever a montagem. A gravação não identifica o motivo da pausa.",
+    "changes": "O avatar e a cena 3D passaram a ter condições de pausa separadas. Pouca Energia usa o modo econômico, temperatura séria pausa o 3D e crítica pausa também o avatar. A montagem pendente retorna com o relógio. O cachorro de Vincent Yanez (CC BY 4.0), adaptado no Dragon-Wolf-Run.glb, chega após dois segundos em repouso. O cursor e a troca da skin não reiniciam a visita. Carinho em dois momentos e chamada manual em Emotes. Dragão voxel vermelho autoral, asas, cauda e sopro. Shader da Home com vento por altura e posição, brilhos no rio e luz no terreno. Modo clássico preservado."
   },
   "checkpoint_date": "2026-12-19",
   "repository": "TheusCor/DragonLauncher-iOS",

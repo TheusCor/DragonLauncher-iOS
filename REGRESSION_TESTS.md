@@ -393,3 +393,9 @@ Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Pro
 R19, R24, R25 e R26 com contratos da R27 passaram, inclusive compilando o teste com e sem M_PI pré-definido. Conferidos os MP4 e os 600 quadros de apoio do protótipo GLB. Não equivalem a validação nativa.
 
 Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar para acionar fogo, aguardar até 60 s sem interagir, conferir contato das patas, virada e desaparecimento após 18 s. Conferir emote e Reduzir Movimento, retorno por toque e B, DBC com JIT externo. A integração dos GLBs continua pendente.
+
+## 19/12/2026 — Dragon Launcher DLW3
+
+Malha C11 com ASan/UBSan, voo, relógio, ciclo do avatar, R4, R17–R26 incluindo verificações R27/R28, intro e workflow passaram localmente. Prévia visual de 22 s e WebGL verificadas. As prévias aproximam a iluminação e o MP4 usa skin ilustrativa. Metal e contato da mão precisam de validação física.
+
+Na Home dinâmica do iPhone 15, abrir e pular a intro, rever a montagem, conferir raízes firmes, rajadas nas copas, luz e água. Verificar respiração, piscadas, corrida, dois carinhos e saída. Repetir por Emotes → Chamar cachorro e interromper com outro emote. Observar asas, cauda e toque no dragão. Alternar estático e dinâmico, usar Pouca Energia, Reduzir Movimento e retornar do segundo plano. Conferir aquecimento, perfis, mundos e controles. Registrar o resultado antes de promover à Alpha.
