@@ -6,9 +6,9 @@
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
     "revision": "DLW2",
     "bundle_id": "org.theuscor.dragonlauncher.dlw",
-    "status": "Visual voxel DLW2 integrado e isolado; Alpha e R28 preservadas.",
-    "validation": "C11 local: 90 chunks, 51.840 triângulos de terreno, 106 árvores, 864 blocos de neve. Contratos de entrada, camadas, pausa e energia passaram; GitHub Actions passou pelos testes e compila o IPA. Nenhum teste físico.",
-    "next": "Acompanhar CI DLW2; verificar IPA Full e Slim e testar somente o fundo no iPhone 15. Cachorro fica para depois, por ordem do proprietário. Não promover para Alpha sem aprovação.",
+    "status": "Prévia visual aprovada em 18/12. DLW2 experimental compilada, Alpha R28 preservada.",
+    "validation": "90 chunks, 51.840 triângulos de terreno, 106 árvores, 864 blocos de neve. Testes de geometria, entrada, camadas, energia e pausa passaram. CI concluído, Full e Slim verificados. Sem homologação física.",
+    "next": "Conferir o fundo no iPhone 15, depois o cachorro da R28. Aguardar autorização para integrar na Alpha.",
     "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
     "ci_run_id": 50402205075,
     "rollback": {
@@ -17,7 +17,43 @@
       "verified_ci_run_id": 50399569342,
       "full_artifact_id": 17273126770,
       "slim_artifact_id": 17273071960
-    }
+    },
+    "ci": {
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075",
+      "job_id": 155507278831,
+      "conclusion": "success",
+      "verified_on": "2026-12-19",
+      "artifacts": [
+        {
+          "id": 17275061143,
+          "name": "DragonLivingWorld-DLW2-slim",
+          "size": 44356829,
+          "digest": "sha256:ae6f6e1d8d00f74b058f256fa608da1179f5e482ec3d0ab8e3c5f23b488d6344",
+          "expires": "2026-12-25T22:52:15Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075/artifacts/17275061143"
+        },
+        {
+          "id": 17274074702,
+          "name": "DragonLivingWorld-DLW2-full",
+          "size": 199672298,
+          "digest": "sha256:5f3071aafc0f1287f144e3275933a2842ba6796fb2ba2c0c277a30dc18d888f9",
+          "expires": "2026-12-25T22:52:01Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075/artifacts/17274074702"
+        }
+      ]
+    },
+    "changed_files": [
+      "Natives/DragonWorldMesh.h",
+      "Natives/DragonLivingWorld.h",
+      "Natives/DragonValley.h",
+      "Natives/LauncherProfilesViewController.m",
+      "Natives/SceneDelegate.h",
+      "Natives/SceneDelegate.m",
+      "tests/dragon_living_world_test.c",
+      "tests/dragon_living_world_test.py",
+      "tests/dragon_build43_r4_test.py",
+      ".github/workflows/dragon-identity.yml"
+    ]
   },
   "checkpoint_date": "2026-12-18",
   "repository": "TheusCor/DragonLauncher-iOS",
