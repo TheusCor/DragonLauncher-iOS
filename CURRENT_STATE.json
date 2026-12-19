@@ -5,57 +5,54 @@
     "branch": "experiment/dragon-living-world",
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
     "revision": "DLW2",
-    "bundle_id": "org.theuscor.dragonlauncher.dlw",
-    "status": "Prévia visual aprovada em 18/12. DLW2 experimental compilada, Alpha R28 preservada.",
-    "validation": "90 chunks, 51.840 triângulos de terreno, 106 árvores, 864 blocos de neve. Testes de geometria, entrada, camadas, energia e pausa passaram. CI concluído, Full e Slim verificados. Sem homologação física.",
-    "next": "Conferir o fundo no iPhone 15, depois o cachorro da R28. Aguardar autorização para integrar na Alpha.",
-    "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
-    "ci_run_id": 50402205075,
+    "bundle_id": "org.theuscor.dragonlauncher",
+    "status": "DLW2 recompilada para atualizar a Alpha existente no SideStore. Branch experimental mantida.",
+    "validation": "Teste local R4, malha C11, integração DLW2, plist e entitlements passaram. CI e verificação de identidade Full/Slim aprovados. Instalação no iPhone pendente.",
+    "next": "Backup externo, atualizar com a mesma conta e confirmar mundos, controles, login e cenário no iPhone 15.",
+    "code_sha": "4ad0a35ff324cff9bf4fc83efbd792b5e205991b",
+    "ci_run_id": 50502918413,
     "rollback": {
-      "revision": "DLW1",
-      "sha": "190ccf5f5a96f80d4da1396d7c5ce359593b43b3",
-      "verified_ci_run_id": 50399569342,
-      "full_artifact_id": 17273126770,
-      "slim_artifact_id": 17273071960
+      "revision": "Alpha R28",
+      "sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
+      "verified_ci_run_id": 50392478248,
+      "full_artifact_id": 17270687226,
+      "slim_artifact_id": 17270117509
     },
     "ci": {
-      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075",
-      "job_id": 155507278831,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413",
+      "job_id": 155830019061,
       "conclusion": "success",
       "verified_on": "2026-12-19",
       "artifacts": [
         {
-          "id": 17275061143,
-          "name": "DragonLivingWorld-DLW2-slim",
-          "size": 44356829,
-          "digest": "sha256:ae6f6e1d8d00f74b058f256fa608da1179f5e482ec3d0ab8e3c5f23b488d6344",
-          "expires": "2026-12-25T22:52:15Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075/artifacts/17275061143"
+          "id": 17316412332,
+          "name": "DragonLauncher-DLW2-full",
+          "size": 199672477,
+          "digest": "sha256:71183d259fd87ced1a30219a56f738c27eab976ebdf4ebf69b08771d927b9169",
+          "expires": "2026-12-26T15:27:03Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413/artifacts/17316412332"
         },
         {
-          "id": 17274074702,
-          "name": "DragonLivingWorld-DLW2-full",
-          "size": 199672298,
-          "digest": "sha256:5f3071aafc0f1287f144e3275933a2842ba6796fb2ba2c0c277a30dc18d888f9",
-          "expires": "2026-12-25T22:52:01Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50402205075/artifacts/17274074702"
+          "id": 17316113280,
+          "name": "DragonLauncher-DLW2-slim",
+          "size": 44355251,
+          "digest": "sha256:5abec84b10552fde549c65b7c1ce521de221690774cc496163b76ad09700826e",
+          "expires": "2026-12-26T15:27:16Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413/artifacts/17316113280"
         }
       ]
     },
     "changed_files": [
-      "Natives/DragonWorldMesh.h",
-      "Natives/DragonLivingWorld.h",
-      "Natives/DragonValley.h",
-      "Natives/LauncherProfilesViewController.m",
-      "Natives/SceneDelegate.h",
-      "Natives/SceneDelegate.m",
-      "tests/dragon_living_world_test.c",
-      "tests/dragon_living_world_test.py",
-      "tests/dragon_build43_r4_test.py",
-      ".github/workflows/dragon-identity.yml"
-    ]
+      ".github/workflows/dragon-identity.yml",
+      "tests/dragon_build43_r4_test.py"
+    ],
+    "previous_isolated_build": {
+      "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
+      "bundle_id": "org.theuscor.dragonlauncher.dlw",
+      "ci_run_id": 50402205075
+    }
   },
-  "checkpoint_date": "2026-12-18",
+  "checkpoint_date": "2026-12-19",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
   "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
