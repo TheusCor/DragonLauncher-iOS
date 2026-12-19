@@ -2,7 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <SceneKit/SceneKit.h>
 #include <stdlib.h>
-#include "DragonWorldMesh.h"
+#include "DragonFlight.h"
 
 typedef NS_ENUM(NSInteger, DLWMode) { DLWDynamic, DLWStatic, DLWOff, DLWClassic };
 typedef NS_ENUM(NSInteger, DLWQuality) { DLWEco, DLWBalanced, DLWHigh };
@@ -38,6 +38,38 @@ static UIImage *DLWTexture(void) {
         }
     }];
 }
+// The opaque terrain borrows vertex alpha for a bending mask. Restore it
+// before lighting. No time source other than the Home's pausable clock.
+static NSString *const DLWCanopyShader=
+    @"#pragma arguments\n"
+     "float dlwSeconds;\n"
+     "#pragma body\n"
+     "float dlwTag = float(_geometry.color.a);\n"
+     "_geometry.color.a = 1.0;\n"
+     "float dlwX = _geometry.position.x;\n"
+     "float dlwZ = _geometry.position.z;\n"
+     "if (dlwTag < 0.01) {\n"
+     "    float ripple = sin(dlwX*1.7 + dlwZ*2.1 - dlwSeconds*2.4);\n"
+     "    float glint = max(0.0, ripple * sin(dlwX*0.63 - dlwZ*1.2 + dlwSeconds*1.5));\n"
+     "    _geometry.color.r += 0.17*glint*glint;\n"
+     "    _geometry.color.g *= 1.08 + 0.17*ripple;\n"
+     "    _geometry.color.b *= 1.12 + 0.12*ripple;\n"
+     "} else if (dlwTag < 1.0) {\n"
+     "    float bend = 1.0 - dlwTag;\n"
+     "    float phase = dlwX*0.23 + dlwZ*0.096 - dlwSeconds*1.84;\n"
+     "    float gust = 0.68 + 0.32*sin(phase*0.39 + dlwZ*0.13);\n"
+     "    float flutter = sin(phase*2.6 + _geometry.position.y*0.91);\n"
+     "    float swing = (0.11 + 0.31*sin(phase) + 0.066*flutter)*gust*bend;\n"
+     "    _geometry.position.x += swing;\n"
+     "    _geometry.position.z += swing*0.34 + bend*0.045*cos(phase*1.6);\n"
+     "    _geometry.position.y -= swing*swing*0.19;\n"
+     "    _geometry.color.r *= 1.05 + bend*(0.32 + 0.16*flutter);\n"
+     "    _geometry.color.g *= 1.0 + bend*(0.18 + 0.12*flutter);\n"
+     "} else {\n"
+     "    float rim = max(0.0, float(_geometry.normal.y));\n"
+     "    _geometry.color.r *= 0.97 + 0.13*rim;\n"
+     "    _geometry.color.b *= 1.12 - 0.12*rim;\n"
+     "}\n";
 static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     const NSUInteger count=mesh->count;
     if(mesh->overflow || !count || count>UINT16_MAX)return nil;
@@ -45,6 +77,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     // Vertex colors feed the linear lighting pass. The palette is authored in display RGB.
     DLWVertex *v=vertices.mutableBytes;
     for(NSUInteger i=0;i<count;i++){
+        v[i].a=v[i].flex<0?0:1-v[i].flex;
         v[i].r*=v[i].r;v[i].g*=v[i].g;v[i].b*=v[i].b;
     }
     NSMutableData *indices=[NSMutableData dataWithLength:count/4*6*sizeof(uint16_t)];
@@ -73,6 +106,10 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 @property(nonatomic,strong) SCNView *renderer;
 @property(nonatomic,strong) SCNNode *cameraNode,*sunNode,*ambientNode;
 @property(nonatomic,strong) NSArray<SCNNode *> *chunks,*clouds;
+@property(nonatomic,strong) NSArray<SCNNode *> *drake;
+@property(nonatomic,strong) SCNMaterial *terrain;
+@property(nonatomic) CGFloat lastBreath;
+@property(nonatomic) BOOL pendingRise;
 @property(nonatomic,strong) CAGradientLayer *sky;
 @property(nonatomic,strong) CALayer *sunDisc,*stars;
 @property(nonatomic,strong) CAGradientLayer *glow;
@@ -86,6 +123,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 - (void)paintAtmosphere:(BOOL)transition;
 - (void)applyFrame;
 - (void)revealTerrain;
+- (void)tapSky:(CGPoint)point;
 - (void)attachGrass:(UIImageView *)grass;
 - (void)configureQuality:(NSInteger)quality environment:(NSInteger)environment;
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle;
@@ -137,6 +175,9 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     ground.diffuse.minificationFilter=SCNFilterModeLinear;
     ground.diffuse.mipFilter=SCNFilterModeLinear;
     ground.lightingModelName=SCNLightingModelLambert;
+    _terrain=ground;
+    ground.shaderModifiers=@{SCNShaderModifierEntryPointGeometry:DLWCanopyShader};
+    [ground setValue:@0.0f forKey:@"dlwSeconds"];
     SCNMaterial *plain=[SCNMaterial material];plain.diffuse.contents=UIColor.whiteColor;
     plain.lightingModelName=SCNLightingModelLambert;
     DLWHorizon(mesh);
@@ -159,7 +200,27 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         SCNNode *cloud=[SCNNode nodeWithGeometry:DLWGeometry(mesh,plain)];cloud.castsShadow=NO;
         [scene.rootNode addChildNode:cloud];[clouds addObject:cloud];
     }
-    _clouds=[clouds copy];free(mesh);
+    _clouds=[clouds copy];
+    _lastBreath=-10;
+    NSMutableArray<SCNNode *> *parts=[NSMutableArray array];
+    for(int i=0;i<DLWPartCount;i++){
+        DLWPart(mesh,i);
+        SCNNode *part=[SCNNode nodeWithGeometry:DLWGeometry(mesh,plain)];
+        part.castsShadow=NO;
+        SCNNode *parent=i==DLWBody?scene.rootNode:parts[DLWBody];
+        if(i==DLWNearArm || i==DLWFarArm)part.position=SCNVector3Make(1,1.5,i==DLWNearArm?1:-1);
+        if(i==DLWNearTip || i==DLWFarTip){
+            parent=parts[i-2];
+            part.position=SCNVector3Make(0,0,i==DLWNearTip?6:-6);
+        }
+        if(i>=DLWTail && i<=DLWTailTip){
+            if(i>DLWTail)parent=parts[i-1];
+            part.position=SCNVector3Make(i==DLWTail?-3.8:-3.4,0,0);
+        }
+        if(i==DLWFlame)part.position=SCNVector3Make(11.8,2.35,0);
+        [parent addChildNode:part];[parts addObject:part];
+    }
+    _drake=[parts copy];free(mesh);
     _cameraNode=[SCNNode node];_cameraNode.camera=[SCNCamera camera];
     _cameraNode.camera.fieldOfView=DLWFov;_cameraNode.camera.zNear=.75;_cameraNode.camera.zFar=196;
     [scene.rootNode addChildNode:_cameraNode];
@@ -223,9 +284,17 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [SCNTransaction commit];
 }
 - (void)revealTerrain {
-    if(!self.clock || !self.renderer)return;
+    if(!self.renderer)return;
+    if(!self.clock.valid){self.pendingRise=YES;return;}
+    self.pendingRise=NO;
     self.riseTime=0;self.lastTick=0;
     self.settling=YES;[self applyFrame];
+}
+- (void)tapSky:(CGPoint)point {
+    if(!self.clock.valid || self.drake[DLWBody].hidden)return;
+    SCNVector3 center=[self.renderer projectPoint:self.drake[DLWBody].position];
+    if(hypot(point.x-center.x,point.y-center.y)<MAX(32,self.bounds.size.height*.15))
+        self.lastBreath=self.elapsed;
 }
 - (void)applyFrame {
     if(!self.renderer)return;
@@ -234,6 +303,22 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [SCNTransaction begin];[SCNTransaction setAnimationDuration:0];
     self.cameraNode.position=SCNVector3Make(camera.x,camera.y,camera.z);
     [self.cameraNode lookAt:SCNVector3Make(camera.aimX,camera.aimY,camera.aimZ)];
+    [self.terrain setValue:@(t) forKey:@"dlwSeconds"];
+    DLWPose pose=DLWFlight(t,self.bounds.size.width/MAX(1,self.bounds.size.height),camera,t-self.lastBreath);
+    SCNNode *body=self.drake[DLWBody];
+    body.hidden=fmodf(t,23.f)<1.45f || fmodf(t,23.f)>16.45f;
+    if(!body.hidden){
+        body.position=SCNVector3Make(pose.x,pose.y,pose.z);
+        body.scale=SCNVector3Make(pose.scale,pose.scale,pose.scale);
+        body.eulerAngles=SCNVector3Make(pose.bank,pose.yaw,pose.pitch);
+        for(int i=DLWNearArm;i<=DLWFarTip;i++){
+            float angle=i<=DLWFarArm?pose.wing:pose.tip;
+            self.drake[i].eulerAngles=SCNVector3Make(i%2?-angle:angle,0,0);
+        }
+        for(int i=0;i<3;i++)self.drake[DLWTail+i].eulerAngles=SCNVector3Make(0,pose.tail[i]*.7f,pose.tail[i]);
+        self.drake[DLWFlame].hidden=pose.fire<=0;
+        self.drake[DLWFlame].scale=SCNVector3Make(pose.fire,pose.fire,pose.fire);
+    }
     if(self.settling){
         float rise=(float)self.riseTime;
         NSUInteger index=0;
@@ -270,6 +355,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 }
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle {
     if(!self.renderer)return;
+    if(settle)self.pendingRise=YES;
     if(settle && self.settling){
         self.settling=NO;
         [SCNTransaction begin];[SCNTransaction setAnimationDuration:0];
@@ -280,7 +366,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         [self.clock invalidate];self.clock=nil;self.lastTick=0;
         self.renderer.playing=NO;return;
     }
-    if(self.clock)return;
+    if(self.clock.valid)return;
     self.renderer.playing=YES;
     __weak DragonLivingWorld *world=self;
     NSTimer *timer=[NSTimer timerWithTimeInterval:1.0/MAX(1,self.renderer.preferredFramesPerSecond)
@@ -297,6 +383,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         [view applyFrame];
     }];
     self.clock=timer;
+    if(self.pendingRise)[self revealTerrain];
     [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
 }
 - (void)didMoveToWindow {

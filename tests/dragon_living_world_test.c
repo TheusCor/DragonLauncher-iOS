@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../Natives/DragonWorldMesh.h"
+#include "../Natives/DragonFlight.h"
 
 static void verifyQuad(const DLWVertex *p) {
     float ax=p[1].x-p->x, ay=p[1].y-p->y, az=p[1].z-p->z;
@@ -21,7 +21,7 @@ int main(void) {
     DLWMesh *check=calloc(1,sizeof(*check));assert(check);
     DLWMap map;DLWPrepareMap(&map);
     assert(DLWDepth*DLWAcross==90);
-    size_t trees=0,snow=0;
+    size_t trees=0,snow=0,leaves=0,water=0;
     for(int z=0;z<DLWLength;z++)for(int x=0;x<DLWWidth;x++){
         int h=map.height[z][x];
         assert(h==DLWHeight(x,z));
@@ -41,6 +41,11 @@ int main(void) {
         for(size_t i=0;i<m->count;i++){
             assert(m->v[i].y+submerged<.22f);
             assert(m->v[i].y>=0);
+            float flex=m->v[i].flex;
+            assert(flex==-1 || (flex>=0 && flex<=.95f));
+            if(flex<0){assert(m->v[i].y<.38f);water++;}
+            if(flex>0)leaves++;
+
         }
         assert(DLWOffset(2.2f,row,col)==0);
         for(float t=0;t<2.2f;t+=.005f)assert(DLWOffset(t+.005f,row,col)>=DLWOffset(t,row,col));
@@ -79,6 +84,39 @@ int main(void) {
     assert(DLWFogStart<DLWFogEnd && DLWFov>40 && DLWFov<60);
     for(size_t i=0;i<4;i++)assert(DLWLighting[i].altitude>.10f && DLWLighting[i].altitude<.35f);
     printf("%zu trees, %zu snow blocks and %zu horizon/cloud triangles.\n",trees,snow,decor);
+    assert(water>500 && leaves>trees*36);
+    m->count=0;DLWTree(m,0,4,0,341);
+    for(size_t i=0;i<m->count;i++){
+        if(m->v[i].y==4)assert(!m->v[i].flex);
+        if(m->v[i].y>7)assert(m->v[i].flex>.2f);
+    }
+    size_t dragon=0;
+    for(int n=0;n<DLWPartCount;n++){
+        DLWPart(m,n);assert(m->count && !m->overflow);
+        for(size_t i=0;i<m->count;i+=4)verifyQuad(m->v+i);
+        dragon+=m->count/2;
+    }
+    assert(dragon<1500);
+    for(float aspect=1.4f;aspect<=2.6f;aspect+=.1f){
+        float last=-100,wing=0;
+        for(int i=0;i<=1800;i++){
+            float t=1.45f+i/120.f;
+            DLWCamera c=DLWCameraAt(t);
+            DLWPose p=DLWFlight(t,aspect,c,10);
+            float dx=c.aimX-c.x,dz=c.aimZ-c.z,n=hypotf(dx,dz);
+            float d=((p.x-c.x)*dx+(p.z-c.z)*dz)/n;
+            float x=(-(p.x-c.x)*dz+(p.z-c.z)*dx)/(n*d*2*tanf(DLWFov*.008726646f)*aspect)+.5f;
+            assert(d>29 && d<37 && p.y>14 && p.y<24);
+            assert(x>last && (i==0 || x-last<.001f));
+            if(i==0)assert(x<-.09f);
+            if(i==1800)assert(x>1.09f);
+            if(i)assert(fabsf(p.wing-wing)<.06f);
+            assert(p.fire>=0 && p.fire<=1);
+            last=x;wing=p.wing;
+        }
+    }
+    assert(DLWFlight(5,2,DLWCameraAt(5),.55f).fire>.8f);
+    printf("%zu articulated dragon triangles, %zu flexible vertices, %zu river vertices.\n",dragon,leaves,water);
     free(check);
     printf("%d square chunks; %zu triangles; max %zu vertices/chunk; ridge %d blocks.\n",
         DLWDepth*DLWAcross,triangles,highest,ridge);

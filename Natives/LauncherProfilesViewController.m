@@ -874,6 +874,8 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     if([note.name isEqualToString:UIApplicationWillResignActiveNotification] ||
        [note.name isEqualToString:UIApplicationDidEnterBackgroundNotification] ||
        ([note.name isEqualToString:UISceneWillDeactivateNotification] && note.object==self.lobby.window.windowScene)){
+        if([note.name isEqualToString:UIApplicationDidEnterBackgroundNotification])
+            self.livingWorld.pendingRise=YES;
         [self.livingWorld setAnimating:NO settle:NO];
         self.figure.moving=NO;[self.scenery wind:NO];
         [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
@@ -888,18 +890,17 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     BOOL active=self.lobbyVisible && self.lobby.window && !self.lobby.hidden && distance>0 &&
         (self.lobby.window.windowScene ? self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive :
          UIApplication.sharedApplication.applicationState==UIApplicationStateActive) &&
-        !UIAccessibilityIsReduceMotionEnabled() && !device.lowPowerModeEnabled &&
-        device.thermalState<NSProcessInfoThermalStateSerious && ![self.dragonNav dragonHasDownload];
+        !UIAccessibilityIsReduceMotionEnabled() && device.thermalState<NSProcessInfoThermalStateCritical &&
+        ![self.dragonNav dragonHasDownload];
     SceneDelegate *scene=(SceneDelegate *)self.lobby.window.windowScene.delegate;
     BOOL covered=[scene isKindOfClass:SceneDelegate.class] && scene.dragonIntroCoversHome;
-    [self updateLivingWorld:active && !covered];
-    self.figure.moving=active;[self.scenery wind:active];
-    // Keep lightweight water and foliage alive when a hot device pauses the full panorama.
-    if(!active && device.thermalState==NSProcessInfoThermalStateSerious &&
-       self.lobbyVisible && self.lobby.window && !self.lobby.hidden && !device.lowPowerModeEnabled &&
-       !UIAccessibilityIsReduceMotionEnabled() && ![self.dragonNav dragonHasDownload] &&
-       self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive)
-        [self.scenery gentleWind];
+    // Keep the Core Animation rig alive when only the GPU needs a rest.
+    self.figure.moving=active && !covered;
+    BOOL hot=device.thermalState>=NSProcessInfoThermalStateSerious;
+    [self updateLivingWorld:active && !covered && !hot];
+    active=active && !covered && !hot;
+    [self.scenery wind:active];
+    if(self.figure.moving && hot && !device.lowPowerModeEnabled)[self.scenery gentleWind];
     if(self.scenery.landscapePresentation!=0){
         [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
         return;
@@ -1040,6 +1041,11 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
             world.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
             [self.lobby insertSubview:world belowSubview:self.scenery];self.livingWorld=world;
             self.nightGrass.image=DLGrass(1);
+            __weak DragonLivingWorld *target=world;
+            __weak DragonValley *valley=self.scenery;
+            self.scenery.worldTap=^(CGPoint point){
+                [target tapSky:[valley convertPoint:point toView:target]];
+            };
             [world attachGrass:self.nightGrass];
         }else self.livingWorldUnavailable=YES;
     }
@@ -1061,16 +1067,22 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     if(device.lowPowerModeEnabled || device.thermalState>=NSProcessInfoThermalStateSerious)quality=DLWEco;
     else if(device.thermalState==NSProcessInfoThermalStateFair)quality=MIN(quality,DLWBalanced);
     [self.livingWorld configureQuality:quality environment:DLWPref(DLWEnvironmentKey,DLWDusk,DLWAuto)];
-    BOOL settle=mode==DLWStatic || UIAccessibilityIsReduceMotionEnabled() || device.lowPowerModeEnabled ||
+    BOOL settle=mode==DLWStatic || UIAccessibilityIsReduceMotionEnabled() ||
         device.thermalState>=NSProcessInfoThermalStateSerious;
     [self.livingWorld setAnimating:active && mode==DLWDynamic settle:settle];
 }
 - (void)openLivingWorldOptions {
     NSMutableArray<NSString *> *menu=[@[@"Fundo",@"Qualidade",@"Ambiente",@"Alternar paisagem clássica"] mutableCopy];
-    if(self.livingWorld.clock.valid)[menu addObject:@"Rever montagem do vale"];
+    if(DLWPref(DLWModeKey,DLWDynamic,DLWClassic)==DLWDynamic && self.livingWorld &&
+       !UIAccessibilityIsReduceMotionEnabled())[menu addObject:@"Rever montagem do vale"];
     [self presentChoices:@"Dragon Living World" rows:menu
         choice:^(NSInteger group){
-        if(group==4){[self.livingWorld revealTerrain];return;}
+        if(group==4){
+            [self updatePan];[self.livingWorld revealTerrain];
+            if(NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious)
+                [self presentChoices:@"A montagem começa quando o iPhone esfriar" rows:@[] choice:nil];
+            return;
+        }
         if(group==3){
             [NSUserDefaults.standardUserDefaults setInteger:DLWClassic forKey:DLWModeKey];
             [self cycleScenery];[self updatePan];return;
@@ -1090,6 +1102,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self presentChoices:titles[group] rows:rows choice:^(NSInteger value){
             [NSUserDefaults.standardUserDefaults setInteger:value forKey:keys[group]];
             [self updatePan];
+            if(group==0 && value==DLWDynamic)[self.livingWorld revealTerrain];
         }];
     }];
 }
@@ -1107,8 +1120,9 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self presentChoices:@"Reduzir Movimento ativo no iOS" rows:@[] choice:nil];
         return;
     }
-    NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar",@"Olhar ao redor",@"Pular"];
+    NSArray *names=@[@"Acenar",@"Comemorar",@"Dançar",@"Olhar ao redor",@"Pular",@"Chamar cachorro"];
     [self presentChoices:@"Emotes" rows:names choice:^(NSInteger i){
+        if(i==5){[self updatePan];[self.figure callCompanion];return;}
         [self.figure performEmote:i];
     }];
 }

@@ -87,6 +87,7 @@ static UIImage *DLGrass(NSInteger theme) {
 @property(nonatomic) NSInteger landscapePresentation; // 0 approved classic, 1 3D with foliage, 2 no landscape
 @property(nonatomic,strong) UIImage *classicLandscape;
 @property(nonatomic) BOOL stillFoliage;
+@property(nonatomic,copy) void (^worldTap)(CGPoint);
 - (void)showLandscapePresentation:(NSInteger)presentation;
 @property(nonatomic,strong) CAShapeLayer *nearWing,*farWing;
 - (void)gentleWind;
@@ -179,6 +180,7 @@ static UIImage *DLGrass(NSInteger theme) {
 }
 - (void)skyTap:(UITapGestureRecognizer *)tap {
     CGPoint p=[tap locationInView:self];
+    if(self.landscapePresentation==1 && self.worldTap){self.worldTap(p);return;}
     CALayer *dragon=self.flyer.presentationLayer;
     if(dragon && CGRectContainsPoint(CGRectInset(dragon.frame,-20,-20),[self.world convertPoint:p fromLayer:self.layer]))
         [self breath:NO];
@@ -266,6 +268,11 @@ static UIImage *DLGrass(NSInteger theme) {
     self.landscapePresentation=presentation;
     [CATransaction begin];[CATransaction setDisableActions:YES];
     self.image=presentation==0?self.classicLandscape:nil;
+    self.flyer.hidden=presentation!=0;
+    if(self.flyer.hidden){
+        [self.flame removeAllAnimations];
+        for(CALayer *part in @[self.flyer,self.nearWing,self.farWing])[part removeAnimationForKey:@"pass"];
+    }
     self.flow.hidden=presentation!=0;
     if(self.flow.hidden)[self.flow removeAllAnimations];
     self.leftBough.hidden=self.rightBough.hidden=presentation==2;
@@ -341,7 +348,7 @@ static UIImage *DLGrass(NSInteger theme) {
         return;
     }
     if(self.landscapePresentation==0)[self assemble];
-    [self flyAcrossValley];
+    if(self.landscapePresentation==0)[self flyAcrossValley];
     if(self.landscapePresentation==2 || self.stillFoliage){
         for(CALayer *tree in self.crowns)[tree removeAnimationForKey:@"valley"];
         for(CALayer *branch in @[self.leftBough,self.rightBough])[branch removeAnimationForKey:@"valley"];

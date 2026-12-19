@@ -6,7 +6,7 @@
 
 enum { DLWCell=8, DLWAcross=10, DLWDepth=9, DLWWidth=DLWAcross*DLWCell,
        DLWLength=DLWDepth*DLWCell, DLWMaxQuads=896 };
-typedef struct { float x,y,z,nx,ny,nz,r,g,b,a,u,v; } DLWVertex;
+typedef struct { float x,y,z,nx,ny,nz,r,g,b,a,u,v,flex; } DLWVertex;
 typedef struct { float r,g,b; } DLWColor;
 typedef struct { DLWVertex v[DLWMaxQuads*4]; size_t count; bool overflow; } DLWMesh;
 typedef struct { uint8_t height[DLWLength][DLWWidth], tree[DLWLength][DLWWidth]; } DLWMap;
@@ -92,7 +92,7 @@ static inline void DLWQuad(DLWMesh *m,DLWColor c,float nx,float ny,float nz,cons
     if(m->count+4>DLWMaxQuads*4){m->overflow=true;return;}
     for(int i=0;i<4;i++){
         float x=p[i*3],y=p[i*3+1],z=p[i*3+2];
-        m->v[m->count++]=(DLWVertex){x,y,z,nx,ny,nz,c.r,c.g,c.b,1,nx?z:x,ny?z:y};
+        m->v[m->count++]=(DLWVertex){x,y,z,nx,ny,nz,c.r,c.g,c.b,1,nx?z:x,ny?z:y,0};
     }
 }
 static inline void DLWTopQuad(DLWMesh *m,DLWColor c,float x,float z,float X,float Z,float y) {
@@ -157,6 +157,7 @@ static inline void DLWCliff(DLWMesh *m,float x,float z,int dx,int dz,float low,i
     }
 }
 static inline void DLWTree(DLWMesh *m,float x,float y,float z,uint32_t seed) {
+    size_t root=m->count;
     float scale=.76f+((seed>>8)&15)*.035f;
     bool fir=(seed&3)!=0;
     DLWColor leaf=DLWRgb8(fir?(seed&4?0x15976b:0x43933e):seed&8?0xe99835:0x66b438);
@@ -167,6 +168,11 @@ static inline void DLWTree(DLWMesh *m,float x,float y,float z,uint32_t seed) {
         float bottom=(fir?1.14f+.77f*i:1.68f+.73f*i)*scale;
         DLWBox(m,DLWShade(leaf,.90f+.14f*i),x-half,y+bottom,z-half,2*half,.82f*scale,2*half);
     }
+    // Adjacent faces share the same bending weight. Roots stay planted.
+    for(size_t k=root;k<m->count;k++){
+        float h=DLWClamp((m->v[k].y-y)/(4.25f*scale),0,1);
+        m->v[k].flex=h*h*scale*.73f;
+    }
 }
 static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int column) {
     m->count=0;m->overflow=false;
@@ -175,6 +181,7 @@ static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int
         float X=x-DLWWidth*.5f,Z=-z-1,T=h?h:.35f;
         uint32_t r=DLWHash(x+97,z-37);
         DLWColor top=DLWShade(DLWTop(x,z,h),DLWExposure(map,x,z,h));
+        size_t first=m->count;
         DLWTopQuad(m,top,X,Z,X+1,Z+1,T);
         if(!h){
             // Stepped shoreline and broken highlights, attached to the water tile.
@@ -182,6 +189,7 @@ static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int
                 DLWTopQuad(m,DLWRgb8(0x91f6e7),X+.04f,Z+.24f,X+.85f,Z+.42f,T+.016f);
             else if(r%5==0)
                 DLWTopQuad(m,DLWRgb8(r%3?0x79efff:0xffedb9),X+.12f,Z+.6f,X+.9f,Z+.68f,T+.016f);
+            for(size_t k=first;k<m->count;k++)m->v[k].flex=-1;
             continue;
         }
         bool rock=h>=13+(int)(DLWHash(x,z)%3),snow=h>=DLWSnowline(x,z);
@@ -196,10 +204,12 @@ static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int
         }
         if(map->tree[z][x])DLWTree(m,X+.5f,T,Z+.5f,r);
         else if(h>=2 && h<11 && z<32 && r%6==0){
+            size_t blade=m->count;
             float hh=.20f+(r%7)*.04f;
             DLWBox(m,DLWRgb8(0x59aa31),X+.45f,T,Z+.30f,.095f,hh,.11f);
             DLWBox(m,DLWRgb8(0xa0dd35),X+.23f,T,Z+.53f,.14f,hh*.67f,.12f);
             if(r%4==0)DLWBox(m,DLWRgb8(r%8?0xff5054:0xffec68),X+.38f,T+hh,Z+.23f,.24f,.18f,.24f);
+            for(size_t k=blade;k<m->count;k++)m->v[k].flex=(m->v[k].y-T)*.49f;
         }
     }
 }
