@@ -1313,17 +1313,38 @@ extern bool isUseStackQueueCall;
 }
 - (BOOL)dragonReportActive { return self.dragonProfiler.running; }
 - (NSString *)dragonReportStatus {
-    return self.dragonProfiler.status?:@"Segure para diagnóstico";
+    if(self.dragonProfiler.running)
+        return [NSString stringWithFormat:@"Teste · faltam %.0f s",ceil(self.dragonProfiler.remaining)];
+    return self.dragonProfiler.status?:@"Segure para testar";
 }
 - (void)dragonReportDuration:(NSUInteger)seconds {
     [self dragonStopPerformance];
-    if(!self.dragonProfiler)self.dragonProfiler=[DragonProfiler new];
+    if(!self.dragonProfiler){
+        self.dragonProfiler=[DragonProfiler new];
+        __weak SurfaceViewController *owner=self;
+        self.dragonProfiler.didFinishSaving=^{
+            SurfaceViewController *controller=owner;
+            if(!controller || controller.menuView.hidden)return;
+            NSIndexPath *path=[NSIndexPath indexPathForRow:4 inSection:0];
+            [controller.menuView cellForRowAtIndexPath:path].detailTextLabel.text=[controller dragonReportStatus];
+        };
+    }
     if(seconds)[self.dragonProfiler start:seconds];
     else [self.dragonProfiler finish];
     [self.menuView reloadData];
 }
+- (BOOL)dragonReportReady {
+    return self.dragonProfiler.completedFile!=nil && self.dragonProfiler.summary.length>0;
+}
+- (void)dragonShowReport {
+    if(self.presentedViewController || ![self dragonReportReady])return;
+    UIAlertController *result=[UIAlertController alertControllerWithTitle:@"Dragon Performance"
+        message:self.dragonProfiler.summary preferredStyle:UIAlertControllerStyleAlert];
+    [result addAction:[UIAlertAction actionWithTitle:@"Fechar" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:result animated:YES completion:nil];
+}
 - (void)dragonShareReport {
-    NSURL *url=self.dragonProfiler.file;
+    NSURL *url=self.dragonProfiler.completedFile;
     if(self.presentedViewController || !url || ![url checkResourceIsReachableAndReturnError:NULL]){
         if(!self.presentedViewController){
             UIAlertController *message=[UIAlertController alertControllerWithTitle:@"Dragon Reports"

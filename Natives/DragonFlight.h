@@ -58,9 +58,15 @@ static inline void DLWPart(DLWMesh *m,int part) {
     }
 }
 typedef struct {float x,y,z,scale,bank,yaw,pitch,wing,tip,tail[3],fire;} DLWPose;
+// Keep the original traversal and camera-relative speed. Only extend the rest.
+static inline float DLWFlightPhase(float elapsed) { return fmodf(elapsed,60.f); }
+static inline bool DLWFlightVisible(float elapsed) {
+    float sec=DLWFlightPhase(elapsed);
+    return sec>=.5f && sec<14.5f;
+}
 static inline DLWPose DLWFlight(float t,float aspect,DLWCamera cam,float tapAge) {
     DLWPose p={0};
-    float sec=fmodf(t,18.f),u=DLWClamp((sec-.5f)/14.f,0,1);
+    float sec=DLWFlightPhase(t),u=DLWClamp((sec-.5f)/14.f,0,1);
     float beat=4.85f*t+.32f*sinf(1.6f*t);
     float flap=DLWClamp(.74f+.67f*cosf(1.11f*t),.06f,1);
     float depth=36-6*sinf(u*3.141593f),height=2*depth*tanf(DLWFov*.008726646f);

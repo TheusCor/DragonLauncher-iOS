@@ -129,6 +129,8 @@
         self.dragonMenuShield.alpha=0;
         self.dragonMenuShield.hidden=NO;
         self.menuView.hidden=NO;
+        NSIndexPath *reportPath=[NSIndexPath indexPathForRow:4 inSection:0];
+        [self.menuView cellForRowAtIndexPath:reportPath].detailTextLabel.text=[self dragonReportStatus];
         [self.view bringSubviewToFront:self.dragonMenuShield];
         [self.view bringSubviewToFront:self.menuView];
         if (self.dragonMenuHandle) [self.view bringSubviewToFront:self.dragonMenuHandle];
@@ -316,8 +318,12 @@
                 handler:^(UIAction *a){[owner dragonReportDuration:120];}]];
             [items addObject:[UIAction actionWithTitle:@"Medir 20 minutos" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:1200];}]];
-            [items addObject:[UIAction actionWithTitle:@"Compartilhar último JSON" image:nil identifier:nil
-                handler:^(UIAction *a){[owner dragonShareReport];}]];
+            if([owner dragonReportReady]){
+                [items addObject:[UIAction actionWithTitle:@"Ver resultado" image:[UIImage systemImageNamed:@"chart.bar"] identifier:nil
+                    handler:^(UIAction *a){[owner dragonShowReport];}]];
+                [items addObject:[UIAction actionWithTitle:@"Compartilhar último JSON" image:[UIImage systemImageNamed:@"square.and.arrow.up"] identifier:nil
+                    handler:^(UIAction *a){[owner dragonShareReport];}]];
+            }
         }
         return [UIMenu menuWithTitle:[owner dragonReportStatus] children:items];
     }];

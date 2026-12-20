@@ -826,9 +826,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.scenery.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     [self.lobby addSubview:self.scenery];
     UITapGestureRecognizer *sky=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapValley:)];
-    UITapGestureRecognizer *replay=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(replayValley:)];
-    replay.numberOfTapsRequired=2;[sky requireGestureRecognizerToFail:replay];
-    [self.scenery addGestureRecognizer:sky];[self.scenery addGestureRecognizer:replay];
+    [self.scenery addGestureRecognizer:sky];
     self.shade=[CAGradientLayer layer];
     self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.17].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.18].CGColor];
     [self.scenery.layer addSublayer:self.shade];
@@ -929,9 +927,6 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 }
 - (void)tapValley:(UITapGestureRecognizer *)tap {
     [self.livingWorld tapSky:[tap locationInView:self.livingWorld]];
-}
-- (void)replayValley:(UITapGestureRecognizer *)tap {
-    if(self.livingWorld.clock.valid)[self.livingWorld revealTerrain];
 }
 - (void)syncHomeTime {
     NSDate *now=NSDate.date;

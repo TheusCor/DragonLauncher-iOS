@@ -26,7 +26,14 @@ assert reveal.index("[self updatePan]") < reveal.index("[self.livingWorld reveal
 assert "if(!self.clock.valid){self.pendingRise=YES;return;}" in world
 assert "if(self.pendingRise)[self revealTerrain]" in world
 assert 'DLWModeKey' not in home and 'openLivingWorldOptions' not in home
-assert 'replay.numberOfTapsRequired=2' in home and 'self.livingWorld.clock.valid' in home
+assert 'replayValley:' not in home and 'numberOfTapsRequired=2' not in home
+assert '[self.scenery addGestureRecognizer:sky]' in home
+assert 'tapSky:[tap locationInView:self.livingWorld]' in home
+assert home.count('[self.livingWorld revealTerrain]') == 1
+tap = world.split('- (void)tapSky:(CGPoint)point {')[1].split('\n}')[0]
+assert 'self.lastBreath=self.elapsed' in tap and 'revealTerrain' not in tap
+assert 'flightStart' not in world and 'DLWFlightVisible(t)' in frame
+assert frame.index('if(!body.hidden)') < frame.index('DLWFlight(')
 replay = world.split("- (void)revealTerrain {")[1].split("\n}")[0]
 assert "self.riseTime=0" in replay and "self.elapsed=" not in replay
 assert "tree.hidden=presentation!=0" in valley and "if(self.landscapePresentation==0)[self assemble]" in valley
@@ -61,7 +68,7 @@ tracks=re.findall(r"@\[([^\]]+)\]",sequence)
 assert len(tracks)==6 and all(len(track.split(","))==54 for track in tracks)
 seconds=[float(v.strip().strip("@")) for v in tracks[0].replace("@(DLWolfLoop)","18").split(",")]
 assert seconds==sorted(set(seconds)) and seconds[0]==0 and seconds[-1]==18
-print("DLW4 shared shader clock, flight, blink, petting and replay passed")
+print("DLW4 shared shader clock, flight, blink, petting and tap isolation passed")
 
 assert 'blendOutPose' in actor and 'CATransaction setCompletionBlock:' in actor
 assert 'CGContextDrawRadialGradient' in actor and 'if(self.slimArms && !legacy)bone.w=3' in actor

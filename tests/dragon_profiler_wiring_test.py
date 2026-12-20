@@ -23,3 +23,10 @@ assert 'DragonReports' in session and 'self.generation!=generation' in session
 fields=set(re.findall(r'@"(\w+)":',session.split('[self.samples addObject:@{')[1].split('}];')[0]))
 assert fields==set('seconds swaps intervals dropped p50_ms p95_ms p99_ms max_ms over50 over100 thermal memory_mib cpu_pct'.split())
 print("Dragon Profiler wiring, privacy and lifecycle contracts passed")
+
+assert 'Ver resultado' in nav and 'dragonShowReport' in nav and 'dragonShowReport' in surface
+assert 'dragonProfiler.completedFile' in surface and 'dragonProfiler.summary' in surface
+assert 'if(ok && final)' in session and 'DragonReportSummary(' in session
+assert 'dragonReportDuration:120' in nav and 'dragonReportDuration:1200' in nav
+assert 'dragonReportStatus' in nav.split('- (void)dragonSetMenuOpen:')[1].split('\n}')[0]
+print("Dragon Performance result, completed export and menu integration passed")

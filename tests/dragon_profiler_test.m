@@ -40,7 +40,48 @@ int main(int argc,char **argv) {
         assert(rows.count==2 && [rows[0][@"p95_ms"] doubleValue]==17);
         assert([rows[1][@"intervals"] intValue]==1 && [rows[1][@"over100"] intValue]==1);
         assert([rows[1][@"max_ms"] doubleValue]==120 && rows[1][@"memory_mib"]==NSNull.null);
+        assert([p.completedFile isEqual:p.file] && [p.summary containsString:@"120 ms"]);
+        assert([p.summary containsString:@"≥ 100 ms: 1"] && [p.summary containsString:@"128 MiB"]);
+        NSString *missing=DragonReportSummary(@[@{@"seconds":@1,@"intervals":@0,@"dropped":@1}]);
+        assert([missing containsString:@"FPS indisponível"] && [missing containsString:@"parcial"]);
+        assert(![missing containsString:@"0.0 FPS"]);
+        NSURL *destination=p.file;
+        __block int completed=0;
+        p.didFinishSaving=^{completed++;};
+        [p start:120];
+        assert(!p.completedFile && !p.summary);
+        p.file=destination;
+        [p resume];
+        uint64_t stamp=1000000;
+        for(int sec=0;sec<120;sec++){
+            if(sec==60){
+                [p pause];
+                stamp+=9000000000ULL;
+                [p collect:9 memory:nil];
+                assert(p.remaining==60 && !enabled);
+                [p resume];
+            }
+            for(int i=0;i<60;i++){
+                DragonBenchmarkRecord(&bench,stamp);
+                stamp+=16666667ULL;
+            }
+            [p collect:1 memory:@(200+sec)];
+            assert(p.running==(sec<119));
+        }
+        assert(!enabled && p.samples.count==120 && !p.completedFile);
+        limit=[NSDate dateWithTimeIntervalSinceNow:5];
+        while(!completed && limit.timeIntervalSinceNow>0)
+            [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.02]];
+        assert(completed==1 && [p.completedFile isEqual:destination]);
+        assert([p.summary containsString:@"120 s de partida"] && [p.summary containsString:@"60.0 FPS"]);
+        assert([p.summary containsString:@"319 MiB"] && [p.summary containsString:@"≥ 50 ms: 0"]);
+        assert(![p.summary containsString:@"parcial"]);
+        NSData *capture=[NSData dataWithContentsOfURL:p.completedFile];
+        NSDictionary *finished=[NSJSONSerialization JSONObjectWithData:capture options:0 error:NULL];
+        assert([finished[@"samples"] count]==120);
+        puts("Dragon P1.2: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
         [p start:20];[p finish];
+        assert(!p.completedFile && !p.summary);
         assert(!enabled && !p.running && !p.samples.count);
         puts("Dragon Profiler: opt-in, pause, resume, cutoff and atomic JSON passed");
     }

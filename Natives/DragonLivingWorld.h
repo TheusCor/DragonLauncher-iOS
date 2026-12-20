@@ -118,7 +118,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 @property(nonatomic,strong) CAGradientLayer *glow;
 @property(nonatomic,strong) NSArray<SCNNode *> *trees,*motes;
 @property(nonatomic,strong) SCNNode *meadow;
-@property(nonatomic) CGFloat contact,phase,night,flightStart;
+@property(nonatomic) CGFloat contact,phase,night;
 @property(nonatomic) NSInteger localMinute;
 @property(nonatomic,strong) DLWDisplayClock *clock;
 @property(nonatomic) CGFloat elapsed,riseTime;
@@ -355,7 +355,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     if(!self.renderer)return;
     if(!self.clock.valid){self.pendingRise=YES;return;}
     self.pendingRise=NO;
-    self.riseTime=0;self.lastTick=0;self.flightStart=self.elapsed;self.lastBreath=-10;
+    self.riseTime=0;self.lastTick=0;
     self.settling=YES;[self applyFrame];
 }
 - (void)tapSky:(CGPoint)point {
@@ -363,8 +363,6 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     SCNVector3 center=[self.renderer projectPoint:self.drake[DLWBody].position];
     if(!self.drake[DLWBody].hidden && hypot(point.x-center.x,point.y-center.y)<MAX(32,self.bounds.size.height*.15)){
         self.lastBreath=self.elapsed;
-    }else if(self.drake[DLWBody].hidden){
-        self.flightStart=self.elapsed-.5;
     }
 }
 - (void)applyFrame {
@@ -397,11 +395,10 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
             -1.62f+life*1.30f+.12f*sinf(1.85f*t+i),-5.9f);
         mote.scale=SCNVector3Make(size,size,size);
     }
-    float flight=t-self.flightStart;
-    DLWPose pose=DLWFlight(flight,self.bounds.size.width/MAX(1,self.bounds.size.height),camera,t-self.lastBreath);
     SCNNode *body=self.drake[DLWBody];
-    body.hidden=fmodf(flight,18.f)<.5f || fmodf(flight,18.f)>14.5f;
+    body.hidden=!DLWFlightVisible(t);
     if(!body.hidden){
+        DLWPose pose=DLWFlight(t,self.bounds.size.width/MAX(1,self.bounds.size.height),camera,t-self.lastBreath);
         body.position=SCNVector3Make(pose.x,pose.y,pose.z);
         body.scale=SCNVector3Make(pose.scale,pose.scale,pose.scale);
         body.eulerAngles=SCNVector3Make(pose.bank,pose.yaw,pose.pitch);

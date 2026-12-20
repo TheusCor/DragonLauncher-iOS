@@ -144,6 +144,22 @@ int main(void) {
         }
     }
     assert(DLWFlight(5,2,DLWCameraAt(5),.55f).fire>.8f);
+    int passes=0, visible=0;
+    bool previous=false;
+    for(int i=0;i<180*60;i++){
+        float t=(float)i/60;
+        bool shown=DLWFlightVisible(t);
+        if(shown && !previous)passes++;
+        if(shown)visible++;
+        previous=shown;
+    }
+    assert(passes==3 && visible==3*14*60);
+    assert(!DLWFlightVisible(14.5f) && !DLWFlightVisible(60.49f) && DLWFlightVisible(60.5f));
+    DLWCamera ref=DLWCameraAt(5);
+    DLWPose first=DLWFlight(5,2,ref,10),later=DLWFlight(65,2,ref,10);
+    assert(fabsf(first.x-later.x)<.001f && fabsf(first.z-later.z)<.001f);
+    assert(DLWFlight(69.7f,2,ref,10).fire>.8f);
+    puts("Home: 3 flights in 180 s, 14 s of flight and 46 s offscreen per cycle");
     printf("%zu articulated dragon triangles, %zu flexible vertices, %zu river vertices.\n",dragon,leaves,water);
     free(check);
     printf("%d square chunks; %zu triangles; max %zu vertices/chunk; ridge %d blocks.\n",

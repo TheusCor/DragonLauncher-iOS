@@ -32,6 +32,8 @@ CGPoint lastVirtualMousePoint;
 - (void)dragonReportDuration:(NSUInteger)seconds;
 - (BOOL)dragonReportActive;
 - (void)dragonShareReport;
+- (BOOL)dragonReportReady;
+- (void)dragonShowReport;
 - (void)dragonOpenKeyAssignment;
 - (void)dragonSetSlotMode:(BOOL)enabled;
 - (void)dragonStepSlotX:(int)x y:(int)y;
