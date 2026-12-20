@@ -67,8 +67,8 @@
   "checkpoint_date": "2026-12-20",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "experiment/dragon-performance",
-  "code_sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
-  "revision": "43 P1.2",
+  "code_sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
+  "revision": "43 P4",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -79,6 +79,55 @@
     "run_id": 50667901816
   },
   "ci_snapshots": [
+    {
+      "id": 50690678363,
+      "job_id": 156417009347,
+      "lab_job_id": 156417008998,
+      "sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-20",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363",
+      "artifacts": [
+        {
+          "id": 17393240040,
+          "name": "DragonLauncher-P4-slim",
+          "size": 42201450,
+          "digest": "sha256:7c1e97b1422ac1dae9ccf2d7c777ef66c9d821868b041fd9b7dd2ad15281b49d",
+          "expired": false,
+          "expires": "2026-12-27T23:02:50Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17393240040"
+        },
+        {
+          "id": 17392437548,
+          "name": "DragonLauncher-P4-full",
+          "size": 197518464,
+          "digest": "sha256:7671a8a4e54cdbfab136ca7fd36b6f682ad779eefb4699a14e2a57fa58ffa635",
+          "expired": false,
+          "expires": "2026-12-27T23:02:31Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17392437548"
+        },
+        {
+          "id": 17391759064,
+          "name": "Dragon-Lab-P4",
+          "size": 1596,
+          "digest": "sha256:4a0d4f1c30c6a4c097b5f07b4a2882c1ffd750e25695bd6e5125ec7fed497e2f",
+          "expired": false,
+          "expires": "2027-01-03T22:48:51Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391759064"
+        },
+        {
+          "id": 17391469342,
+          "name": "Dragon-QA-P4",
+          "size": 2074,
+          "digest": "sha256:188c00e2320857d171a7fb965ec76b6d50ee868d9e41e3d5fe0e85ba9bc8b632",
+          "expired": false,
+          "expires": "2027-01-03T22:49:16Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391469342"
+        }
+      ]
+    },
     {
       "id": 50683918519,
       "job_id": 156395536027,
@@ -871,9 +920,9 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A captura e a exportação da P1.2 foram observadas em uso real. A interface da P1.2 e o desempenho em partida ainda não foram homologados.",
+  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Repetir uma captura de 2 minutos na P1.2 com o aparelho inicialmente frio, mantendo 10 chunks, o mesmo mundo, percurso, mods e opções, sem carga nem gravação. Comparar cadência, pausas e evolução térmica. Se necessário, isolar depois a distância de renderização em condições térmicas equivalentes. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.",
+  "next_action": "Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.",
   "rollback_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -883,7 +932,7 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Primeira captura P1.2 analisada. Falta uma comparação controlada de gameplay.",
+    "P4 pronta para um teste consolidado de gameplay e leitura do menu.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
@@ -906,25 +955,31 @@
   "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    "Natives/DragonFlight.h",
-    "Natives/DragonLivingWorld.h",
-    "Natives/LauncherProfilesViewController.m",
-    "Natives/SurfaceViewController.m",
-    "Natives/SurfaceViewController.h",
-    "Natives/SurfaceViewController+Navigation.m",
+    "Natives/DragonBenchmark.h",
     "Natives/DragonProfiler.h",
+    "Natives/egl_bridge.m",
+    "Natives/SurfaceViewController.m",
+    "Natives/SurfaceViewController+Navigation.m",
+    "tests/dragon_benchmark_test.c",
     "tests/dragon_profiler_test.m",
     "tests/dragon_profiler_wiring_test.py",
-    "tests/dragon_living_world_test.c",
-    "tests/dragon_living_world_test.py",
     "tests/dragon_build43_r4_test.py",
-    ".github/workflows/dragon-identity.yml"
+    "scripts/dragon_qa.sh",
+    "scripts/dragon_report.py",
+    "tests/dragon_report_test.py",
+    ".github/workflows/dragon-identity.yml",
+    "tests/dragon_menu_fit_test.py",
+    "scripts/dragon_lab.sh",
+    "tests/dragon_lab.c",
+    "tests/dragon_lab.rs",
+    "scripts/dragon_gl_probe.py"
   ],
-  "local_tests": "Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.",
+  "local_tests": "Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contadores e conferiu 55.296 pixels RGBA em duas implementações GLES no llvmpipe. Na sessão Foundation, o resumo, a pausa, a exportação de 120 s simulados e o JSON incremental foram verificados. Em 40 lotes, 1.200 registros convertidos em vez de 24.600 contando repetições. O teste local adicional sob ASan e UBSan com um produtor e um leitor contabilizou 1.000.000 de chamadas incluindo perdas e não gerou falsos intervalos longos. LeakSanitizer local desativado. A geometria do menu foi testada em C, sem validação visual física da P4.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
-    "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
+    "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos.",
+    "subagents": "Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente."
   },
   "previous_alpha_owner_approved": {
     "revision": "43 R7",
@@ -947,23 +1002,25 @@
   },
   "performance": {
     "branch": "experiment/dragon-performance",
-    "code_sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
-    "revision": "P1.2",
-    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519",
+    "code_sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
+    "revision": "P4",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363",
     "ci": "success",
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
-    "device_test": "capture_received_not_homologated",
-    "evidence": "Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.",
+    "device_test": "pending",
+    "evidence": "Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contadores e conferiu 55.296 pixels RGBA em duas implementações GLES no llvmpipe. Na sessão Foundation, o resumo, a pausa, a exportação de 120 s simulados e o JSON incremental foram verificados. Em 40 lotes, 1.200 registros convertidos em vez de 24.600 contando repetições. O teste local adicional sob ASan e UBSan com um produtor e um leitor contabilizou 1.000.000 de chamadas incluindo perdas e não gerou falsos intervalos longos. LeakSanitizer local desativado. A geometria do menu foi testada em C, sem validação visual física da P4.",
     "tools": [
       "bash scripts/dragon_qa.sh",
-      "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json"
+      "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json",
+      "bash scripts/dragon_lab.sh",
+      "python3 scripts/dragon_gl_probe.py"
     ],
     "privacy": "Somente coleta voluntária. JSON local fora do Git.",
     "home_issue": "Fluidez homologada na P1.1 pelo proprietário em 20/12/2026.",
     "home_change": "A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.",
-    "report": "A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.",
+    "report": "P2 separa tempo na apresentação e fora dela, registra a rota gráfica e mede CPU, memória e chamadas GLES no laboratório. O leitor aceita relatórios de versões 1 e 2. P3 serializa somente registros novos, pausa o relógio de entrada quando a superfície sai de cena e evita atualizações redundantes de monitores. O menu lateral ganhou largura útil e oito linhas de 44 pt no tamanho do iPhone 15, com rolagem em telas pequenas. P4 investigou as rotas gráficas e comparou C e Rust sem substituir o cliente Java. Nenhum ajuste especulativo de heap, JIT ou renderizador.",
     "first_capture": "Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.",
     "first_capture_context": {
       "source": "owner",
@@ -974,7 +1031,14 @@
       "render_distance_chunks": 10,
       "charging": false,
       "screen_recording": false
-    }
+    },
+    "prior_device_revision": {
+      "revision": "P1.2",
+      "code_sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
+      "checkpoint": "11e66903cc7557b3ecacaab6cfe1b8e9284dd2af",
+      "device_test": "capture_received_not_homologated"
+    },
+    "lab": "docs/DRAGON_ENGINE_LAB.md"
   },
   "previous_interface_approved": {
     "revision": "DLW5",

@@ -410,3 +410,11 @@ A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Rem
 A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.
 
 O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A P1.2 aguarda validação no aparelho.
+
+## 20/12/2026 — Build 43 P4 · Lote P2–P4
+
+Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90704dd9. [Actions #115](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363) concluído com sucesso. Ambos os jobs passaram. O pacote conserva org.theuscor.dragonlauncher.
+
+P2 separa tempo na apresentação e fora dela, registra a rota gráfica e mede CPU, memória e chamadas GLES no laboratório. O leitor aceita relatórios de versões 1 e 2. P3 serializa somente registros novos, pausa o relógio de entrada quando a superfície sai de cena e evita atualizações redundantes de monitores. O menu lateral ganhou largura útil e oito linhas de 44 pt no tamanho do iPhone 15, com rolagem em telas pequenas. P4 investigou as rotas gráficas e comparou C e Rust sem substituir o cliente Java. Nenhum ajuste especulativo de heap, JIT ou renderizador.
+
+O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.

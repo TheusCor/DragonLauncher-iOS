@@ -341,3 +341,11 @@ Branch experiment/dragon-performance, código 2a674fb328e6cd63b3b4c2c44f4bff603f
 O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A P1.2 aguarda validação no aparelho.
 
 No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.
+
+## 20/12/2026 — Build 43 P4 · Lote P2–P4
+
+Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90704dd9. [Actions #115](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363) concluído com sucesso. Ambos os jobs passaram. O pacote conserva org.theuscor.dragonlauncher.
+
+O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
+
+Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.

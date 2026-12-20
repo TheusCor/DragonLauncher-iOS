@@ -1,29 +1,22 @@
 # Dragon Launcher — continuidade v3
 
-## 20/12/2026 — Build 43 P1.2 · Intervalo de voo e resumo do teste em partida
+Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente.
 
-Branch experiment/dragon-performance, código 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5. [Actions #114](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+## 20/12/2026 — Build 43 P4 · Lote P2–P4
 
-O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A captura e a exportação da P1.2 foram observadas em uso real. A interface da P1.2 e o desempenho em partida ainda não foram homologados.
+Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90704dd9. [Actions #115](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363) concluído com sucesso. Ambos os jobs passaram. O pacote conserva org.theuscor.dragonlauncher.
 
-A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.
+P2 separa tempo na apresentação e fora dela, registra a rota gráfica e mede CPU, memória e chamadas GLES no laboratório. O leitor aceita relatórios de versões 1 e 2. P3 serializa somente registros novos, pausa o relógio de entrada quando a superfície sai de cena e evita atualizações redundantes de monitores. O menu lateral ganhou largura útil e oito linhas de 44 pt no tamanho do iPhone 15, com rolagem em telas pequenas. P4 investigou as rotas gráficas e comparou C e Rust sem substituir o cliente Java. Nenhum ajuste especulativo de heap, JIT ou renderizador.
 
-A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.
+Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contadores e conferiu 55.296 pixels RGBA em duas implementações GLES no llvmpipe. Na sessão Foundation, o resumo, a pausa, a exportação de 120 s simulados e o JSON incremental foram verificados. Em 40 lotes, 1.200 registros convertidos em vez de 24.600 contando repetições. O teste local adicional sob ASan e UBSan com um produtor e um leitor contabilizou 1.000.000 de chamadas incluindo perdas e não gerou falsos intervalos longos. LeakSanitizer local desativado. A geometria do menu foi testada em C, sem validação visual física da P4.
 
-Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.
+- [DragonLauncher-P4-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17393240040) · 42201450 bytes
+- [DragonLauncher-P4-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17392437548) · 197518464 bytes
+- [Dragon-Lab-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391759064) · 1596 bytes
+- [Dragon-QA-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391469342) · 2074 bytes
 
-- [DragonLauncher-P1.2-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390146793) · 197516587 bytes
-- [DragonLauncher-P1.2-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390107709) · 42199809 bytes
-- [Dragon-QA-P1.2](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17388758993) · 2074 bytes
+O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
 
-## 20/12/2026 — P1.2 · Primeira captura em partida
+Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.
 
-Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.
-
-O analisador da revisão testada aceitou o arquivo. A suíte local Dragon QA passou novamente. A comparação entre trechos da sessão é descritiva, sem atribuição causal.
-
-Cenário informado pelo proprietário para a primeira captura da P1.2 — Minecraft 1.7.10 com Dragon Block C, distância de renderização de 10 chunks, sem carregar o iPhone e sem gravar a tela. Essas condições vêm do relato, não do JSON. Não inferir a versão da JVM, o renderizador ou a lista completa de mods. A configuração isolada não identifica a causa das quedas.
-
-Repetir uma captura de 2 minutos na P1.2 com o aparelho inicialmente frio, mantendo 10 chunks, o mesmo mundo, percurso, mods e opções, sem carga nem gravação. Comparar cadência, pausas e evolução térmica. Se necessário, isolar depois a distância de renderização em condições térmicas equivalentes. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.
-
-Arquivos de código e testes — Natives/DragonFlight.h, Natives/DragonLivingWorld.h, Natives/LauncherProfilesViewController.m, Natives/SurfaceViewController.m, Natives/SurfaceViewController.h, Natives/SurfaceViewController+Navigation.m, Natives/DragonProfiler.h, tests/dragon_profiler_test.m, tests/dragon_profiler_wiring_test.py, tests/dragon_living_world_test.c, tests/dragon_living_world_test.py, tests/dragon_build43_r4_test.py, .github/workflows/dragon-identity.yml.
+[Guia](docs/DRAGON_PERFORMANCE.md) e [investigação de motores](docs/DRAGON_ENGINE_LAB.md). Recuperação pela P1.2 em 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5 e interface homologada em e79d3beab99f1210f6fe98658032fd861bdf02c8. Arquivos alterados no campo changed_files de CURRENT_STATE.json.

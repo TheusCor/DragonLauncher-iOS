@@ -1,4 +1,37 @@
-# Dragon Performance P1.2
+# Dragon Performance P4
+
+## Entrega consolidada P2–P4
+
+O objetivo é localizar as pausas no fluxo real, eliminar trabalho desnecessário do launcher e comparar alternativas em ensaios reproduzíveis. Não há novo motor nem promessa de FPS. O código da partida continua usando o caminho Java configurado pelo proprietário. A [investigação de motores](DRAGON_ENGINE_LAB.md) descreve as rotas e os resultados.
+
+### Um único roteiro no iPhone 15
+
+1. Faça uma atualização no mesmo aplicativo. Verifique o menu lateral em paisagem. As oito opções devem caber na área segura. O cabeçalho decorativo aparece somente quando há espaço. Em telas menores, a lista rola. Verifique se o título e o subtítulo de Dragon Performance estão visíveis.
+2. No mesmo mundo de Minecraft 1.7.10 com Dragon Block C e 10 chunks, comece com o aparelho frio, fora do carregador e sem gravação de tela. Mantenha o mesmo conjunto de mods e as outras opções. Use o mesmo percurso da P1.2 se possível.
+3. Segure a linha Dragon Performance, fora do interruptor, e escolha **Medir 2 minutos**. Feche o menu e jogue. O toque simples continua alternando a leitura do monitor. A coleta não envia dados automaticamente.
+4. Após salvar, segure a linha e escolha **Ver resultado** ou **Compartilhar último JSON**. Envie só o JSON em privado. A opção de 20 minutos permanece disponível para uma investigação posterior. Não é preciso executar os dois testes.
+
+O relatório P1.2 tem estado térmico sério na maior parte da sessão. Se as condições forem diferentes, classifique o novo relatório como referência e não atribua a diferença inteira à atualização.
+
+### P2 · Medição
+
+O JSON de versão 2 identifica a rota selecionada na inicialização da ponte. O analisador aceita também a versão 1. Versão do jogo, conta, mods e posição não são coletados. Não há rastreamento contínuo fora das sessões voluntárias.
+
+| Campo por janela | Leitura |
+| --- | --- |
+| split_count | Intervalos completos em que entrada e saída se ordenam após a saída anterior. O primeiro retorno de cada retomada inicia uma nova referência. |
+| present_ms | Soma do tempo dentro de br_swap_buffers, incluindo sincronização, execução e eventuais esperas nessa chamada. |
+| outside_ms | Soma do tempo do retorno anterior até a entrada atual. Pode incluir CPU, driver, esperas, Java, processamento de mundo e outras tarefas. |
+| max_present_ms, max_outside_ms | Piores componentes individuais. Podem ocorrer em intervalos diferentes, portanto não some esses dois máximos. |
+| present_stalls | Chamadas que sozinhas duraram pelo menos 50 ms no conjunto de intervalos decompostos. |
+
+Use as somas divididas pela soma de split_count. Compare a cobertura com intervals e verifique dropped. Intervalos sobrepostos não recebem decomposição, e a contagem de swaps se mantém separada. O resumo do app sinaliza perdas ou janelas sem intervalos. Se houver sobreposição de chamadas, confira a cobertura da decomposição no relatório detalhado, pois o resumo do app não sinaliza essa condição separadamente. Uma pausa ou troca de sessão reinicia a referência. Não interpretar o tempo de apresentação como tempo da GPU. Em versão 1 os componentes ficam indisponíveis.
+
+### P3 · Mudanças no app
+
+- A superfície mantém uma referência ao CADisplayLink, suspende-o quando sai de cena e invalida-o ao ser liberada. Mantida a frequência de entrada configurada. Os monitores evitam atualizações redundantes quando estão desligados e escondidos.
+- O gravador serializa apenas novas amostras a cada checkpoint, em uma fila separada. Cada gravação ainda substitui o documento completo de modo atômico. Isso reduz o processamento de JSON, não elimina cópias ou gravações. Uma nova captura recebe outro buffer.
+- Em 40 lotes de 30 amostras, o algoritmo anterior convertia 24.600 registros contando as repetições. O novo converte 1.200. O teste de Foundation compara o JSON lido de cada lote com o conteúdo esperado. Esse número não mede tempo de CPU, FPS nem consumo de bateria.
 
 ## Home
 
@@ -16,9 +49,9 @@ O proprietário coordena e homologa. Uma tarefa do Codex conduz a investigação
 
 Selecione TheusCor/DragonLauncher-iOS na branch `experiment/dragon-performance`. A referência visual homologada está em `recovery/dlw5-interface`. Confira `AGENTS.md`, `START_HERE.md` e os dois arquivos CURRENT na revisão efetiva. Um pedido suficiente para uma sessão é
 
-> Execute Dragon QA na P1. Confira os últimos resultados do Actions e os relatórios disponíveis. Reproduza e corrija as falhas dentro do escopo. Teste novamente e só entregue o lote depois de conferir o CI. Preserve a interface homologada. Informe o que falta medir no aparelho.
+> Execute Dragon QA na P4. Confira os últimos resultados do Actions e os relatórios disponíveis. Reproduza e corrija as falhas dentro do escopo. Teste novamente e só entregue o lote depois de conferir o CI. Preserve a interface homologada. Informe o que falta medir no aparelho.
 
-Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1.2 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
+Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém números e identificadores do formato, cenário, origem, renderizador e revisão do pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
 
 ## Ciclo de trabalho
 
@@ -31,7 +64,7 @@ Com um relatório em anexo, indique o percurso e a versão do Minecraft se soube
 
 ## O que o GitHub executa
 
-O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1.2 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
+O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P4 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
 
 | Gatilho na branch de desempenho | Resultado |
 | --- | --- |
@@ -40,7 +73,7 @@ O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das depe
 | Disparo manual do workflow nesta branch, quando disponível no GitHub | Mesmo fluxo completo. |
 | Documentação com `[skip ci]` | Sem recompilação. |
 
-Um push comum sem IPA não valida a compilação de UIKit. Consolide uma versão com `[ipa]` antes de entregar modificações nativas. Preserve os gatilhos, convenções de revisão e testes das demais branches. O workflow Development é separado.
+Um push comum sem IPA não valida a compilação de UIKit. Consolide uma versão com `[ipa]` antes de entregar modificações nativas. Preserve os gatilhos, convenções de revisão e testes das demais branches. O job laboratory publica Dragon-Lab-P4 com os testes de CPU, Rust e OpenGL ES no Linux. Exija o sucesso de ambos os jobs. O workflow Development é separado.
 
 ## Medição física opcional
 
@@ -73,7 +106,7 @@ Compare somente mesmo dispositivo, versão, mundo, mods, percurso, distância de
 
 O alerta é disparado se a taxa de swaps cair ao menos 10%, se a mediana dos p95 subir ao menos 20% e 2 ms ou se os intervalos de 50 ms ou mais aumentarem em pelo menos 0,5 por segundo. São critérios iniciais de triagem. Uma regressão reproduzida merece correção antes da promoção. A meta de 60 FPS corresponde a cerca de 16,67 ms por quadro.
 
-## Auditoria inicial
+## Histórico da auditoria inicial
 
 - Em `Natives/SurfaceViewController.m`, o CADisplayLink já executa o processamento de entradas e a atualização do monitor. A P1 reutiliza o relógio, lê os recursos aproximadamente uma vez por segundo e grava fora da thread da interface. O indicador da Home permanece separado.
 - Em `Natives/egl_bridge.m`, o contador anterior mostrava a média de chamadas. Uma média pode esconder travadas. A P1 mede intervalos monotônicos em `pojavSwapBuffers`, com histograma de tamanho fixo em `Natives/DragonBenchmark.h`. A renderização não espera o leitor. A quantização é de até 0,1 ms até 100 ms e 1 ms até 1 s. Acima de 1 s o último grupo usa o máximo.

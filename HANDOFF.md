@@ -783,3 +783,26 @@ Usar a P1.2 já instalada como referência. Comparar em condições térmicas in
 Cenário informado pelo proprietário para a primeira captura da P1.2 — Minecraft 1.7.10 com Dragon Block C, distância de renderização de 10 chunks, sem carregar o iPhone e sem gravar a tela. Essas condições vêm do relato, não do JSON. Não inferir a versão da JVM, o renderizador ou a lista completa de mods. A configuração isolada não identifica a causa das quedas.
 
 Repetir uma captura de 2 minutos na P1.2 com o aparelho inicialmente frio, mantendo 10 chunks, o mesmo mundo, percurso, mods e opções, sem carga nem gravação. Comparar cadência, pausas e evolução térmica. Se necessário, isolar depois a distância de renderização em condições térmicas equivalentes. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.
+
+## 20/12/2026 — Build 43 P4 · Lote P2–P4
+
+Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90704dd9. [Actions #115](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363) concluído com sucesso. Ambos os jobs passaram. O pacote conserva org.theuscor.dragonlauncher.
+
+P2 separa tempo na apresentação e fora dela, registra a rota gráfica e mede CPU, memória e chamadas GLES no laboratório. O leitor aceita relatórios de versões 1 e 2. P3 serializa somente registros novos, pausa o relógio de entrada quando a superfície sai de cena e evita atualizações redundantes de monitores. O menu lateral ganhou largura útil e oito linhas de 44 pt no tamanho do iPhone 15, com rolagem em telas pequenas. P4 investigou as rotas gráficas e comparou C e Rust sem substituir o cliente Java. Nenhum ajuste especulativo de heap, JIT ou renderizador.
+
+Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contadores e conferiu 55.296 pixels RGBA em duas implementações GLES no llvmpipe. Na sessão Foundation, o resumo, a pausa, a exportação de 120 s simulados e o JSON incremental foram verificados. Em 40 lotes, 1.200 registros convertidos em vez de 24.600 contando repetições. O teste local adicional sob ASan e UBSan com um produtor e um leitor contabilizou 1.000.000 de chamadas incluindo perdas e não gerou falsos intervalos longos. LeakSanitizer local desativado. A geometria do menu foi testada em C, sem validação visual física da P4.
+
+- [DragonLauncher-P4-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17393240040) · 42201450 bytes
+- [DragonLauncher-P4-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17392437548) · 197518464 bytes
+- [Dragon-Lab-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391759064) · 1596 bytes
+- [Dragon-QA-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391469342) · 2074 bytes
+
+O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
+
+Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.
+
+[Guia](docs/DRAGON_PERFORMANCE.md) e [investigação de motores](docs/DRAGON_ENGINE_LAB.md). Recuperação pela P1.2 em 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5 e interface homologada em e79d3beab99f1210f6fe98658032fd861bdf02c8. Arquivos alterados no campo changed_files de CURRENT_STATE.json.
+
+## 20/12/2026 — Coordenação
+
+Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente.

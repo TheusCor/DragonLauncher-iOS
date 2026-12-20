@@ -1,13 +1,17 @@
 # Dragon Launcher — development guidelines
 
-## Prioridade nesta branch — Dragon Performance P1
+## Uso de subagentes — 20/12/2026
 
-Nesta linha experimental, use `experiment/dragon-performance` em vez dos destinos históricos da Alpha. Leia [START_HERE.md](START_HERE.md) e o [guia P1](docs/DRAGON_PERFORMANCE.md). Não mescle na Alpha nem altere a referência `recovery/dlw5-interface`.
+Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente.
 
-Ao receber **Execute Dragon QA na P1**, assuma a condução do ciclo autorizado até concluir as verificações ou identificar um impedimento concreto.
+## Prioridade nesta branch — Dragon Performance P4
 
-1. Confira a revisão, o Actions e os dados disponíveis. Execute `bash scripts/dragon_qa.sh`. Se receber amostras privadas, analise fora do Git com `python3 scripts/dragon_report.py /tmp/atual.json`. Use `--baseline /tmp/referencia.json` apenas com medições comparáveis. Nunca publique dados pessoais.
-2. Separe falha do app, falha da infraestrutura e hipótese. Reproduza, crie uma regressão, corrija a causa dentro do escopo e teste novamente. Use especialistas somente para trabalhos independentes que justifiquem delegação. Preserve interface, mundos, controles e contas. Não mude Java, JIT, heap ou renderizador por suposição.
+Nesta linha experimental, use `experiment/dragon-performance` em vez dos destinos históricos da Alpha. Leia [START_HERE.md](START_HERE.md) e o [guia P4](docs/DRAGON_PERFORMANCE.md). Não mescle na Alpha nem altere a referência `recovery/dlw5-interface`.
+
+Para **Execute Dragon QA na P4** ou o comando legado **Execute Dragon QA na P1**, assuma a condução do ciclo autorizado até concluir as verificações ou identificar um impedimento concreto.
+
+1. Confira a revisão, o Actions e os dados disponíveis. Execute `bash scripts/dragon_qa.sh`. Confira também o job laboratory e o [laboratório de motores](docs/DRAGON_ENGINE_LAB.md). Se receber amostras privadas, analise fora do Git com `python3 scripts/dragon_report.py /tmp/atual.json`. Use `--baseline /tmp/referencia.json` apenas com medições comparáveis. Nunca publique dados pessoais.
+2. Separe falha do app, falha da infraestrutura e hipótese. Reproduza, crie uma regressão, corrija a causa dentro do escopo e teste novamente. Delegue ao menos uma tarefa de implementação, análise ou revisão. Preserve interface, mundos, controles e contas. Não mude Java, JIT, heap ou renderizador por suposição.
 3. Agrupe entregas. Um push comum dispara a suíte. Para empacotar o lote nativo, inclua `[ipa]` na mensagem do último commit do push. Acompanhe o Actions, leia os erros reais e repita o ciclo se falhar. Verifique SHA, resultados e artefatos. Reserve `[skip ci]` para documentação.
 4. Atualize a continuidade, informe o que foi medido e separe os resultados sintéticos da validação física. O proprietário coordena e homologa. Não delegue a ele leitura de logs ou testes que o ambiente já consegue fazer. Se faltar hardware, entregue um único roteiro. O Codex trabalha na sessão iniciada pelo usuário.
 
@@ -19,7 +23,7 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 
 ## Protocolo de execução econômica — 18/12/2026
 
-- Resolva diretamente quando isso for suficiente. Para trabalho complexo e autorizado, use agentes especializados somente se houver benefício concreto. Paralelize apenas tarefas independentes; nunca duplique análise Ultra do mesmo problema.
+- Use ao menos um subagente por tarefa, com o menor escopo útil. Paralelize apenas tarefas independentes; nunca duplique análise Ultra do mesmo problema.
 - **Principal:** decide arquitetura e resolve problemas críticos. Prefira GPT-6.3 Astra Ultra quando estiver disponível e a complexidade justificar. O ambiente atual do Dot não permite trocar o modelo principal, e execuções de subagentes com GPT-6.3 Astra foram recusadas nesta sessão. Não trate uma opção listada como execução comprovada.
 - **Programador:** modelo eficiente, raciocínio médio, para implementação. **Revisor:** raciocínio alto, somente quando o risco técnico justificar. **Testador:** modelo leve, raciocínio baixo, para testes, validação e acompanhamento de compilações. Mantenha a configuração explícita solicitada para uma tarefa específica; GPT-6.2 Astra Ultra já foi validado como opção para programação complexa, não como padrão para todas as etapas.
 - Se o modelo ou nível escolhido falhar, informe a mensagem original e use a alternativa compatível mais eficiente para a função, sem contrariar um pedido expresso. Não simule agentes, execução ou consumo.
@@ -58,7 +62,7 @@ Consulte o [índice das skills](.agents/skills/README.md). Dragon Core seleciona
 
 ### Economia, limites e integração
 
-- São papéis sob demanda, não processos permanentes. Nunca acionar todos juntos. Não delegar tarefas simples; reutilizar análises e ler só o necessário. Paralelizar apenas entregas independentes e não duplicar investigações nem edições nos mesmos arquivos.
+- São papéis sob demanda, não processos permanentes. Nunca acionar todos juntos. Em tarefas simples, delegar uma checagem curta e reutilizar o contexto disponível. Paralelizar apenas entregas independentes e não duplicar investigações nem edições nos mesmos arquivos.
 - Cada delegação recebe objetivo, escopo, arquivos/contexto estritamente relevantes, restrições e critérios de conclusão. Dragon Core integra as mudanças. Com implementação autorizada, ir até correção e validação; não iniciar funcionalidades ou ampliar o escopo sem autorização.
 - Preferir modelos eficientes, sem sacrificar qualidade visual, funcional ou segurança. Ultra é exceção para complexidade real. Se um modelo, esforço ou mecanismo não estiver disponível, informar a limitação ou erro original e usar alternativa compatível eficiente quando autorizada. Distinguir catálogo de execução confirmada; nunca simular agentes.
 - Fluxo: verificar HEAD e Actions → identificar próxima tarefa autorizada → avaliar riscos e selecionar só os especialistas úteis → implementar incrementalmente → revisar quando houver risco → executar testes aplicáveis → integrar → compilar o lote só quando necessário → conferir artefatos → registrar a continuidade → informar o proprietário.
