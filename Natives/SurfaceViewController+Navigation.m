@@ -16,6 +16,24 @@
 #import "input/DragonGamepadLayers.h"
 #import "glfw_keycodes.h"
 
+// The header is optional. Reserve the full tap height for every command.
+// Work in safe-area points. Small screens scroll by complete rows.
+typedef struct { double width, height, row, header; } DragonSideMenuSize;
+static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight) {
+    const double room=safeHeight>16 ? safeHeight-16 : 0;
+    const double header=room>=46+8*44 ? 46 : 0;
+    const double available=room-header;
+    int rows=(int)(available/44);
+    if(rows<1)rows=1;
+    if(rows>8)rows=8;
+    int row=(int)(available/rows);
+    if(row<44)row=44;
+    if(row>49)row=49;
+    double height=header+rows*row;
+    double width=safeWidth>358 ? 324 : safeWidth-34;
+    return (DragonSideMenuSize){width>0?width:0,height>room?room:height,row,header};
+}
+
 @implementation SurfaceViewController(Navigation)
 - (void)dragonOpenQuickGuide{
     if(self.presentedViewController)return;
@@ -48,11 +66,17 @@
     self.menuView.layer.borderWidth=.6;
     self.menuView.layer.borderColor=[UIColor colorWithRed:.89 green:.72 blue:.53 alpha:.42].CGColor;
     self.menuView.clipsToBounds=YES;
-    self.menuView.rowHeight=49;
+    self.menuView.estimatedRowHeight=0;
+    self.menuView.estimatedSectionHeaderHeight=0;
+    self.menuView.estimatedSectionFooterHeight=0;
+    self.menuView.showsVerticalScrollIndicator=YES;
     self.menuView.separatorColor=[UIColor colorWithWhite:1 alpha:.10];
     self.menuView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
     self.menuView.alwaysBounceVertical=NO;
     self.menuView.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    [self.view addSubview:self.menuView];
+}
+- (UIView *)dragonSideMenuHeader {
     UILabel *title=[[UILabel alloc] initWithFrame:CGRectMake(0,0,200,46)];
     title.text=@"DRAGON GUIDE";
     title.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
@@ -62,8 +86,7 @@
     UIImageView *logo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DefaultProfile"]];logo.contentMode=UIViewContentModeScaleAspectFit;logo.translatesAutoresizingMaskIntoConstraints=NO;
     title.translatesAutoresizingMaskIntoConstraints=NO;[guideHeader addSubview:logo];[guideHeader addSubview:title];
     [NSLayoutConstraint activateConstraints:@[[logo.leadingAnchor constraintEqualToAnchor:guideHeader.leadingAnchor constant:14],[logo.centerYAnchor constraintEqualToAnchor:guideHeader.centerYAnchor],[logo.widthAnchor constraintEqualToConstant:30],[logo.heightAnchor constraintEqualToConstant:30],[title.leadingAnchor constraintEqualToAnchor:logo.trailingAnchor constant:8],[title.trailingAnchor constraintEqualToAnchor:guideHeader.trailingAnchor constant:-12],[title.centerYAnchor constraintEqualToAnchor:guideHeader.centerYAnchor]]];
-    self.menuView.tableHeaderView=guideHeader;
-    [self.view addSubview:self.menuView];
+    return guideHeader;
 }
 - (void)setupCategory_Navigation {
     self.edgeGesture=[[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(handleRightEdge:)];
@@ -95,9 +118,9 @@
 - (CGRect)dragonMenuFrameForOpen:(BOOL)open {
     CGRect bounds=self.view.bounds;
     UIEdgeInsets safe=self.view.safeAreaInsets;
-    CGFloat width=MIN(286,MAX(172,(bounds.size.width-safe.left-safe.right)*.38));
-    width=MIN(width,MAX(100,bounds.size.width-safe.left-safe.right-34));
-    CGFloat height=MIN(46+49*8,MAX(60,bounds.size.height-safe.top-safe.bottom-16));
+    DragonSideMenuSize fit=DragonSideMenuFit(bounds.size.width-safe.left-safe.right,
+                                             bounds.size.height-safe.top-safe.bottom);
+    CGFloat width=fit.width,height=fit.height;
     CGFloat y=safe.top+(bounds.size.height-safe.top-safe.bottom-height)/2;
     CGFloat x=open ? bounds.size.width-safe.right-width-30 : bounds.size.width+8;
     return CGRectMake(x,y,width,height);
@@ -107,6 +130,14 @@
     self.dragonMenuShield.frame=self.view.bounds;
     self.menuView.frame=[self dragonMenuFrameForOpen:self.dragonMenuOpen];
     CGRect bounds=self.view.bounds;
+    UIEdgeInsets safe=self.view.safeAreaInsets;
+    DragonSideMenuSize fit=DragonSideMenuFit(bounds.size.width-safe.left-safe.right,
+                                             bounds.size.height-safe.top-safe.bottom);
+    if(self.menuView.rowHeight!=fit.row)self.menuView.rowHeight=fit.row;
+    if(fit.header && !self.menuView.tableHeaderView)self.menuView.tableHeaderView=[self dragonSideMenuHeader];
+    if(!fit.header && self.menuView.tableHeaderView)self.menuView.tableHeaderView=nil;
+    if(fit.height>=fit.header+8*fit.row && self.menuView.contentOffset.y!=0)
+        [self.menuView setContentOffset:CGPointZero animated:NO];
     CGFloat centerY=CGRectGetMidY(bounds);
     CGFloat x=CGRectGetMaxX(bounds)-MAX(22,self.view.safeAreaInsets.right);
     // Respect the screen edge while avoiding the home indicator.
@@ -286,11 +317,18 @@
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
     NSInteger command=[@[@2,@4,@5,@7,@8,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=command==5?localize(@"dragon.gamepad.navigation_mode",nil):command==2?@"HUD Studio":localize(self.menuArray[command],nil);
-    cell.detailTextLabel.text=command==5?(DragonNavigationIsSelection()?localize(@"dragon.gamepad.select_short",nil):@"Mouse"):nil;
+    // The selected segment already identifies the mode.
+    cell.detailTextLabel.text=nil;
+    cell.detailTextLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    cell.detailTextLabel.numberOfLines=1;
+    cell.detailTextLabel.adjustsFontSizeToFitWidth=YES;
+    cell.detailTextLabel.minimumScaleFactor=.85;
     cell.detailTextLabel.textColor=[UIColor colorWithRed:.93 green:.75 blue:.59 alpha:1];
     if(command==7){cell.textLabel.text=@"Dragon Input";cell.detailTextLabel.text=localize(getPrefBool(@"control.dragon_gamepad_monitor")?@"dragon.gamepad.enabled_short":@"dragon.gamepad.disabled_short",nil);}
     cell.textLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-    cell.textLabel.numberOfLines=2;
+    cell.textLabel.numberOfLines=1;
+    cell.textLabel.adjustsFontSizeToFitWidth=YES;
+    cell.textLabel.minimumScaleFactor=.8;
     cell.textLabel.textColor=command==0?[UIColor colorWithRed:1 green:.44 blue:.44 alpha:1]:UIColor.whiteColor;
     cell.backgroundColor=[UIColor colorWithRed:.20 green:.10 blue:.14 alpha:.62];
     cell.selectedBackgroundView.layer.cornerRadius=9;

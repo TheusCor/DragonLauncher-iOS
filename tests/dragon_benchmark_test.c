@@ -82,6 +82,33 @@ static void boundaries(void) {
     assert(s.p50_ms == 50 && s.p95_ms == 95 && s.p99_ms == 99 && s.max_ms == 100);
 }
 
+static void split(void) {
+    DragonBenchmark b=DRAGON_BENCHMARK_INIT;
+    DragonBenchmarkReset(&b);
+    uint64_t epoch=atomic_load(&b.generation);
+    DragonBenchmarkRecordSwap(&b,0,1000000,epoch);
+    DragonBenchmarkRecordSwap(&b,11000000,61000000,epoch);
+    DragonBenchmarkRecordSwap(&b,161000000,165000000,epoch);
+    DragonBenchmarkSample a=DragonBenchmarkSnapshot(&b);
+    assert(a.splitCount==2 && a.presentMs==54 && a.outsideMs==110);
+    assert(a.maxPresentMs==50 && a.maxOutsideMs==100 && a.presentStalls==1);
+    assert(a.intervals==2 && a.stalls50==2 && a.stalls100==1);
+    DragonBenchmarkRecordSwap(&b,164000000,170000000,epoch);
+    a=DragonBenchmarkSnapshot(&b);
+    assert(!a.splitCount && a.intervals==1);
+    DragonBenchmarkReset(&b);
+    DragonBenchmarkRecordSwap(&b,171000000,999000000,epoch);
+    a=DragonBenchmarkSnapshot(&b);
+    assert(!a.swaps && !a.intervals);
+    DragonBenchmarkRecordSwap(&b,2000000000,2060000000,epoch+1);
+    a=DragonBenchmarkSnapshot(&b);
+    assert(a.swaps==1 && !a.splitCount);
+    DragonBenchmarkRecordSwap(&b,2070000000,2075000000,epoch+1);
+    a=DragonBenchmarkSnapshot(&b);
+    assert(a.splitCount==1 && a.presentMs==5 && a.outsideMs==10);
+    puts("Dragon Lab: presentation, outside, overlap, reset and snapshot boundaries passed");
+}
+
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--json")) {
         if (strcmp(argv[2], "steady") && strcmp(argv[2], "stutter")) return 2;
@@ -89,6 +116,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc != 1) return 2;
+    split();
     boundaries();
     replay(false, false);
     replay(true, false);

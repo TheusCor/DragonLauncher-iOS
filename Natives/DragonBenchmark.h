@@ -9,6 +9,8 @@
 // not GPU time, presentation on the panel, or the cause of a slow frame.
 typedef struct {
     uint64_t swaps, intervals, dropped, stalls50, stalls100;
+    uint64_t splitCount, presentStalls;
+    double presentMs, outsideMs, maxPresentMs, maxOutsideMs;
     double p50_ms, p95_ms, p99_ms, max_ms;
 } DragonBenchmarkSample;
 
@@ -17,12 +19,15 @@ typedef struct {
 enum { DragonBenchmarkBins = 1902 };
 typedef struct {
     uint32_t bins[DragonBenchmarkBins];
+    uint64_t splitCount, presentStalls;
+    uint64_t presentNs, outsideNs, maxPresentNs, maxOutsideNs;
     uint64_t swaps, intervals, stalls50, stalls100, max_ns;
 } DragonBenchmarkWindow;
 
 typedef struct {
     atomic_flag gate;
     _Atomic unsigned int losses;
+    _Atomic uint64_t generation;
     unsigned int seen, reported;
     uint64_t previous;
     bool started;
@@ -34,6 +39,7 @@ typedef struct {
 // Call only at a session boundary with capture disabled.
 static inline void DragonBenchmarkReset(DragonBenchmark *b) {
     while (atomic_flag_test_and_set_explicit(&b->gate, memory_order_acquire)) {}
+    atomic_fetch_add_explicit(&b->generation,1,memory_order_relaxed);
     b->seen = b->reported = atomic_load_explicit(&b->losses, memory_order_relaxed);
     b->started = false;
     memset(&b->window, 0, sizeof b->window);
@@ -41,9 +47,15 @@ static inline void DragonBenchmarkReset(DragonBenchmark *b) {
 }
 
 // The caller supplies monotonic nanoseconds. Never retry on the render path.
-static inline void DragonBenchmarkRecord(DragonBenchmark *b, uint64_t now) {
+static inline void DragonBenchmarkRecordSwap(DragonBenchmark *b, uint64_t entry,
+                                              uint64_t now, uint64_t generation) {
     if (atomic_flag_test_and_set_explicit(&b->gate, memory_order_acquire)) {
         atomic_fetch_add_explicit(&b->losses, 1u, memory_order_relaxed);
+        return;
+    }
+    // An in-flight swap may straddle a menu or a session reset.
+    if (generation != atomic_load_explicit(&b->generation,memory_order_relaxed)) {
+        atomic_flag_clear_explicit(&b->gate,memory_order_release);
         return;
     }
     if (b->started && now <= b->previous) {
@@ -55,6 +67,15 @@ static inline void DragonBenchmarkRecord(DragonBenchmark *b, uint64_t now) {
         // Do not turn a missing timestamp into a fabricated stall.
         if (b->started && losses == b->seen) {
             uint64_t ns = now - b->previous;
+            if (entry >= b->previous && entry <= now) {
+                uint64_t in = now-entry, out = entry-b->previous;
+                w->splitCount++;
+                w->presentNs+=in;
+                w->outsideNs+=out;
+                if(in>w->maxPresentNs)w->maxPresentNs=in;
+                if(out>w->maxOutsideNs)w->maxOutsideNs=out;
+                w->presentStalls+=in>=50000000;
+            }
             uint64_t bin = ns <= 100000000 ? (ns + 99999) / 100000 :
                            ns <= 1000000000 ? 900 + (ns + 999999) / 1000000 : 1901;
             ++w->bins[bin];
@@ -70,6 +91,11 @@ static inline void DragonBenchmarkRecord(DragonBenchmark *b, uint64_t now) {
     atomic_flag_clear_explicit(&b->gate, memory_order_release);
 }
 
+// Legacy replay supplies only the return time. Do not invent presentation data.
+static inline void DragonBenchmarkRecord(DragonBenchmark *b, uint64_t now) {
+    DragonBenchmarkRecordSwap(b,UINT64_MAX,now,atomic_load_explicit(&b->generation,memory_order_relaxed));
+}
+
 // Single reader, typically once a second. Keep the preceding timestamp so an
 // interval crossing a window boundary is counted exactly once in the next.
 static inline DragonBenchmarkSample DragonBenchmarkSnapshot(DragonBenchmark *b) {
@@ -82,6 +108,9 @@ static inline DragonBenchmarkSample DragonBenchmarkSnapshot(DragonBenchmark *b) 
     atomic_flag_clear_explicit(&b->gate, memory_order_release);
 
     DragonBenchmarkSample s = {
+        .splitCount=w.splitCount, .presentStalls=w.presentStalls,
+        .presentMs=w.presentNs/1e6, .outsideMs=w.outsideNs/1e6,
+        .maxPresentMs=w.maxPresentNs/1e6, .maxOutsideMs=w.maxOutsideNs/1e6,
         .swaps = w.swaps, .intervals = w.intervals, .dropped = dropped,
         .stalls50 = w.stalls50, .stalls100 = w.stalls100, .max_ms = w.max_ns / 1e6
     };

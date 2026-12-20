@@ -14,6 +14,9 @@ THERMAL = ("nominal", "moderado", "sério", "crítico")
 COUNTS = ("swaps", "intervals", "dropped", "over50", "over100", "thermal")
 TIMES = ("p50_ms", "p95_ms", "p99_ms", "max_ms")
 FIELDS = set(COUNTS + TIMES + ("seconds", "memory_mib", "cpu_pct"))
+RENDERERS = {"gl4es", "mobileglues", "angle", "zink", "unknown"}
+SPLIT_COUNTS = ("split_count", "present_stalls")
+SPLIT_TIMES = ("present_ms", "outside_ms", "max_present_ms", "max_outside_ms")
 
 
 def require(condition):
@@ -32,25 +35,45 @@ def read_report(path):
         data = stream.read(LIMIT + 1)
     require(len(data) <= LIMIT)
     doc = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
-    require(isinstance(doc, dict) and doc.keys() == {"schema", "source", "scenario", "revision", "samples"})
-    require(type(doc["schema"]) is int and doc["schema"] == 1)
+    require(isinstance(doc, dict) and type(doc.get("schema")) is int and doc["schema"] in (1, 2))
+    keys = {"schema", "source", "scenario", "revision", "samples"}
+    fields = FIELDS
+    if doc["schema"] == 2:
+        keys.add("renderer")
+        require(doc.get("renderer") in RENDERERS)
+        fields = fields.union(SPLIT_COUNTS, SPLIT_TIMES)
+    require(doc.keys() == keys)
     require(doc["source"] in SOURCES and doc["scenario"] in SCENARIOS)
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", doc["revision"]))
     samples = doc["samples"]
     require(isinstance(samples, list) and 1 <= len(samples) <= 1800)
     for row in samples:
-        require(isinstance(row, dict) and row.keys() == FIELDS)
+        require(isinstance(row, dict) and row.keys() == fields)
         for key, value in row.items():
             if key in ("cpu_pct", "memory_mib") and value is None:
                 continue
             require(type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 2**53)
-            if key in COUNTS:
+            if key in COUNTS or key in SPLIT_COUNTS:
                 require(type(value) is int)
         require(1e-9 <= row["seconds"] <= 86400 and row["thermal"] < len(THERMAL))
         require(row["over100"] <= row["over50"] <= row["intervals"] <= row["swaps"])
         require(row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"] <= row["max_ms"] + 1)
         if not row["intervals"]:
             require(all(row[k] == 0 for k in TIMES))
+        if doc["schema"] == 2:
+            n = row["split_count"]
+            require(n <= row["intervals"] and row["present_stalls"] <= min(n, row["over50"]))
+            if not n:
+                require(all(row[k] == 0 for k in SPLIT_TIMES))
+                continue
+            # Allow for rounding when summing submillisecond components.
+            for key in ("present_ms", "outside_ms"):
+                peak = row["max_" + key]
+                require(peak <= row["max_ms"] + 1e-6 and peak <= row[key] + 1e-6)
+                require(row[key] <= n * (peak + 1e-6))
+            require(row["present_ms"] + row["outside_ms"] <= n * (row["max_ms"] + 2e-6))
+            if row["present_stalls"]:
+                require(row["max_present_ms"] >= 50 and row["present_ms"] >= 50 * row["present_stalls"])
     return doc
 
 
@@ -63,9 +86,9 @@ def summarize(doc):
         return sum(r[field] for r in rows)
 
     seconds = total("seconds")
-    return dict(
+    result = dict(
         kind=(doc["source"], doc["scenario"]), count=len(rows), seconds=seconds,
-        timed=len(timed), dropped=total("dropped"), thermal=max(r["thermal"] for r in rows),
+        timed=len(timed), intervals=total("intervals"), dropped=total("dropped"), thermal=max(r["thermal"] for r in rows),
         rate=total("swaps") / seconds if total("swaps") else None,
         pauses=total("over50") / seconds if timed else None, long=total("over100") if timed else None,
         cpu=sum(r["cpu_pct"] * r["seconds"] for r in cpu) / sum(r["seconds"] for r in cpu) if cpu else None,
@@ -73,6 +96,15 @@ def summarize(doc):
         maximum=max(r["max_ms"] for r in timed) if timed else None,
         **{k: median(r[k] for r in timed) if timed else None for k in TIMES[:3]}
     )
+    if doc["schema"] == 2:
+        count, intervals = total("split_count"), result["intervals"]
+        result.update(renderer=doc["renderer"], split_count=count,
+                      coverage=count * 100 / intervals if intervals else None,
+                      present_stalls=total("present_stalls") if count else None)
+        for key in ("present_ms", "outside_ms"):
+            result[key] = total(key) / count if count else None
+            result["max_" + key] = max(r["max_" + key] for r in rows) if count else None
+    return result
 
 
 def compare(now, ref):
@@ -114,6 +146,28 @@ def render(now, ref=None):
     lines += ["", "Os percentis são calculados por janela com intervalos. A tabela mostra a mediana "
               "de cada percentil. A taxa inclui janelas vazias e mede chamadas de swap. "
               "A apresentação na tela pode diferir. A CPU pode ultrapassar 100% com vários núcleos.", ""]
+    captures = [now, ref] if ref else [now]
+    if any("renderer" in c for c in captures):
+        lines += ["## Tempo por intervalo", "", "| Métrica | Atual |" + (" Referência |" if ref else ""),
+                  "|---|---:|" + ("---:|" if ref else "")]
+        for key, title in (("renderer", "Renderizador informado"), ("intervals", "Intervalos registrados"),
+                           ("split_count", "Intervalos decompostos"), ("coverage", "Cobertura (%)"),
+                           ("present_ms", "Média dentro do swap (ms)"), ("outside_ms", "Média fora do swap (ms)"),
+                           ("max_present_ms", "Pico dentro do swap (ms)"), ("max_outside_ms", "Pico fora do swap (ms)"),
+                           ("present_stalls", "Chamadas de swap ≥ 50 ms")):
+            values = [c.get(key) for c in captures]
+            cells = [str(v) if v is not None and key in ("renderer", "split_count", "intervals", "present_stalls") else display(v) for v in values]
+            lines.append(f"| {title} | " + " | ".join(cells) + " |")
+        lines += ["", "A cobertura usa os intervalos registrados. As médias usam apenas os intervalos "
+                  "decompostos. O tempo dentro de `br_swap_buffers` pode incluir espera. O tempo fora vai "
+                  "do retorno anterior até a próxima entrada. Esses sinais não isolam GPU, Java ou mods. "
+                  "Os picos podem ocorrer em quadros diferentes.", ""]
+        if any("renderer" in c and c["split_count"] < c["intervals"] for c in captures):
+            lines.append("Cobertura parcial. Os intervalos sem decomposição ficam fora das médias e dos picos.")
+        if ref and "renderer" not in (now.keys() & ref.keys()):
+            lines.append("Uma captura usa o formato anterior. A comparação considera só as métricas comuns.")
+        elif ref and now["renderer"] != ref["renderer"]:
+            lines.append("Renderizadores diferentes. Confirme que as demais condições foram mantidas.")
     if source == "synthetic":
         lines.append("Ensaio de software com tempos simulados. Não mede o desempenho do iPhone.")
     if not now["timed"]:

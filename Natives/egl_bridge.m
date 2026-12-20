@@ -25,6 +25,13 @@
 
 int clientAPI;
 
+// Static labels only. Never serialize environment variables or filesystem paths.
+static _Atomic(const char *) dragonRendererLabel;
+const char *DragonCaptureRenderer(void) {
+    const char *name=atomic_load_explicit(&dragonRendererLabel,memory_order_acquire);
+    return name?name:"unknown";
+}
+
 void JNI_LWJGL_changeRenderer(const char* value_c) {
     JNIEnv *env;
     (*runtimeJavaVMPtr)->GetEnv(runtimeJavaVMPtr, (void **)&env, JNI_VERSION_1_4);
@@ -74,7 +81,16 @@ int pojavInitOpenGL() {
     // Preload renderer library
     dlopen([NSString stringWithFormat:@"@rpath/%@", renderer].UTF8String, RTLD_GLOBAL);
 
-    return !br_init();
+    bool initialized=br_init();
+    const char *label="unknown";
+    if(initialized){
+        if([renderer isEqualToString:@ RENDERER_NAME_GL4ES])label="gl4es";
+        else if([renderer isEqualToString:@ RENDERER_NAME_MOBILEGLUES])label="mobileglues";
+        else if([renderer isEqualToString:@ RENDERER_NAME_MTL_ANGLE])label="angle";
+        else if([renderer hasPrefix:@"libOSMesa"])label="zink";
+    }
+    atomic_store_explicit(&dragonRendererLabel,label,memory_order_release);
+    return !initialized;
     //return 0;
 }
 
@@ -117,9 +133,18 @@ uint64_t DragonPerformanceSwapCount(void) {
     return atomic_load_explicit(&dragonPerfSwaps,memory_order_relaxed);
 }
 void pojavSwapBuffers() {
+    bool capture=atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire);
+    uint64_t generation=0, entry=0;
+    if(capture){
+        generation=atomic_load_explicit(&dragonCapture.generation,memory_order_relaxed);
+        entry=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+    }
     br_swap_buffers();
-    if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire))
-        DragonBenchmarkRecord(&dragonCapture,clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW));
+    if(capture){
+        uint64_t exitTime=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+        if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire))
+            DragonBenchmarkRecordSwap(&dragonCapture,entry,exitTime,generation);
+    }
     if(atomic_load_explicit(&dragonPerfCounting,memory_order_relaxed))
         atomic_fetch_add_explicit(&dragonPerfSwaps,1,memory_order_relaxed);
 }

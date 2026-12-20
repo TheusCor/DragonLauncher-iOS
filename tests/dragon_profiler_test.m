@@ -4,6 +4,7 @@
 #include <stdio.h>
 static DragonBenchmark bench=DRAGON_BENCHMARK_INIT;
 static bool enabled;
+const char *DragonCaptureRenderer(void){return "angle";}
 void DragonCaptureSetActive(bool active) {
     if(active)DragonBenchmarkReset(&bench);
     enabled=active;
@@ -62,7 +63,7 @@ int main(int argc,char **argv) {
                 [p resume];
             }
             for(int i=0;i<60;i++){
-                DragonBenchmarkRecord(&bench,stamp);
+                DragonBenchmarkRecordSwap(&bench,stamp-1000000,stamp,atomic_load(&bench.generation));
                 stamp+=16666667ULL;
             }
             [p collect:1 memory:@(200+sec)];
@@ -79,7 +80,29 @@ int main(int argc,char **argv) {
         NSData *capture=[NSData dataWithContentsOfURL:p.completedFile];
         NSDictionary *finished=[NSJSONSerialization JSONObjectWithData:capture options:0 error:NULL];
         assert([finished[@"samples"] count]==120);
-        puts("Dragon P1.2: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
+        assert([finished[@"schema"] intValue]==2 && [finished[@"renderer"] isEqual:@"angle"]);
+        assert([finished[@"samples"][0][@"split_count"] intValue]==59);
+        assert([finished[@"samples"][1][@"present_ms"] doubleValue]==60);
+        assert([finished[@"samples"][60][@"split_count"] intValue]==59);
+        assert([p.summary containsString:@"Apresentação 1.0 ms"]);
+        assert(p.buffer.count==120);
+        DragonReportBuffer *cache=[DragonReportBuffer new];
+        NSUInteger baseline=0;
+        NSMutableArray *all=[NSMutableArray array];
+        for(int n=1;n<=1200;n++){
+            [all addObject:@{@"n":@(n)}];
+            if(n%30)continue;
+            @autoreleasepool {
+                NSDictionary *source=@{@"schema":@2,@"samples":all};
+                baseline+=n;
+                NSData *packed=[cache encode:source];
+                NSDictionary *decoded=[NSJSONSerialization JSONObjectWithData:packed options:0 error:NULL];
+                assert([decoded isEqual:source]);
+            }
+        }
+        assert(baseline==24600 && cache.count==1200);
+        puts("P3: 40 atomic payloads equivalent, 24600 -> 1200 encoded rows, no duplicate after pause");
+        puts("Dragon P4: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
         [p start:20];[p finish];
         assert(!p.completedFile && !p.summary);
         assert(!enabled && !p.running && !p.samples.count);

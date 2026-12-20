@@ -8,6 +8,7 @@ out="${1:-artifacts/dragon-qa}"
 mkdir -p "$out"
 cc="${CC:-cc}"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror)
+python3 tests/dragon_menu_fit_test.py
 python3 tests/dragon_home_pacing_test.py
 "$cc" "${flags[@]}" tests/dragon_home_pacing_test.c -lm -o "$work/home"
 "$work/home"
@@ -22,6 +23,7 @@ if [[ "$(uname -s)" == Darwin ]]; then
     xcrun --sdk macosx clang -fobjc-arc -fblocks -framework Foundation tests/dragon_profiler_test.m -o "$work/session"
     "$work/session" "$work/mock.json"
     python3 scripts/dragon_report.py "$work/mock.json" --output "$work/mock.md"
+    grep -q 'angle' "$work/mock.md" || grep -q 'ANGLE' "$work/mock.md"
 fi
 for test in steady stutter; do
     "$work/bench" --json "$test" > "$out/$test.json"

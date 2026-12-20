@@ -640,6 +640,7 @@ extern bool isUseStackQueueCall;
 @property(nonatomic) NSDictionary* metadata;
 @property(nonatomic, strong) DragonFloatingStick *floatingStick;
 @property(nonatomic, strong) DragonGamepadMonitor *dragonGamepadMonitor;
+@property(nonatomic,strong) CADisplayLink *dragonInputLink;
 @property(nonatomic) BOOL dragonMonitorEnabled;
 @property(nonatomic) BOOL dragonPerformanceEnabled,dragonPerformanceSampling;
 @property(nonatomic,strong) DragonProfiler *dragonProfiler;
@@ -719,6 +720,9 @@ extern bool isUseStackQueueCall;
             displayLink.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 60);
         }
     }
+    [self.dragonInputLink invalidate];
+    self.dragonInputLink=displayLink;
+    displayLink.paused=YES;
     [displayLink addToRunLoop:NSRunLoop.currentRunLoop forMode:NSRunLoopCommonModes];
 
     CGFloat screenScale = UIScreen.mainScreen.scale;
@@ -927,9 +931,14 @@ extern bool isUseStackQueueCall;
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     [ControllerInput setGameSurfaceVisible:YES];
+    self.dragonInputLink.paused=NO;
     [self setNeedsUpdateOfPrefersPointerLocked];
 }
+- (void)dealloc {
+    [_dragonInputLink invalidate];
+}
 - (void)viewWillDisappear:(BOOL)animated {
+    self.dragonInputLink.paused=YES;
     [self.dragonGamepadMonitor updateController:nil];
     [self dragonStopPerformance];
     [ControlJoystick resetMenuCursor];
@@ -1294,12 +1303,14 @@ extern bool isUseStackQueueCall;
 }
 - (void)dragonTickGamepadMonitor {
     if (!self.dragonGamepadMonitor) return;
+    if (!self.dragonMonitorEnabled && self.dragonGamepadMonitor.hidden) return;
     BOOL visible = self.dragonMonitorEnabled && self.view.window &&
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
         (!self.presentedViewController || [self.presentedViewController isKindOfClass:DragonGamepadKeyboardController.class]) &&
         self.menuView.hidden && !isControlModifiable;
     GCController *controller = visible ? [ControllerInput activeControllerForMonitoring] : nil;
-    [self.dragonGamepadMonitor updateController:controller];
+    if(controller || !self.dragonGamepadMonitor.hidden)
+        [self.dragonGamepadMonitor updateController:controller];
 }
 - (void)dragonLayoutPerformance {
     if(!self.dragonPerformanceLabel)return;
@@ -1370,6 +1381,8 @@ extern bool isUseStackQueueCall;
     [self dragonLayoutPerformance];[self dragonTickPerformance];
 }
 - (void)dragonTickPerformance {
+    // No UIKit state queries or process sampling while both displays are inactive.
+    if(!_dragonPerformanceEnabled && !_dragonPerformanceSampling && !_dragonProfiler.running)return;
     BOOL typing=[self.presentedViewController isKindOfClass:DragonGamepadKeyboardController.class];
     BOOL capturing=self.dragonProfiler.running;
     if((!self.dragonPerformanceEnabled && !capturing)||!self.dragonPerformanceLabel||!self.view.window||
@@ -1405,8 +1418,9 @@ extern bool isUseStackQueueCall;
         case NSProcessInfoThermalStateCritical:thermal=localize(@"dragon.performance.critical",nil);break;
         default:break;
     }
-    self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"  FPS %@  ·  RAM %@  ·  %@  ",fps,ram,thermal];
-    if(capturing){
+    if(!capturing){
+        self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"  FPS %@  ·  RAM %@  ·  %@  ",fps,ram,thermal];
+    }else{
         NSString *progress=self.dragonProfiler.running?[NSString stringWithFormat:@"● %.0fs",ceil(self.dragonProfiler.remaining)]:@"✓";
         self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"%@  %@  ·  %@  ·  %@",progress,fps,ram,thermal];
     }

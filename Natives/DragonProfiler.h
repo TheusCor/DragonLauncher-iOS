@@ -7,6 +7,41 @@
 
 extern void DragonCaptureSetActive(bool enabled);
 extern DragonBenchmarkSample DragonCaptureRead(void);
+extern const char *DragonCaptureRenderer(void);
+
+// One instance per capture, accessed exclusively on the serial writer queue.
+// Encode only the suffix. Every file on disk remains a standalone atomic JSON.
+@interface DragonReportBuffer : NSObject
+@property(nonatomic,strong) NSMutableData *prefix;
+@property(nonatomic) NSUInteger count;
+- (NSData *)encode:(NSDictionary *)payload;
+@end
+@implementation DragonReportBuffer
+- (NSData *)encode:(NSDictionary *)payload {
+    NSArray *rows=payload[@"samples"];
+    if(!self.prefix){
+        NSMutableDictionary *metadata=[payload mutableCopy];
+        [metadata removeObjectForKey:@"samples"];
+        NSData *head=[NSJSONSerialization dataWithJSONObject:metadata options:0 error:NULL];
+        if(!head.length)return nil;
+        self.prefix=[head mutableCopy];
+        self.prefix.length-=1;
+        [self.prefix appendData:[@",\"samples\":[" dataUsingEncoding:NSUTF8StringEncoding]];
+    }
+    if(rows.count<self.count)return nil;
+    if(rows.count>self.count){
+        NSArray *next=[rows subarrayWithRange:NSMakeRange(self.count,rows.count-self.count)];
+        NSData *batch=[NSJSONSerialization dataWithJSONObject:next options:0 error:NULL];
+        if(batch.length<2)return nil;
+        if(self.count)[self.prefix appendBytes:"," length:1];
+        [self.prefix appendBytes:((const uint8_t *)batch.bytes)+1 length:batch.length-2];
+        self.count=rows.count;
+    }
+    NSMutableData *file=[self.prefix mutableCopy];
+    [file appendBytes:"]}" length:2];
+    return file;
+}
+@end
 
 static double DragonProcessSeconds(void) {
     struct rusage r;
@@ -18,10 +53,14 @@ static double DragonProcessSeconds(void) {
 // Only summarize immutable completed data, on the file writer queue.
 static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     double seconds=0,swaps=0,maxGap=0,peak=-1,cpu=0,cpuSeconds=0;
+    double present=0,outside=0;NSUInteger split=0;
     NSUInteger observed=0,dropped=0,over50=0,over100=0,worst=0;
     for(NSDictionary *row in rows){
         double dt=[row[@"seconds"] doubleValue];
         seconds+=dt;
+        split+=[row[@"split_count"] unsignedIntegerValue];
+        present+=[row[@"present_ms"] doubleValue];
+        outside+=[row[@"outside_ms"] doubleValue];
         swaps+=[row[@"swaps"] doubleValue];
         if([row[@"intervals"] unsignedLongLongValue])observed++;
         maxGap=MAX(maxGap,[row[@"max_ms"] doubleValue]);
@@ -42,6 +81,7 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
         [text appendFormat:@"\n%.1f FPS estimados · maior intervalo %.0f ms",swaps/seconds,maxGap];
         [text appendFormat:@"\nPausas ≥ 50 ms: %lu (≥ 100 ms: %lu)",(unsigned long)over50,(unsigned long)over100];
     }else [text appendString:@"\nFPS indisponível nesta captura."];
+    if(split)[text appendFormat:@"\nApresentação %.1f ms · fora %.1f ms",present/split,outside/split];
     if(peak>=0)[text appendFormat:@"\nPico de memória: %.0f MiB",peak];
     if(cpuSeconds>0)[text appendFormat:@"\nCPU média do processo: %.0f%%",cpu/cpuSeconds];
     NSArray *states=@[@"nominal",@"moderado",@"sério",@"crítico"];
@@ -61,6 +101,8 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
 @property(nonatomic) double remaining,previousCPU;
 @property(nonatomic) BOOL running,recording;
 @property(nonatomic) NSUInteger generation;
+@property(nonatomic,strong) DragonReportBuffer *buffer;
+@property(nonatomic,copy) NSString *renderer;
 - (void)start:(NSUInteger)seconds;
 - (void)pause;
 - (void)resume;
@@ -76,6 +118,8 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     self.generation++;
     self.completedFile=nil;self.summary=nil;
     self.samples=[NSMutableArray array];
+    self.buffer=[DragonReportBuffer new];
+    self.renderer=nil;
     self.remaining=seconds;
     self.running=YES;
     NSString *name=[NSString stringWithFormat:@"Dragon-%@.json",NSUUID.UUID.UUIDString];
@@ -90,17 +134,18 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     dispatch_once(&token,^{writer=dispatch_queue_create("org.theuscor.dragonlauncher.reports",DISPATCH_QUEUE_SERIAL);});
     NSURL *file=self.file;
     NSUInteger generation=self.generation;
-    NSString *revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"DragonBuildRevision"]?:@"P1.2";
-    NSDictionary *payload=@{@"schema":@1,@"source":@"device",@"scenario":@"gameplay",
+    NSString *revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"DragonBuildRevision"]?:@"P4";
+    DragonReportBuffer *buffer=self.buffer;
+    NSDictionary *payload=@{@"schema":@2,@"renderer":self.renderer?:@"unknown",@"source":@"device",@"scenario":@"gameplay",
                             @"revision":revision,@"samples":[self.samples copy]};
     dispatch_async(writer,^{
         @autoreleasepool {
             NSURL *dir=file.URLByDeletingLastPathComponent;
-            NSData *json=[NSJSONSerialization dataWithJSONObject:payload options:0 error:NULL];
+            NSData *json=[buffer encode:payload];
             BOOL ok=json && [NSFileManager.defaultManager createDirectoryAtURL:dir withIntermediateDirectories:YES
                 attributes:nil error:NULL] && [json writeToURL:file options:NSDataWritingAtomic error:NULL];
             if(ok)[file setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:NULL];
-            NSString *summary=ok && final?DragonReportSummary(payload[@"samples"]):nil;
+            NSString *summary=ok && final?[NSString stringWithFormat:@"%@ · %@",[payload[@"renderer"] uppercaseString],DragonReportSummary(payload[@"samples"])]:nil;
             dispatch_async(dispatch_get_main_queue(),^{
                 if(self.generation!=generation)return;
                 if(!ok)self.status=@"Falha ao gravar JSON";
@@ -123,6 +168,7 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
 }
 - (void)resume {
     if(!self.running || self.recording)return;
+    if(!self.renderer)self.renderer=[NSString stringWithUTF8String:DragonCaptureRenderer()];
     self.previousCPU=DragonProcessSeconds();
     self.recording=YES;
     self.status=@"Coletando";
@@ -145,6 +191,9 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     [self.samples addObject:@{@"seconds":@(seconds),@"swaps":@(s.swaps),@"intervals":@(s.intervals),
         @"dropped":@(s.dropped),@"p50_ms":@(s.p50_ms),@"p95_ms":@(s.p95_ms),@"p99_ms":@(s.p99_ms),
         @"max_ms":@(s.max_ms),@"over50":@(s.stalls50),@"over100":@(s.stalls100),
+        @"split_count":@(s.splitCount),@"present_stalls":@(s.presentStalls),
+        @"present_ms":@(s.presentMs),@"outside_ms":@(s.outsideMs),
+        @"max_present_ms":@(s.maxPresentMs),@"max_outside_ms":@(s.maxOutsideMs),
         @"thermal":@(NSProcessInfo.processInfo.thermalState),@"memory_mib":memory?:NSNull.null,
         @"cpu_pct":percent}];
     self.remaining-=seconds;

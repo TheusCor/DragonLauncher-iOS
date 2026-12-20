@@ -15,6 +15,13 @@ def report(**updates):
                 samples=[dict(sample, **updates) for _ in range(30)])
 
 
+def split_report(**updates):
+    fields = dict(split_count=59, present_ms=118, outside_ms=885, max_present_ms=3,
+                  max_outside_ms=19, present_stalls=0)
+    fields.update(updates)
+    return dict(report(**fields), schema=2, renderer="angle")
+
+
 def run(status, *args):
     result = subprocess.run([sys.executable, str(script), str(current), *args],
                             text=True, encoding="utf-8", capture_output=True)
@@ -67,6 +74,35 @@ with tempfile.TemporaryDirectory() as folder:
     save(device)
     save(device, ref)
     run(2, *compare)
+    save(report(), ref)
+    save(split_report())
+    text = run(0, *compare)
+    assert "métricas comuns" in text and "angle | indisponível" in text
+    assert "Cobertura (%) | 100,00" in text and "Média fora do swap (ms) | 15,00" in text
+    assert "Pico dentro do swap (ms) | 3,00" in text and "não isolam GPU" in text
+    save(split_report(), ref)
+    save(report(swaps=54, intervals=54))
+    assert "queda" in run(1, *compare)
+    varied = dict(split_report(), renderer="zink")
+    varied["samples"][0].update(split_count=1, present_ms=60, outside_ms=10,
+                                max_present_ms=60, max_outside_ms=10, max_ms=70, present_stalls=1, over50=1)
+    save(varied)
+    text = run(0, *compare)
+    assert "Média dentro do swap (ms) | 2,03" in text and "Cobertura parcial" in text
+    assert "Renderizadores diferentes" in text and "Chamadas de swap ≥ 50 ms | 1 | 0" in text
+    save(split_report(split_count=0, present_ms=0, outside_ms=0, max_present_ms=0, max_outside_ms=0))
+    text = run(0)
+    assert "Cobertura (%) | 0,00" in text and "Pico fora do swap (ms) | indisponível" in text
+    for renderer in ("gl4es", "mobileglues", "unknown"):
+        save(dict(split_report(), renderer=renderer))
+        assert renderer in run(0)
+    for obj in (dict(report(), schema=2), dict(split_report(), renderer="PRIVATE_TEST"),
+                dict(split_report(), schema=3), dict(report(), renderer="angle"),
+                split_report(split_count=60), split_report(split_count=0), split_report(split_count=3.1),
+                split_report(present_stalls=1), split_report(max_outside_ms=42), split_report(outside_ms=9999),
+                split_report(present_ms=-1), split_report(max_present_ms=float("inf"))):
+        save(obj)
+        run(2)
     for obj in (dict(report(), samples=[]), dict(report(), samples=[sample]*1801),
                 dict(report(), revision="PRIVATE_TEST\n#"), dict(report(), source="PRIVATE_TEST"),
                 dict(report(), scenario=[]), dict(report(), schema=True), dict(report(), username="PRIVATE_TEST"),
