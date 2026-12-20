@@ -677,3 +677,15 @@ Malha C11 com ASan/UBSan, voo, relógio, ciclo do avatar, R4, R17–R26 incluind
 Mantidos Dragon Launcher e org.theuscor.dragonlauncher. Backup externo e mesma conta do SideStore ao atualizar. Recuperação pela [DLW2](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50502918413) ou [R28](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248). A Alpha continua em 9364a8fe4e551d26793543f50da02f555a8de6c4. Última homologação explícita R7, R16 e R24 parciais. DLW3 pendente de iPhone.
 
 Na Home dinâmica do iPhone 15, abrir e pular a intro, rever a montagem, conferir raízes firmes, rajadas nas copas, luz e água. Verificar respiração, piscadas, corrida, dois carinhos e saída. Repetir por Emotes → Chamar cachorro e interromper com outro emote. Observar asas, cauda e toque no dragão. Alternar estático e dinâmico, usar Pouca Energia, Reduzir Movimento e retornar do segundo plano. Conferir aquecimento, perfis, mundos e controles. Registrar o resultado antes de promover à Alpha.
+
+## 20/12/2026 — Dragon Launcher DLW4
+
+Branch experiment/dragon-living-world, código 7891bda9fbd77ad6b9d3b643d173653136400662. [Actions 50582821670](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670). CI aprovado. IPAs Full e Slim verificados. Aguardando teste físico da DLW4 no iPhone 15. [DragonLauncher-DLW4-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348901386) · [DragonLauncher-DLW4-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348319521)
+
+Na gravação da DLW3, o cachorro corre e o personagem acena. O usuário aprovou a corrida e relatou gestos lentos e interrompidos, sombra em barra e chão plano. Em cerca de 67 s não se percebe montagem, vento ou voo. A gravação não permite atribuir uma causa única.
+
+Testes locais de malha, relógio, montagem, voo, ciclo do avatar, interface e isolamento de skins, C11 com ASan/UBSan e regressões do Actions passaram. Prévia de 22 s com skin ilustrativa e simulador WebGL do vale examinados. Iluminação e vento aproximados nas prévias. Metal, temperatura, gestos, desempenho e troca real de contas ainda precisam do iPhone. O Xcode avisou sobre o tipo da sombra CALayer acrescentada a uma lista de CATransformLayer em blendOutPose. A iteração só usa métodos de CALayer. Também há avisos de API antiga do seletor de PNG. Revisar essas declarações na próxima alteração de código sem recompilar apenas por elas.
+
+Recuperação pela [DLW3](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269) ou [Alpha R28](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) enquanto os artefatos estiverem disponíveis. A Alpha permanece em 9364a8fe4e551d26793543f50da02f555a8de6c4. Última homologação integral explícita R7. R16 e R24 parciais.
+
+Validar a DLW4 no iPhone 15 em uma rodada. Registrar resultado, falhas e evidência antes de qualquer promoção à Alpha.

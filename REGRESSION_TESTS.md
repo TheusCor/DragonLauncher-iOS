@@ -399,3 +399,17 @@ Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar 
 Malha C11 com ASan/UBSan, voo, relógio, ciclo do avatar, R4, R17–R26 incluindo verificações R27/R28, intro e workflow passaram localmente. Prévia visual de 22 s e WebGL verificadas. As prévias aproximam a iluminação e o MP4 usa skin ilustrativa. Metal e contato da mão precisam de validação física.
 
 Na Home dinâmica do iPhone 15, abrir e pular a intro, rever a montagem, conferir raízes firmes, rajadas nas copas, luz e água. Verificar respiração, piscadas, corrida, dois carinhos e saída. Repetir por Emotes → Chamar cachorro e interromper com outro emote. Observar asas, cauda e toque no dragão. Alternar estático e dinâmico, usar Pouca Energia, Reduzir Movimento e retornar do segundo plano. Conferir aquecimento, perfis, mundos e controles. Registrar o resultado antes de promover à Alpha.
+
+## 20/12/2026 — Dragon Launcher DLW4
+
+Branch experiment/dragon-living-world, código 7891bda9fbd77ad6b9d3b643d173653136400662. [Actions 50582821670](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670). CI aprovado. IPAs Full e Slim verificados. Aguardando teste físico da DLW4 no iPhone 15. [DragonLauncher-DLW4-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348901386) · [DragonLauncher-DLW4-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348319521)
+
+Testes locais de malha, relógio, montagem, voo, ciclo do avatar, interface e isolamento de skins, C11 com ASan/UBSan e regressões do Actions passaram. Prévia de 22 s com skin ilustrativa e simulador WebGL do vale examinados. Iluminação e vento aproximados nas prévias. Metal, temperatura, gestos, desempenho e troca real de contas ainda precisam do iPhone. O Xcode avisou sobre o tipo da sombra CALayer acrescentada a uma lista de CATransformLayer em blendOutPose. A iteração só usa métodos de CALayer. Também há avisos de API antiga do seletor de PNG. Revisar essas declarações na próxima alteração de código sem recompilar apenas por elas.
+
+Validar a DLW4 no iPhone 15 em uma rodada. Registrar resultado, falhas e evidência antes de qualquer promoção à Alpha.
+
+1. Com backup externo e a mesma conta no SideStore, instalar sobre a versão anterior. Verificar nome, dados, perfis, instâncias, mundos e controles.
+2. Abrir em paisagem com e sem pular a intro. Conferir montagem, enquadramento, céu e relógio. Dar dois toques na área livre do cenário para repetir. Verificar vento, raízes, água, voo em 18 s e toque no dragão.
+3. Conferir sombra, pés, cabeça e segunda camada da skin ao girar. Ver a chegada do cachorro, contato da mão nos dois carinhos, respiração e piscadas. Abrir os seis emotes por toque e controle, chamar o cachorro, pular e trocar de gesto durante a visita.
+4. Alternar conta local e Microsoft, testar braços clássicos e finos, troca rápida de conta, volta sem rede e comparação com o perfil oficial. A galeria deve aparecer só na conta local.
+5. Retomar do segundo plano, conferir mudança de minuto, Pouca Energia e Reduzir Movimento. Observar aquecimento, pausas e retorno do jogo. Registrar vídeo e condições se houver falha.
