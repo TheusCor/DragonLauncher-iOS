@@ -734,7 +734,8 @@
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
-    "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
+    "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos.",
+    "subagents": "Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente."
   },
   "pending_animation_validation": {
     "revision": "43 R28",
@@ -744,28 +745,21 @@
     "device": "Pendente de iPhone."
   },
   "parallel_performance": {
+    "revision": "P4",
     "branch": "experiment/dragon-performance",
-    "code_sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
-    "revision": "P1",
-    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490",
+    "code_sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363",
     "ci": "success",
-    "guide": "docs/DRAGON_PERFORMANCE.md",
-    "baseline_branch": "recovery/dlw5-interface",
-    "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
-    "device_test": "pending",
-    "evidence": "Synthetic only. No measured gameplay gain.",
-    "tools": [
-      "bash scripts/dragon_qa.sh",
-      "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json"
-    ],
-    "privacy": "Somente coleta voluntária. JSON local fora do Git.",
+    "checkpoint_sha": "f0b839a3e8732d201e04e2b0ddb42bccd8c5c5b6",
     "interface_approved": {
-      "revision": "DLW5",
-      "sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
-      "scope": "Interface homologada pelo proprietário em 20/12/2026. Sem conclusão sobre desempenho ou todos os cenários de jogo.",
-      "branch": "experiment/dragon-living-world"
+      "revision": "P1.1",
+      "branch": "experiment/dragon-performance",
+      "sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
+      "scope": "Fluidez da Home homologada pelo proprietário em 20/12/2026. Sem homologação de desempenho em jogo.",
+      "run_id": 50667901816
     },
-    "checkpoint_sha": "879929053e32c21cd2fc9a265363c3702e10448e"
+    "device_test": "pending",
+    "guide": "docs/DRAGON_PERFORMANCE.md"
   },
   "alpha_previous_next_action": "Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido."
 }

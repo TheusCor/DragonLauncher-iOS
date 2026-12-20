@@ -1,5 +1,9 @@
 # Dragon Launcher — development guidelines
 
+## Uso de subagentes — 20/12/2026
+
+Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente.
+
 **Continuidade v3 (17/12/2026)** — Siga START_HERE.md, inclusive a seção 5. Para consultas de código, filtre .ai/CODE_INDEX.json por módulo ou símbolo. Confira o resultado na fonte atual. A seção v2 abaixo é histórica.
 
 > **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
@@ -8,7 +12,7 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 
 ## Protocolo de execução econômica — 18/12/2026
 
-- Resolva diretamente quando isso for suficiente. Para trabalho complexo e autorizado, use agentes especializados somente se houver benefício concreto. Paralelize apenas tarefas independentes; nunca duplique análise Ultra do mesmo problema.
+- Use ao menos um subagente por tarefa, com o menor escopo útil. Paralelize apenas tarefas independentes; nunca duplique análise Ultra do mesmo problema.
 - **Principal:** decide arquitetura e resolve problemas críticos. Prefira GPT-6.3 Astra Ultra quando estiver disponível e a complexidade justificar. O ambiente atual do Dot não permite trocar o modelo principal, e execuções de subagentes com GPT-6.3 Astra foram recusadas nesta sessão. Não trate uma opção listada como execução comprovada.
 - **Programador:** modelo eficiente, raciocínio médio, para implementação. **Revisor:** raciocínio alto, somente quando o risco técnico justificar. **Testador:** modelo leve, raciocínio baixo, para testes, validação e acompanhamento de compilações. Mantenha a configuração explícita solicitada para uma tarefa específica; GPT-6.2 Astra Ultra já foi validado como opção para programação complexa, não como padrão para todas as etapas.
 - Se o modelo ou nível escolhido falhar, informe a mensagem original e use a alternativa compatível mais eficiente para a função, sem contrariar um pedido expresso. Não simule agentes, execução ou consumo.
@@ -47,7 +51,7 @@ Consulte o [índice das skills](.agents/skills/README.md). Dragon Core seleciona
 
 ### Economia, limites e integração
 
-- São papéis sob demanda, não processos permanentes. Nunca acionar todos juntos. Não delegar tarefas simples; reutilizar análises e ler só o necessário. Paralelizar apenas entregas independentes e não duplicar investigações nem edições nos mesmos arquivos.
+- São papéis sob demanda, não processos permanentes. Nunca acionar todos juntos. Em tarefas simples, delegar uma checagem curta e reutilizar o contexto disponível. Paralelizar apenas entregas independentes e não duplicar investigações nem edições nos mesmos arquivos.
 - Cada delegação recebe objetivo, escopo, arquivos/contexto estritamente relevantes, restrições e critérios de conclusão. Dragon Core integra as mudanças. Com implementação autorizada, ir até correção e validação; não iniciar funcionalidades ou ampliar o escopo sem autorização.
 - Preferir modelos eficientes, sem sacrificar qualidade visual, funcional ou segurança. Ultra é exceção para complexidade real. Se um modelo, esforço ou mecanismo não estiver disponível, informar a limitação ou erro original e usar alternativa compatível eficiente quando autorizada. Distinguir catálogo de execução confirmada; nunca simular agentes.
 - Fluxo: verificar HEAD e Actions → identificar próxima tarefa autorizada → avaliar riscos e selecionar só os especialistas úteis → implementar incrementalmente → revisar quando houver risco → executar testes aplicáveis → integrar → compilar o lote só quando necessário → conferir artefatos → registrar a continuidade → informar o proprietário.
