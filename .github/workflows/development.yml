@@ -9,6 +9,8 @@ on:
     branches-ignore:
       - 'l10n_main'
       - 'experiment/dragon-living-world'
+      - 'experiment/dragon-performance'
+      - 'recovery/dlw5-interface'
   workflow_dispatch:
 
 jobs:

@@ -3,6 +3,7 @@
 #import <GameController/GameController.h>
 #import <objc/runtime.h>
 #include <mach/mach.h>
+#import "DragonProfiler.h"
 #include <stdint.h>
 #include <stdbool.h>
 extern void DragonPerformanceSetCounting(bool enabled);
@@ -641,6 +642,7 @@ extern bool isUseStackQueueCall;
 @property(nonatomic, strong) DragonGamepadMonitor *dragonGamepadMonitor;
 @property(nonatomic) BOOL dragonMonitorEnabled;
 @property(nonatomic) BOOL dragonPerformanceEnabled,dragonPerformanceSampling;
+@property(nonatomic,strong) DragonProfiler *dragonProfiler;
 @property(nonatomic,strong) UILabel *dragonPerformanceLabel;
 @property(nonatomic) CFTimeInterval dragonPerformanceLastSample;
 @property(nonatomic) uint64_t dragonPerformanceLastSwaps;
@@ -944,6 +946,7 @@ extern bool isUseStackQueueCall;
     [self.floatingStick cancelMovement];
 }
 - (void)dragonApplicationWillResign:(NSNotification *)note {
+    [self dragonStopPerformance];
     [ControlJoystick resetMenuCursor];
     [ControllerInput suspendHomeCapture];
     [ControllerInput reset];
@@ -1308,7 +1311,36 @@ extern bool isUseStackQueueCall;
     }
     self.dragonPerformanceLabel.frame=capsule;
 }
+- (BOOL)dragonReportActive { return self.dragonProfiler.running; }
+- (NSString *)dragonReportStatus {
+    return self.dragonProfiler.status?:@"Segure para diagnóstico";
+}
+- (void)dragonReportDuration:(NSUInteger)seconds {
+    [self dragonStopPerformance];
+    if(!self.dragonProfiler)self.dragonProfiler=[DragonProfiler new];
+    if(seconds)[self.dragonProfiler start:seconds];
+    else [self.dragonProfiler finish];
+    [self.menuView reloadData];
+}
+- (void)dragonShareReport {
+    NSURL *url=self.dragonProfiler.file;
+    if(self.presentedViewController || !url || ![url checkResourceIsReachableAndReturnError:NULL]){
+        if(!self.presentedViewController){
+            UIAlertController *message=[UIAlertController alertControllerWithTitle:@"Dragon Reports"
+                message:@"Ainda não há relatório disponível nesta sessão. Consulte DragonReports no app Arquivos para sessões anteriores."
+                preferredStyle:UIAlertControllerStyleAlert];
+            [message addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+            [self presentViewController:message animated:YES completion:nil];
+        }
+        return;
+    }
+    UIActivityViewController *sheet=[[UIActivityViewController alloc] initWithActivityItems:@[url] applicationActivities:nil];
+    sheet.popoverPresentationController.sourceView=self.menuView;
+    sheet.popoverPresentationController.sourceRect=self.menuView.bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
 - (void)dragonStopPerformance {
+    [self.dragonProfiler pause];
     if(self.dragonPerformanceSampling)DragonPerformanceSetCounting(false);
     self.dragonPerformanceSampling=NO;self.dragonPerformanceLastSample=0;self.dragonPerformanceLabel.hidden=YES;
 }
@@ -1318,7 +1350,9 @@ extern bool isUseStackQueueCall;
 }
 - (void)dragonTickPerformance {
     BOOL typing=[self.presentedViewController isKindOfClass:DragonGamepadKeyboardController.class];
-    if(!self.dragonPerformanceEnabled||!self.dragonPerformanceLabel||!self.view.window||
+    BOOL capturing=self.dragonProfiler.running;
+    if((!self.dragonPerformanceEnabled && !capturing)||!self.dragonPerformanceLabel||!self.view.window||
+        (capturing && (typing || !isGrabbing))||
         UIApplication.sharedApplication.applicationState!=UIApplicationStateActive||
         (self.presentedViewController&&!typing)||!self.menuView.hidden||isControlModifiable||(!isGrabbing&&!typing)){
         if(self.dragonPerformanceSampling)[self dragonStopPerformance];return;
@@ -1327,6 +1361,7 @@ extern bool isUseStackQueueCall;
     if(!self.dragonPerformanceSampling){
         self.dragonPerformanceSampling=YES;self.dragonPerformanceLastSwaps=DragonPerformanceSwapCount();
         self.dragonPerformanceLastSample=now;DragonPerformanceSetCounting(true);
+        [self.dragonProfiler resume];
         self.dragonPerformanceLabel.text=@"FPS —    ·    RAM —    ·    —";self.dragonPerformanceLabel.hidden=NO;return;
     }
     CFTimeInterval elapsed=now-self.dragonPerformanceLastSample;if(elapsed<1.0)return;
@@ -1337,6 +1372,10 @@ extern bool isUseStackQueueCall;
     task_vm_info_data_t info={0};mach_msg_type_number_t count=TASK_VM_INFO_COUNT;
     kern_return_t result=task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&info,&count);
     NSString *ram=result==KERN_SUCCESS&&count>=TASK_VM_INFO_REV1_COUNT?[NSString stringWithFormat:@"%.0f MB",info.phys_footprint/1048576.0]:@"—";
+    if(capturing){
+        NSNumber *memory=result==KERN_SUCCESS && count>=TASK_VM_INFO_REV1_COUNT?@(info.phys_footprint/1048576.0):nil;
+        [self.dragonProfiler collect:elapsed memory:memory];
+    }
     NSString *thermal=@"—";
     switch(NSProcessInfo.processInfo.thermalState){
         case NSProcessInfoThermalStateNominal:thermal=localize(@"dragon.performance.nominal",nil);break;
@@ -1346,6 +1385,10 @@ extern bool isUseStackQueueCall;
         default:break;
     }
     self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"  FPS %@  ·  RAM %@  ·  %@  ",fps,ram,thermal];
+    if(capturing){
+        NSString *progress=self.dragonProfiler.running?[NSString stringWithFormat:@"● %.0fs",ceil(self.dragonProfiler.remaining)]:@"✓";
+        self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"%@  %@  ·  %@  ·  %@",progress,fps,ram,thermal];
+    }
     self.dragonPerformanceLabel.accessibilityLabel=[NSString stringWithFormat:@"FPS %@, RAM %@, %@ %@",fps,ram,localize(@"dragon.performance.thermal",nil),thermal];
     self.dragonPerformanceLabel.textColor=NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious?[UIColor colorWithRed:1 green:.65 blue:.52 alpha:1]:[UIColor colorWithRed:.96 green:.88 blue:.81 alpha:1];
     self.dragonPerformanceLabel.hidden=NO;

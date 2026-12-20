@@ -7,6 +7,8 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <stdatomic.h>
+#include <time.h>
+#include "DragonBenchmark.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,6 +99,15 @@ void pojavSetWindowHint(int hint, int value) {
 
 // Optional, observational only: count game swap requests, not UIKit refresh ticks.
 // No synchronization with the renderer, no new presentation calls.
+static DragonBenchmark dragonCapture = DRAGON_BENCHMARK_INIT;
+static _Atomic(bool) dragonCaptureEnabled;
+void DragonCaptureSetActive(bool enabled) {
+    if(enabled)DragonBenchmarkReset(&dragonCapture);
+    atomic_store_explicit(&dragonCaptureEnabled,enabled,memory_order_release);
+}
+DragonBenchmarkSample DragonCaptureRead(void) {
+    return DragonBenchmarkSnapshot(&dragonCapture);
+}
 static _Atomic(bool) dragonPerfCounting;
 static _Atomic(uint64_t) dragonPerfSwaps;
 void DragonPerformanceSetCounting(bool enabled) {
@@ -107,6 +118,8 @@ uint64_t DragonPerformanceSwapCount(void) {
 }
 void pojavSwapBuffers() {
     br_swap_buffers();
+    if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire))
+        DragonBenchmarkRecord(&dragonCapture,clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW));
     if(atomic_load_explicit(&dragonPerfCounting,memory_order_relaxed))
         atomic_fetch_add_explicit(&dragonPerfSwaps,1,memory_order_relaxed);
 }

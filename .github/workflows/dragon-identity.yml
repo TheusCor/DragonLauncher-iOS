@@ -1,10 +1,10 @@
 name: Dragon Launcher - v0.3.0 Alpha
-run-name: ${{ github.ref_name == 'experiment/dragon-living-world' && 'Dragon Launcher - DLW5' || 'Dragon Launcher - Build 43 R28' }}
+run-name: ${{ github.ref_name == 'experiment/dragon-performance' && 'Dragon Launcher - Performance P1' || github.ref_name == 'experiment/dragon-living-world' && 'Dragon Launcher - DLW5' || 'Dragon Launcher - Build 43 R28' }}
 
 on:
   workflow_dispatch:
   push:
-    branches: [alpha-v0.3-controls, experiment/dragon-living-world]
+    branches: [alpha-v0.3-controls, experiment/dragon-living-world, experiment/dragon-performance]
 
 permissions:
   contents: read
@@ -14,6 +14,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
+      DRAGON_PERFORMANCE: ${{ github.ref_name == 'experiment/dragon-performance' && '1' || '0' }}
       DRAGON_EXPERIMENT: ${{ github.ref_name == 'experiment/dragon-living-world' && '1' || '0' }}
     steps:
       - name: Checkout source and submodules
@@ -27,6 +28,20 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Dragon QA and synthetic benchmark
+        if: env.DRAGON_PERFORMANCE == '1'
+        run: |
+          bash scripts/dragon_qa.sh
+          cat artifacts/dragon-qa/steady.md artifacts/dragon-qa/stutter.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload synthetic benchmark reports
+        if: env.DRAGON_PERFORMANCE == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dragon-QA-P1
+          path: artifacts/dragon-qa/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Set up Java 8
         uses: actions/setup-java@v4
@@ -66,6 +81,7 @@ jobs:
           from pathlib import Path
 
           original_id = "org.angelauramc.amethyst"
+          performance = os.environ["DRAGON_PERFORMANCE"] == "1"
           experimental = os.environ["DRAGON_EXPERIMENT"] == "1"
           dragon_id = "org.theuscor.dragonlauncher"
 
@@ -83,7 +99,7 @@ jobs:
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
           info["CFBundleVersion"] = "43"
-          info["DragonBuildRevision"] = "DLW5" if experimental else "R28"
+          info["DragonBuildRevision"] = "P1" if performance else "DLW5" if experimental else "R28"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -189,7 +205,7 @@ jobs:
           python3 tests/dragon_build43_r24_test.py
           python3 tests/dragon_build43_r25_test.py
           python3 tests/dragon_build43_r26_test.py
-          if [ "$DRAGON_EXPERIMENT" = 1 ]; then
+          if [ "$DRAGON_EXPERIMENT" = 1 ] || [ "$DRAGON_PERFORMANCE" = 1 ]; then
             clang -std=c11 -Wall -Wextra -Werror tests/dragon_living_world_test.c -lm -o "$RUNNER_TEMP/dragon-living-world-test"
             "$RUNNER_TEMP/dragon-living-world-test"
             python3 tests/dragon_living_world_test.py
@@ -199,16 +215,19 @@ jobs:
           "$RUNNER_TEMP/dragon-artwork/bin/python" tests/dragon_xbox_artwork_test.py
 
       - name: Build iOS IPA
+        if: env.DRAGON_PERFORMANCE != '1' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
         env:
           CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: |
           gmake -j2 package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin" SLIMMED=1
 
       - name: Verify IPA identities and prepare downloads
+        if: env.DRAGON_PERFORMANCE != '1' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import os, plistlib, shutil, zipfile
+          performance = os.environ["DRAGON_PERFORMANCE"] == "1"
           experimental = os.environ["DRAGON_EXPERIMENT"] == "1"
           out = Path("artifacts")
           variants = {
@@ -227,7 +246,7 @@ jobs:
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
                   assert info["CFBundleVersion"] == "43"
-                  assert info["DragonBuildRevision"] == ("DLW5" if experimental else "R28")
+                  assert info["DragonBuildRevision"] == ("P1" if performance else "DLW5" if experimental else "R28")
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()
@@ -244,17 +263,19 @@ jobs:
           PY
 
       - name: Upload Dragon Launcher full IPA
+        if: env.DRAGON_PERFORMANCE != '1' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
+          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P1-full' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-full.ipa
           if-no-files-found: error
           retention-days: 7
 
       - name: Upload Dragon Launcher slim IPA
+        if: env.DRAGON_PERFORMANCE != '1' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
+          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P1-slim' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-slim.ipa
           if-no-files-found: error
           retention-days: 7

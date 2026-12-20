@@ -298,9 +298,29 @@
     if(command==5){cell.textLabel.text=localize(@"dragon.gamepad.mode_short",nil);cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=DragonNavigationSegment(self,@selector(dragonGuideModeChanged:));}
     if(command==7){UISwitch *toggle=[UISwitch new];toggle.on=getPrefBool(@"control.dragon_gamepad_monitor");toggle.onTintColor=[UIColor colorWithRed:.64 green:.12 blue:.22 alpha:1];[toggle addTarget:self action:@selector(dragonGuideMonitorChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=toggle;}
 
-    if(command==8){cell.textLabel.text=@"Dragon Performance";cell.detailTextLabel.text=nil;
+    if(command==8){cell.textLabel.text=@"Dragon Performance";cell.detailTextLabel.text=[self dragonReportStatus];
         UISwitch *toggle=[UISwitch new];toggle.on=getPrefBool(@"control.dragon_performance_monitor");toggle.onTintColor=[UIColor colorWithRed:.64 green:.12 blue:.22 alpha:1];[toggle addTarget:self action:@selector(dragonPerformanceChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryType=UITableViewCellAccessoryNone;cell.accessoryView=toggle;}
     return cell;
+}
+// Long press on the existing row. Single tap, gamepad and switch keep their original behavior.
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)path point:(CGPoint)point API_AVAILABLE(ios(13.0)) {
+    if(tableView!=self.menuView || path.row!=4)return nil;
+    __weak SurfaceViewController *owner=self;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested){
+        NSMutableArray<UIMenuElement *> *items=[NSMutableArray array];
+        if([owner dragonReportActive]){
+            [items addObject:[UIAction actionWithTitle:@"Encerrar e salvar" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonReportDuration:0];}]];
+        }else{
+            [items addObject:[UIAction actionWithTitle:@"Medir 2 minutos" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonReportDuration:120];}]];
+            [items addObject:[UIAction actionWithTitle:@"Medir 20 minutos" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonReportDuration:1200];}]];
+            [items addObject:[UIAction actionWithTitle:@"Compartilhar último JSON" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonShareReport];}]];
+        }
+        return [UIMenu menuWithTitle:[owner dragonReportStatus] children:items];
+    }];
 }
 - (void)dragonPerformanceChanged:(UISwitch *)sender{
     setPrefBool(@"control.dragon_performance_monitor",sender.on);[self dragonRefreshPerformanceVisibility];
