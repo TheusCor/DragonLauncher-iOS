@@ -349,3 +349,7 @@ Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90
 O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
 
 Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.
+
+## P5 — decisão de 20/12/2026
+
+O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física.

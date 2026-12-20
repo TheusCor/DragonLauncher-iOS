@@ -809,4 +809,8 @@ Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subage
 
 ## P4 — captura física de 20/12/2026
 
-P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.
+P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. P5 — opção A. Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.
+
+## P5 — decisão de 20/12/2026
+
+O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física.
