@@ -467,3 +467,9 @@ Primeira captura física de gameplay P1.2 recebida em privado e validada pelo an
 O analisador da revisão testada aceitou o arquivo. A suíte local Dragon QA passou novamente. A comparação entre trechos da sessão é descritiva, sem atribuição causal.
 
 Usar a P1.2 já instalada como referência. Comparar em condições térmicas iniciais mais baixas, no mesmo mundo, versão, mods, percurso e opções. Separar tempo em apresentação do intervalo entre chamadas se a causa continuar incerta. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.
+
+## 20/12/2026 — Condições da primeira captura P1.2
+
+Cenário informado pelo proprietário para a primeira captura da P1.2 — Minecraft 1.7.10 com Dragon Block C, distância de renderização de 10 chunks, sem carregar o iPhone e sem gravar a tela. Essas condições vêm do relato, não do JSON. Não inferir a versão da JVM, o renderizador ou a lista completa de mods. A configuração isolada não identifica a causa das quedas.
+
+Repetir uma captura de 2 minutos na P1.2 com o aparelho inicialmente frio, mantendo 10 chunks, o mesmo mundo, percurso, mods e opções, sem carga nem gravação. Comparar cadência, pausas e evolução térmica. Se necessário, isolar depois a distância de renderização em condições térmicas equivalentes. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.

@@ -873,7 +873,7 @@
   ],
   "device_validation": "O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A captura e a exportação da P1.2 foram observadas em uso real. A interface da P1.2 e o desempenho em partida ainda não foram homologados.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Usar a P1.2 já instalada como referência. Comparar em condições térmicas iniciais mais baixas, no mesmo mundo, versão, mods, percurso e opções. Separar tempo em apresentação do intervalo entre chamadas se a causa continuar incerta. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.",
+  "next_action": "Repetir uma captura de 2 minutos na P1.2 com o aparelho inicialmente frio, mantendo 10 chunks, o mesmo mundo, percurso, mods e opções, sem carga nem gravação. Comparar cadência, pausas e evolução térmica. Se necessário, isolar depois a distância de renderização em condições térmicas equivalentes. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.",
   "rollback_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -964,7 +964,17 @@
     "home_issue": "Fluidez homologada na P1.1 pelo proprietário em 20/12/2026.",
     "home_change": "A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.",
     "report": "A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.",
-    "first_capture": "Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório."
+    "first_capture": "Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.",
+    "first_capture_context": {
+      "source": "owner",
+      "minecraft": "1.7.10",
+      "mods_confirmed": [
+        "Dragon Block C"
+      ],
+      "render_distance_chunks": 10,
+      "charging": false,
+      "screen_recording": false
+    }
   },
   "previous_interface_approved": {
     "revision": "DLW5",
