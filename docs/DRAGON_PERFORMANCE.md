@@ -1,4 +1,12 @@
-# Dragon Performance P1
+# Dragon Performance P1.1
+
+## Verificação da Home
+
+A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo.
+
+Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.
+
+## Escopo do diagnóstico
 
 O proprietário coordena e homologa. Uma tarefa do Codex conduz a investigação, os testes, a correção autorizada e a verificação da entrega. O GitHub Actions automatiza os testes a cada envio. Ele não inicia uma conversa com o Codex nem tem permissão para escrever código. Não há um agente permanente, chaves de API ou envio automático de dados do aparelho.
 
@@ -8,7 +16,7 @@ Selecione TheusCor/DragonLauncher-iOS na branch `experiment/dragon-performance`.
 
 > Execute Dragon QA na P1. Confira os últimos resultados do Actions e os relatórios disponíveis. Reproduza e corrija as falhas dentro do escopo. Teste novamente e só entregue o lote depois de conferir o CI. Preserve a interface homologada. Informe o que falta medir no aparelho.
 
-Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
+Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1.1 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
 
 ## Ciclo de trabalho
 
@@ -21,7 +29,7 @@ Com um relatório em anexo, indique o percurso e a versão do Minecraft se soube
 
 ## O que o GitHub executa
 
-O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
+O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1.1 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
 
 | Gatilho na branch de desempenho | Resultado |
 | --- | --- |

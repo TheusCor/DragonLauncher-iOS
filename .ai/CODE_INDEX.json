@@ -1,5 +1,5 @@
 {
-  "code_sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
+  "code_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "modules": [
     {
       "path": "Natives/SurfaceViewController.m",
@@ -510,21 +510,24 @@
     },
     {
       "path": "Natives/DragonLivingWorld.h",
-      "topic": "DLW4, ambiente, montagem, shader, câmera e relógio. Vento em DragonWorldMesh.h e voo em DragonFlight.h",
+      "topic": "P1.1, ambiente, montagem, shader, câmera e relógio CADisplayLink. Cadência em DragonHomePacing.h. Vento em DragonWorldMesh.h e voo em DragonFlight.h",
       "symbols": [
-        [125, "available"],
-        [126, "initWithFrame"],
-        [260, "layoutSubviews"],
-        [272, "setContact"],
-        [278, "syncMinute"],
-        [285, "paintAtmosphere"],
-        [314, "revealTerrain"],
-        [321, "tapSky"],
-        [330, "applyFrame"],
-        [392, "configureQuality"],
-        [404, "setAnimating"],
-        [441, "didMoveToWindow"],
-        [445, "dealloc"]
+        [139, "valid"],
+        [140, "invalidate"],
+        [145, "tick"],
+        [161, "available"],
+        [162, "initWithFrame"],
+        [300, "layoutSubviews"],
+        [312, "setContact"],
+        [318, "syncMinute"],
+        [325, "paintAtmosphere"],
+        [354, "revealTerrain"],
+        [361, "tapSky"],
+        [370, "applyFrame"],
+        [436, "configureQuality"],
+        [448, "setAnimating"],
+        [478, "didMoveToWindow"],
+        [482, "dealloc"]
       ]
     },
     {

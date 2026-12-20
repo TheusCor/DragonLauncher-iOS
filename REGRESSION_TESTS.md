@@ -443,3 +443,11 @@ Em um mundo já aberto, segure a linha Dragon Performance fora do interruptor, e
 A última homologação física cobre a interface DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (Actions #111). Recuperação em recovery/dlw5-interface em e5f7471167e5c49f392770808d3ad1577beb499c. Alpha R28 independente. P1 não homologada no aparelho. Nenhum ganho de FPS comprovado.
 
 O Xcode repetiu dois avisos preexistentes em SurfaceViewController+Navigation.m sobre dragonRefreshMonitorVisibility e dragonRefreshPerformanceVisibility. Mesmos avisos na DLW5 (job 156279004109). A compilação e as validações de pacote passaram. Os três artefatos correspondem ao SHA da P1 e aos digests SHA-256 dos uploads no log.
+
+## 20/12/2026 — Build 43 P1.1 · Fluidez do fundo da Home
+
+Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861bdf02c8. [Actions #113](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+
+O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.
+
+Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.

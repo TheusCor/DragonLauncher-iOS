@@ -392,3 +392,11 @@ Branch experiment/dragon-performance, código 8be4cb3b656254025f74aea671ae66aafe
 Dragon QA executa os testes em push. Dragon Benchmark analisa intervalos entre retornos de swap. Dragon Profiler captura sessões opcionais de 2 ou 20 minutos. O analisador gera relatórios e compara amostras equivalentes. Mantidos o identificador org.theuscor.dragonlauncher e a interface DLW5. Sem troca de motor ou ajustes de JVM.
 
 Na branch experimental, envie “Execute Dragon QA na P1” em uma sessão do Codex. O Actions testa pushes. O pacote exige `[ipa]` no último commit de código ou disparo manual disponível. Sem agente permanente, coleta remota ou merge automático.
+
+## 20/12/2026 — Build 43 P1.1 · Fluidez do fundo da Home
+
+Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861bdf02c8. [Actions #113](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+
+A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo.
+
+Última interface homologada pelo proprietário em 20/12/2026 na DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (#111). Recuperação em recovery/dlw5-interface, SHA e5f7471167e5c49f392770808d3ad1577beb499c. P1.1 aguarda validação física. Alpha preservada.

@@ -325,3 +325,11 @@ Branch experiment/dragon-performance, código 8be4cb3b656254025f74aea671ae66aafe
 A última homologação física cobre a interface DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (Actions #111). Recuperação em recovery/dlw5-interface em e5f7471167e5c49f392770808d3ad1577beb499c. Alpha R28 independente. P1 não homologada no aparelho. Nenhum ganho de FPS comprovado.
 
 Analisar a primeira medição voluntária de dois minutos no iPhone 15. Verificar cobertura dos swaps, intervalos longos, CPU, memória e estado térmico. Isolar uma causa com reprodução controlada, corrigir dentro do escopo e comparar novamente. Manter Minecraft Rust como estudo separado.
+
+## 20/12/2026 — Build 43 P1.1 · Fluidez do fundo da Home
+
+Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861bdf02c8. [Actions #113](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+
+Última interface homologada pelo proprietário em 20/12/2026 na DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (#111). Recuperação em recovery/dlw5-interface, SHA e5f7471167e5c49f392770808d3ad1577beb499c. P1.1 aguarda validação física. Alpha preservada.
+
+Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.

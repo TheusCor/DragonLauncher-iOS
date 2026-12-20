@@ -1,23 +1,21 @@
 # Dragon Launcher — continuidade v3
 
-## 20/12/2026 — Build 43 P1 · Dragon Performance
+## 20/12/2026 — Build 43 P1.1 · Fluidez do fundo da Home
 
-Branch experiment/dragon-performance, código 8be4cb3b656254025f74aea671ae66aafe407cdd. [Actions 50654667490](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490) concluído com sucesso. [Guia do Codex e coleta](docs/DRAGON_PERFORMANCE.md).
+Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861bdf02c8. [Actions #113](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
 
-Dragon QA executa os testes em push. Dragon Benchmark analisa intervalos entre retornos de swap. Dragon Profiler captura sessões opcionais de 2 ou 20 minutos. O analisador gera relatórios e compara amostras equivalentes. Mantidos o identificador org.theuscor.dragonlauncher e a interface DLW5. Sem troca de motor ou ajustes de JVM.
+O proprietário relatou travadas no fundo da P1 (#112). A Home tinha o mesmo código da DLW5. Um NSTimer alterava o mundo independentemente da renderização contínua do SceneKit. Isso permite que um quadro se repita ou seja pulado. A coleta de gameplay exige ativação na partida e não é iniciada pela Home. A causa exata no iPhone ainda requer confirmação.
 
-A última homologação física cobre a interface DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (Actions #111). Recuperação em recovery/dlw5-interface em e5f7471167e5c49f392770808d3ad1577beb499c. Alpha R28 independente. P1 não homologada no aparelho. Nenhum ganho de FPS comprovado.
+A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo.
 
-Dragon QA passou localmente com análise e comparação de relatórios, integração, cenários de cadência e pausas, perdas e reinício. C11, ASan e UBSan executados. LeakSanitizer desativado no ambiente local por restrição de ptrace. Sessão Objective-C com Foundation validada no macOS pelo Actions. O ensaio estável de 30 s simulados produziu 60 swaps/s e nenhuma pausa de 50 ms. O ensaio com travadas de 30 s simulados produziu 48 swaps/s e 30 intervalos de pelo menos 100 ms. Ambos sem perdas.
+O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.
 
-- [DragonLauncher-P1-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378501306) · 197511032 bytes
-- [DragonLauncher-P1-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378252790) · 42195129 bytes
-- [Dragon-QA-P1](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378140509) · 2074 bytes
+- [DragonLauncher-P1.1-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17383745644) · 197512169 bytes
+- [Dragon-QA-P1.1](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17383172023) · 2074 bytes
+- [DragonLauncher-P1.1-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17382738920) · 42195564 bytes
 
-Na branch experimental, envie “Execute Dragon QA na P1” em uma sessão do Codex. O Actions testa pushes. O pacote exige `[ipa]` no último commit de código ou disparo manual disponível. Sem agente permanente, coleta remota ou merge automático.
+Última interface homologada pelo proprietário em 20/12/2026 na DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (#111). Recuperação em recovery/dlw5-interface, SHA e5f7471167e5c49f392770808d3ad1577beb499c. P1.1 aguarda validação física. Alpha preservada.
 
-Analisar a primeira medição voluntária de dois minutos no iPhone 15. Verificar cobertura dos swaps, intervalos longos, CPU, memória e estado térmico. Isolar uma causa com reprodução controlada, corrigir dentro do escopo e comparar novamente. Manter Minecraft Rust como estudo separado.
+Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.
 
-Em um mundo já aberto, segure a linha Dragon Performance fora do interruptor, escolha Medir 2 minutos, feche o menu e jogue. Após o término, segure novamente e use Compartilhar último JSON. Verifique o arquivo fora do Git. Pausas do menu não devem contar como travadas. Se necessário, confira temperatura em uma sessão longa separada.
-
-Arquivos de código, testes e workflows em CURRENT_STATE.json, campo changed_files. Índice parcial atualizado para o SHA da P1.
+Arquivos alterados no commit de código — .github/workflows/dragon-identity.yml, Natives/DragonHomePacing.h, Natives/DragonLivingWorld.h, scripts/dragon_qa.sh, tests/dragon_build43_r4_test.py, tests/dragon_home_pacing_test.c, tests/dragon_home_pacing_test.py.
