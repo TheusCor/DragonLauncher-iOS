@@ -67,17 +67,57 @@
   "checkpoint_date": "2026-12-20",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "experiment/dragon-performance",
-  "code_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
-  "revision": "43 P1.1",
+  "code_sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
+  "revision": "43 P1.2",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
-    "revision": "DLW5",
-    "sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
-    "scope": "Interface homologada pelo proprietário em 20/12/2026. Sem conclusão sobre desempenho ou todos os cenários de jogo.",
-    "branch": "experiment/dragon-living-world"
+    "revision": "P1.1",
+    "branch": "experiment/dragon-performance",
+    "sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
+    "scope": "Fluidez da Home homologada pelo proprietário em 20/12/2026. Sem homologação de desempenho em jogo.",
+    "run_id": 50667901816
   },
   "ci_snapshots": [
+    {
+      "id": 50683918519,
+      "job_id": 156395536027,
+      "sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-20",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519",
+      "artifacts": [
+        {
+          "id": 17390146793,
+          "name": "DragonLauncher-P1.2-full",
+          "size": 197516587,
+          "digest": "sha256:9d593c375084464dbe919281a9257e985950461deb55ef22fc4a4dc209ecc02e",
+          "expired": false,
+          "expires": "2026-12-27T21:58:06Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390146793"
+        },
+        {
+          "id": 17390107709,
+          "name": "DragonLauncher-P1.2-slim",
+          "size": 42199809,
+          "digest": "sha256:f9f2f4eb4226fa75a40f9281724fde8e104fdb9827b259dbf85a56172d27e25c",
+          "expired": false,
+          "expires": "2026-12-27T21:58:50Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390107709"
+        },
+        {
+          "id": 17388758993,
+          "name": "Dragon-QA-P1.2",
+          "size": 2074,
+          "digest": "sha256:95a3b4d4948c37d4632dbb876affdd9267eb93d95135d7c279727807af5ff16f",
+          "expired": false,
+          "expires": "2027-01-03T21:44:43Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17388758993"
+        }
+      ]
+    },
     {
       "id": 50667901816,
       "job_id": 156345068327,
@@ -831,10 +871,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "Última interface homologada pelo proprietário em 20/12/2026 na DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (#111). Recuperação em recovery/dlw5-interface, SHA e5f7471167e5c49f392770808d3ad1577beb499c. P1.1 aguarda validação física. Alpha preservada. Relato na P1 de travadas no fundo.",
+  "device_validation": "O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A P1.2 aguarda validação no aparelho.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.",
-  "rollback_sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
+  "next_action": "No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.",
+  "rollback_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -843,7 +883,7 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "P1.1 compilada. Validar fluidez da Home e obter medições de gameplay separadas.",
+    "P1.1 aprovada para a Home. P1.2 aguarda medição real na partida.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
@@ -866,15 +906,21 @@
   "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    ".github/workflows/dragon-identity.yml",
-    "Natives/DragonHomePacing.h",
+    "Natives/DragonFlight.h",
     "Natives/DragonLivingWorld.h",
-    "scripts/dragon_qa.sh",
+    "Natives/LauncherProfilesViewController.m",
+    "Natives/SurfaceViewController.m",
+    "Natives/SurfaceViewController.h",
+    "Natives/SurfaceViewController+Navigation.m",
+    "Natives/DragonProfiler.h",
+    "tests/dragon_profiler_test.m",
+    "tests/dragon_profiler_wiring_test.py",
+    "tests/dragon_living_world_test.c",
+    "tests/dragon_living_world_test.py",
     "tests/dragon_build43_r4_test.py",
-    "tests/dragon_home_pacing_test.c",
-    "tests/dragon_home_pacing_test.py"
+    ".github/workflows/dragon-identity.yml"
   ],
-  "local_tests": "O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.",
+  "local_tests": "Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
@@ -901,21 +947,28 @@
   },
   "performance": {
     "branch": "experiment/dragon-performance",
-    "code_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
-    "revision": "P1.1",
-    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816",
+    "code_sha": "2a674fb328e6cd63b3b4c2c44f4bff603fc132e5",
+    "revision": "P1.2",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519",
     "ci": "success",
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
     "device_test": "pending",
-    "evidence": "O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.",
+    "evidence": "Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.",
     "tools": [
       "bash scripts/dragon_qa.sh",
       "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json"
     ],
     "privacy": "Somente coleta voluntária. JSON local fora do Git.",
-    "home_issue": "O proprietário relatou travadas no fundo da P1 (#112). A Home tinha o mesmo código da DLW5. Um NSTimer alterava o mundo independentemente da renderização contínua do SceneKit. Isso permite que um quadro se repita ou seja pulado. A coleta de gameplay exige ativação na partida e não é iniciada pela Home. A causa exata no iPhone ainda requer confirmação.",
-    "home_change": "A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo."
+    "home_issue": "Fluidez homologada na P1.1 pelo proprietário em 20/12/2026.",
+    "home_change": "A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.",
+    "report": "A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos."
+  },
+  "previous_interface_approved": {
+    "revision": "DLW5",
+    "sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
+    "scope": "Interface homologada pelo proprietário em 20/12/2026. Sem conclusão sobre desempenho ou todos os cenários de jogo.",
+    "branch": "experiment/dragon-living-world"
   }
 }

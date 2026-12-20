@@ -1,10 +1,12 @@
-# Dragon Performance P1.1
+# Dragon Performance P1.2
 
-## Verificação da Home
+## Home
 
-A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo.
+A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.
 
-Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.
+## Resultado da partida
+
+A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.
 
 ## Escopo do diagnóstico
 
@@ -16,7 +18,7 @@ Selecione TheusCor/DragonLauncher-iOS na branch `experiment/dragon-performance`.
 
 > Execute Dragon QA na P1. Confira os últimos resultados do Actions e os relatórios disponíveis. Reproduza e corrija as falhas dentro do escopo. Teste novamente e só entregue o lote depois de conferir o CI. Preserve a interface homologada. Informe o que falta medir no aparelho.
 
-Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1.1 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
+Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1.2 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
 
 ## Ciclo de trabalho
 
@@ -29,7 +31,7 @@ Com um relatório em anexo, indique o percurso e a versão do Minecraft se soube
 
 ## O que o GitHub executa
 
-O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1.1 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
+O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1.2 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
 
 | Gatilho na branch de desempenho | Resultado |
 | --- | --- |

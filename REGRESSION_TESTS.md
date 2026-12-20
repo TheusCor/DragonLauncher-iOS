@@ -451,3 +451,11 @@ Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861b
 O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.
 
 Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.
+
+## 20/12/2026 — Build 43 P1.2 · Intervalo de voo e resumo do teste em partida
+
+Branch experiment/dragon-performance, código 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5. [Actions #114](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+
+Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.
+
+No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.

@@ -1,21 +1,21 @@
 # Dragon Launcher — continuidade v3
 
-## 20/12/2026 — Build 43 P1.1 · Fluidez do fundo da Home
+## 20/12/2026 — Build 43 P1.2 · Intervalo de voo e resumo do teste em partida
 
-Branch experiment/dragon-performance, código e79d3beab99f1210f6fe98658032fd861bdf02c8. [Actions #113](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
+Branch experiment/dragon-performance, código 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5. [Actions #114](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519) concluído com sucesso. IPAs Full e Slim verificados pelo workflow.
 
-O proprietário relatou travadas no fundo da P1 (#112). A Home tinha o mesmo código da DLW5. Um NSTimer alterava o mundo independentemente da renderização contínua do SceneKit. Isso permite que um quadro se repita ou seja pulado. A coleta de gameplay exige ativação na partida e não é iniciada pela Home. A causa exata no iPhone ainda requer confirmação.
+O proprietário confirmou em 20/12/2026 que a correção do fundo funcionou no iPhone e homologou a fluidez da Home na P1.1 (#113). A aprovação não abrange o desempenho em partida. Recuperação pelo código e79d3beab99f1210f6fe98658032fd861bdf02c8 ou pelo checkpoint 01cd4061d7edcce3161e779db2ee4e02a76d4099. A referência visual DLW5 segue em recovery/dlw5-interface. A P1.2 aguarda validação no aparelho.
 
-A P1.1 usa CADisplayLink e o instante previsto de apresentação. O SceneKit redesenha sob demanda. O relógio ignora marcas repetidas, limita saltos e é invalidado ao sair. As 106 árvores usam pontos de apoio fixos e os 90 setores de terreno só recebem atualizações de escala e posição quando necessário. Preservados crescimento com fade, vento, iluminação, skin, personagem, lobo, dragão, limites de energia, proteção térmica e identificador org.theuscor.dragonlauncher. Sem mudança na JVM, JIT, heap ou no renderizador do jogo.
+A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.
 
-O teste novo identificou o temporizador antigo antes do ajuste. Após a correção passaram Dragon QA, verificações locais em Python, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, skins, temporização e retomada. O teste C simula 10, 20, 30 e 60 Hz. Em duas aberturas a 30 Hz o número de pares de escritas de escala e posição passou de 19.980 para 7.818 com a mesma altura em cada instante. O teste não mede FPS ou tempo de GPU. O GitHub executou Dragon QA no macOS e a suíte de regressão antes da compilação.
+A medição voluntária de 2 ou 20 minutos já existia na P1.1. Na P1.2 a linha Dragon Performance informa o tempo restante. Depois da gravação final, segure a linha e use Ver resultado ou Compartilhar último JSON. O resumo mostra FPS estimados pelas chamadas de swap, maior intervalo, pausas de 50 e 100 ms, pico de memória, CPU e pior estado térmico. Indica cobertura incompleta e diferencia falta de dados de zero FPS. Cálculo fora da interface e sem envio automático. Os atalhos valem para o teste salvo na sessão atual até iniciar outro. Gravações anteriores continuam em DragonReports no app Arquivos.
 
-- [DragonLauncher-P1.1-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17383745644) · 197512169 bytes
-- [Dragon-QA-P1.1](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17383172023) · 2074 bytes
-- [DragonLauncher-P1.1-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50667901816/artifacts/17382738920) · 42195564 bytes
+Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.
 
-Última interface homologada pelo proprietário em 20/12/2026 na DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (#111). Recuperação em recovery/dlw5-interface, SHA e5f7471167e5c49f392770808d3ad1577beb499c. P1.1 aguarda validação física. Alpha preservada.
+- [DragonLauncher-P1.2-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390146793) · 197516587 bytes
+- [DragonLauncher-P1.2-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17390107709) · 42199809 bytes
+- [Dragon-QA-P1.2](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50683918519/artifacts/17388758993) · 2074 bytes
 
-Conferir no iPhone 15 a abertura, a fluidez durante uma passagem do dragão e o retorno à Home após alternar de app. A captura de dois minutos do Dragon Performance mede apenas a partida. Se persistir a travada da Home, isolar a etapa e a condição térmica com evidência da Home antes de alterar os limites. Manter a frente de Minecraft Rust separada.
+No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.
 
-Arquivos alterados no commit de código — .github/workflows/dragon-identity.yml, Natives/DragonHomePacing.h, Natives/DragonLivingWorld.h, scripts/dragon_qa.sh, tests/dragon_build43_r4_test.py, tests/dragon_home_pacing_test.c, tests/dragon_home_pacing_test.py.
+Arquivos de código e testes — Natives/DragonFlight.h, Natives/DragonLivingWorld.h, Natives/LauncherProfilesViewController.m, Natives/SurfaceViewController.m, Natives/SurfaceViewController.h, Natives/SurfaceViewController+Navigation.m, Natives/DragonProfiler.h, tests/dragon_profiler_test.m, tests/dragon_profiler_wiring_test.py, tests/dragon_living_world_test.c, tests/dragon_living_world_test.py, tests/dragon_build43_r4_test.py, .github/workflows/dragon-identity.yml.
