@@ -378,3 +378,9 @@ A Home usa um vale único e ignora preferências antigas de paisagem. O terreno 
 Branch experiment/dragon-living-world, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88. [Actions 50646756150](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150). Build e conferência dos IPAs Full e Slim aprovadas. Teste físico da skin na DLW5 pendente. [DragonLauncher-DLW5-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17375445417) · [DragonLauncher-DLW5-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17374907051)
 
 O avatar usava duas caixas concêntricas, com 80 e 90 unidades na cabeça. A transparência expunha o espaço entre as superfícies. O desenho agora combina base, piscadas e detalhes por face, sem afastar cabelo, chapéu, roupas ou mangas. A segunda camada mantém suas cores e transparência e perde o relevo extra na Home. O arquivo PNG permanece intacto. O formato local 64×64 usa braços finos quando as duas áreas de braço têm a borda transparente correspondente. Na dúvida mantém o modelo clássico. O formato 64×32 continua espelhado e a conta Microsoft conserva o modelo oficial. Ajustada a tipagem da lista de camadas de blendOutPose.
+
+## 20/12/2026 — Interface DLW5 homologada
+
+Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 da branch experiment/dragon-living-world. [Actions #111](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150) concluído com sucesso, IPAs Full e Slim verificados. A aprovação cobre a interface e preserva o terreno com fade-in. Não confirma medições em jogo. Alpha R28 continua separada. Recuperação pelo SHA aprovado.
+
+Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.

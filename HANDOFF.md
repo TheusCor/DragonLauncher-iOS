@@ -700,4 +700,10 @@ Passaram a suíte do Actions, os testes locais do avatar e a verificação de 30
 
 Mantidos Dragon Launcher, org.theuscor.dragonlauncher, terreno, fade-in, cachorro, emotes e login. Recuperação pela [DLW4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670) ou [Alpha R28](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) enquanto os artefatos estiverem disponíveis. A Alpha permanece em 9364a8fe4e551d26793543f50da02f555a8de6c4. Última homologação integral explícita R7. R16, R24 e DLW4 parciais.
 
-Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.
+Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Rust conforme orientação do proprietário. Sem promoção automática à Alpha.
+
+## 20/12/2026 — Interface DLW5 homologada
+
+Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 da branch experiment/dragon-living-world. [Actions #111](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150) concluído com sucesso, IPAs Full e Slim verificados. A aprovação cobre a interface e preserva o terreno com fade-in. Não confirma medições em jogo. Alpha R28 continua separada. Recuperação pelo SHA aprovado.
+
+Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.

@@ -6,9 +6,9 @@
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
     "revision": "DLW5",
     "bundle_id": "org.theuscor.dragonlauncher",
-    "status": "Build e conferência dos IPAs Full e Slim aprovadas. Teste físico da skin na DLW5 pendente.",
+    "status": "Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual.",
     "validation": "Passaram a suíte do Actions, os testes locais do avatar e a verificação de 300 recortes de textura para braços clássicos, finos e formato antigo. O novo teste detectou seis mudanças inválidas em cópias temporárias. Na simulação geométrica local de 540 poses, o centro de cada pixel da camada externa ficou dentro da projeção da cabeça. As seis sequências de 54 valores do carinho permaneceram idênticas. A simulação não reproduz o compositor do iOS. O aviso de blendOutPose desapareceu. O Xcode apontou conversão implícita de CGImageAlphaInfo para CGBitmapInfo na máscara kCGImageAlphaOnly e as APIs antigas do seletor de PNG. Avisos sem erro de compilação.",
-    "next": "Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.",
+    "next": "Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.",
     "code_sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
     "ci_run_id": 50646756150,
     "rollback": {
@@ -61,10 +61,10 @@
       "full_artifact_id": 17348319521,
       "slim_artifact_id": 17348901386
     },
-    "device_report": "DLW4 no iPhone 15 em 20/12. O proprietário aprovou o crescimento do terreno e o fade-in. Na gravação de 85,93 s com a conta Microsoft aparecem vãos no cabelo em repouso (7,8 e 74 s) e durante o carinho (69,6 a 70,1 s). O mesmo defeito foi relatado na conta local. Homologação parcial da DLW4.",
+    "device_report": "DLW4 no iPhone 15 em 20/12. O proprietário aprovou o crescimento do terreno e o fade-in. Na gravação de 85,93 s com a conta Microsoft aparecem vãos no cabelo em repouso (7,8 e 74 s) e durante o carinho (69,6 a 70,1 s). O mesmo defeito foi relatado na conta local. Homologação parcial da DLW4. DLW5 aprovada pelo proprietário com a mensagem “Interface homologada”. Sem discriminação por tipo de conta.",
     "changes": "O avatar usava duas caixas concêntricas, com 80 e 90 unidades na cabeça. A transparência expunha o espaço entre as superfícies. O desenho agora combina base, piscadas e detalhes por face, sem afastar cabelo, chapéu, roupas ou mangas. A segunda camada mantém suas cores e transparência e perde o relevo extra na Home. O arquivo PNG permanece intacto. O formato local 64×64 usa braços finos quando as duas áreas de braço têm a borda transparente correspondente. Na dúvida mantém o modelo clássico. O formato 64×32 continua espelhado e a conta Microsoft conserva o modelo oficial. Ajustada a tipagem da lista de camadas de blendOutPose."
   },
-  "checkpoint_date": "2026-12-19",
+  "checkpoint_date": "2026-12-20",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
   "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
@@ -72,9 +72,10 @@
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
-    "revision": "43 R7",
-    "sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
-    "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
+    "revision": "DLW5",
+    "sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
+    "scope": "Interface homologada pelo proprietário em 20/12/2026. Sem conclusão sobre desempenho ou todos os cenários de jogo.",
+    "branch": "experiment/dragon-living-world"
   },
   "ci_snapshots": [
     {
@@ -752,9 +753,9 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
-  "authorized_work": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
-  "next_action": "Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido.",
+  "device_validation": "Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Histórico Alpha separado. Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
+  "authorized_work": "Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.",
+  "next_action": "Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.",
   "rollback_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -805,5 +806,10 @@
     "local_validation": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
     "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
     "device": "Pendente de iPhone."
+  },
+  "previous_alpha_owner_approved": {
+    "revision": "43 R7",
+    "sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
+    "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
   }
 }

@@ -420,8 +420,14 @@ Branch experiment/dragon-living-world, código 3bb6b5ad74878224ac3d0227bb98cb39c
 
 Passaram a suíte do Actions, os testes locais do avatar e a verificação de 300 recortes de textura para braços clássicos, finos e formato antigo. O novo teste detectou seis mudanças inválidas em cópias temporárias. Na simulação geométrica local de 540 poses, o centro de cada pixel da camada externa ficou dentro da projeção da cabeça. As seis sequências de 54 valores do carinho permaneceram idênticas. A simulação não reproduz o compositor do iOS. O aviso de blendOutPose desapareceu. O Xcode apontou conversão implícita de CGImageAlphaInfo para CGBitmapInfo na máscara kCGImageAlphaOnly e as APIs antigas do seletor de PNG. Avisos sem erro de compilação.
 
-Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.
+Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Rust conforme orientação do proprietário. Sem promoção automática à Alpha.
 
 1. Com backup externo e a mesma conta do SideStore, atualizar o Dragon Launcher. Conferir dados, perfis e mundos. Verificar a entrada do vale aprovada na DLW4.
 2. Na conta Microsoft, observar o cabelo contra o céu em repouso, ao girar a cabeça, piscar e chamar o cachorro. Conferir franja, olhos, ombros e cotovelos durante os dois carinhos e emotes.
 3. Repetir na conta local com PNG 64×64 de braços finos e clássicos e 64×32 com segunda camada na cabeça. Trocar de conta e conferir a skin correta após retornar. Registrar o resultado antes de encerrar a interface.
+
+## 20/12/2026 — Interface DLW5 homologada
+
+Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 da branch experiment/dragon-living-world. [Actions #111](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150) concluído com sucesso, IPAs Full e Slim verificados. A aprovação cobre a interface e preserva o terreno com fade-in. Não confirma medições em jogo. Alpha R28 continua separada. Recuperação pelo SHA aprovado.
+
+Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.
