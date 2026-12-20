@@ -769,3 +769,11 @@ Novos testes identificaram o gesto antigo e a ausência do resumo antes das muda
 No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.
 
 Arquivos de código e testes — Natives/DragonFlight.h, Natives/DragonLivingWorld.h, Natives/LauncherProfilesViewController.m, Natives/SurfaceViewController.m, Natives/SurfaceViewController.h, Natives/SurfaceViewController+Navigation.m, Natives/DragonProfiler.h, tests/dragon_profiler_test.m, tests/dragon_profiler_wiring_test.py, tests/dragon_living_world_test.c, tests/dragon_living_world_test.py, tests/dragon_build43_r4_test.py, .github/workflows/dragon-identity.yml.
+
+## 20/12/2026 — P1.2 · Primeira captura em partida
+
+Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.
+
+O analisador da revisão testada aceitou o arquivo. A suíte local Dragon QA passou novamente. A comparação entre trechos da sessão é descritiva, sem atribuição causal.
+
+Usar a P1.2 já instalada como referência. Comparar em condições térmicas iniciais mais baixas, no mesmo mundo, versão, mods, percurso e opções. Separar tempo em apresentação do intervalo entre chamadas se a causa continuar incerta. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.

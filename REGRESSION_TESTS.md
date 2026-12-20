@@ -459,3 +459,11 @@ Branch experiment/dragon-performance, código 2a674fb328e6cd63b3b4c2c44f4bff603f
 Novos testes identificaram o gesto antigo e a ausência do resumo antes das mudanças. Passaram Dragon QA, verificações Python locais, C11 com ASan e UBSan (LeakSanitizer local desativado), mundo, voo, temporização, skins e retomada. O ensaio de 180 s contou três voos. No macOS, a sessão de 120 s simulou 7.200 swaps, excluiu uma pausa no menu e validou o encerramento automático, o resumo e o JSON final. A suíte de regressão passou no Actions. Não há medição física de FPS ou ganho de desempenho.
 
 No iPhone 15, observar a abertura e o intervalo do voo durante o uso normal. Dentro de um mundo, segurar Dragon Performance no menu lateral, escolher Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a linha e compartilhar o último JSON em privado para análise. Isolar gargalos reproduzíveis antes de ajustar JVM, JIT, memória ou renderizador. Manter Minecraft Rust separado.
+
+## 20/12/2026 — P1.2 · Primeira captura em partida
+
+Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.
+
+O analisador da revisão testada aceitou o arquivo. A suíte local Dragon QA passou novamente. A comparação entre trechos da sessão é descritiva, sem atribuição causal.
+
+Usar a P1.2 já instalada como referência. Comparar em condições térmicas iniciais mais baixas, no mesmo mundo, versão, mods, percurso e opções. Separar tempo em apresentação do intervalo entre chamadas se a causa continuar incerta. Manter JVM, JIT, heap e renderizador até haver evidência reproduzível. Sem nova build para esta análise.
