@@ -922,7 +922,7 @@
   ],
   "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "P5 — opção A. Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.",
+  "next_action": "Aguardar a renovação do limite. Na retomada, consolidar P5 a P8 em uma única build de entrega, com um IPA e uma rodada de validação no iPhone. Manter a opção A. P5 cobre diagnóstico e otimizações reversíveis. P6 compara renderizadores compatíveis. P7 reúne perfis e ajustes adaptativos. P8 investiga Rust e a viabilidade de uma arquitetura híbrida, sem presumir troca de motor. Usar commits reversíveis e testes automatizados por etapa, preservar a suíte completa de regressão e a P4 (#115) para recuperação. Sem IPAs intermediários. P5 — opção A. Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.",
   "rollback_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -1040,7 +1040,8 @@
     },
     "lab": "docs/DRAGON_ENGINE_LAB.md",
     "p4_capture": "P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes.",
-    "p5_target": "O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física."
+    "p5_target": "O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física.",
+    "p5_p8_plan": "Aguardar a renovação do limite. Na retomada, consolidar P5 a P8 em uma única build de entrega, com um IPA e uma rodada de validação no iPhone. Manter a opção A. P5 cobre diagnóstico e otimizações reversíveis. P6 compara renderizadores compatíveis. P7 reúne perfis e ajustes adaptativos. P8 investiga Rust e a viabilidade de uma arquitetura híbrida, sem presumir troca de motor. Usar commits reversíveis e testes automatizados por etapa, preservar a suíte completa de regressão e a P4 (#115) para recuperação. Sem IPAs intermediários."
   },
   "previous_interface_approved": {
     "revision": "DLW5",

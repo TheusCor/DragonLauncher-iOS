@@ -24,3 +24,7 @@ P5 — opção A. Investigar as pausas entre apresentações correlacionando JVM
 ## P5 — decisão de 20/12/2026
 
 O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física.
+
+## Entrega conjunta P5–P8 — 20/12/2026
+
+Aguardar a renovação do limite. Na retomada, consolidar P5 a P8 em uma única build de entrega, com um IPA e uma rodada de validação no iPhone. Manter a opção A. P5 cobre diagnóstico e otimizações reversíveis. P6 compara renderizadores compatíveis. P7 reúne perfis e ajustes adaptativos. P8 investiga Rust e a viabilidade de uma arquitetura híbrida, sem presumir troca de motor. Usar commits reversíveis e testes automatizados por etapa, preservar a suíte completa de regressão e a P4 (#115) para recuperação. Sem IPAs intermediários.
