@@ -48,6 +48,9 @@ static UIImage *DragonNamePlate(NSString *name) {
     return [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
+// The pre-DLW panorama is retained only for historical regression fixtures.
+// Production includes only the shared voxel nameplate.
+#ifdef DRAGON_LEGACY_VALLEY_FIXTURE
 // Core Image runs once per scene change. Motion only composites small texture layers.
 // An anchored strip of terrain in front of the moving valley.
 static UIImage *DLGrass(NSInteger theme) {
@@ -377,3 +380,4 @@ static UIImage *DLGrass(NSInteger theme) {
     }
 }
 @end
+#endif

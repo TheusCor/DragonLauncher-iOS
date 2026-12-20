@@ -20,6 +20,8 @@ home=Path('Natives/LauncherProfilesViewController.m').read_text()
 menu=Path('Natives/LauncherMenuViewController.m').read_text()
 assert len(re.findall(r'\{\d+,\d+,\d+,\d+,\d+\}',header))==63
 assert 'CIExposureAdjust' in header and 'CIVignette' in header
-assert 'wind:active' in home and 'wind:NO' in home and 'CADisplayLink' not in header
+world=Path('Natives/DragonLivingWorld.h').read_text()
+assert 'DLWWind(' in world and 'for(SCNNode *tree in self.trees)' in world
+assert 'setAnimating:active' in home and 'setAnimating:NO' in home and 'CADisplayLink' not in header
 assert 'DragonNamePlate(name)' in home and menu.count('DragonLobbyAccountChanged')==2
 print('R22 water loop, viewport, leaves, shader, nick and motion guards passed')

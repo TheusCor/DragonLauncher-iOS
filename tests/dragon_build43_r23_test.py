@@ -9,7 +9,8 @@ avatar=(p/'DragonLobby.h').read_text()
 sky=(p/'DragonValley.h').read_text()
 assert all(s not in home for s in ['toggleLobby','detailButton','showDetailsPage','exitDetails'])
 actions=re.findall(r'\[self lobbyButton:.*?action:@selector\((\w+:?)\)',home)
-assert len(actions)==len(set(actions))==11
+assert len(actions)==len(set(actions))==10
+assert 'openLivingWorldOptions' not in actions and 'sceneButton' not in home
 for action in actions:
     assert '- (void)'+action in home
 for index,action in enumerate(['openProfiles','openSettings','openNews','openControls'],1):

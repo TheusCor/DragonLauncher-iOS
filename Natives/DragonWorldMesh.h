@@ -16,16 +16,36 @@ static inline uint32_t DLWHash(int x,int z) {
     uint32_t h=(uint32_t)x*0x9e3779b1u^(uint32_t)z*0x85ebca77u^0x56a34f5bu;
     h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;return h^(h>>16);
 }
+// A continuous ridge is visible from frame zero. No underwater staging.
+static const float DLWRiseDuration=3.65f;
+static inline float DLWSmooth(float t) {
+    float u=DLWClamp(t,0,1);
+    return u*u*(3-2*u);
+}
 static inline float DLWDelay(int row,int column) {
-    return (DLWDepth-1-row)*.148f+((column*3+row*5)%7)*.011f;
+    return .18f+(DLWDepth-1-row)*.238f+((column*3+row*5)%7)*.019f;
 }
-static inline float DLWLift(float t,int row,int column) {
-    float u=1-DLWClamp((t-DLWDelay(row,column))/.92f,0,1);
-    return -11*u*u*u;
+static inline float DLWRise(float t,int row,int column) {
+    float u=DLWSmooth((t-DLWDelay(row,column))/1.38f);
+    return .49f+.51f*u;
 }
-// Whole rigid chunks emerge from below the water, including the tallest crest.
-static inline float DLWOffset(float t,int row,int column) {
-    return DLWLift(t,row,column)*(1.3f+.27f*row);
+static inline float DLWRevealAlpha(float t) {
+    return .23f+.77f*DLWSmooth((t-.08f)/1.75f);
+}
+// Piecewise local time. Interpolate across midnight without jumping palettes.
+static inline float DLWCivilPhase(int minute) {
+    if(minute<300)return 2;
+    if(minute<390)return 2+(minute-300)/90.f;
+    if(minute<510)return 3+(minute-390)/120.f;
+    if(minute<810)return 0;
+    if(minute<1080)return (minute-810)/270.f;
+    if(minute<1200)return 1+(minute-1080)/120.f;
+    return 2;
+}
+static inline float DLWWind(float x,float z,float t) {
+    float wave=.29f*x+.16f*z-t*2.06f;
+    float gust=.63f+.37f*sinf(wave*.44f+z*.051f);
+    return .019f+gust*(.087f*sinf(wave)+.024f*sinf(2.35f*wave+.63f*z));
 }
 static inline float DLWRiver(int z) {
     return 40.f-6.6f*sinf(z*.133f+.88f)+1.9f*sinf(z*.231f)+.055f*z;
@@ -174,7 +194,7 @@ static inline void DLWTree(DLWMesh *m,float x,float y,float z,uint32_t seed) {
         m->v[k].flex=h*h*scale*.73f;
     }
 }
-static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int column) {
+static inline void DLWBuildTerrain(DLWMesh *m,const DLWMap *map,int row,int column,bool includeTrees) {
     m->count=0;m->overflow=false;
     for(int j=0;j<DLWCell;j++)for(int i=0;i<DLWCell;i++){
         int x=column*DLWCell+i,z=row*DLWCell+j,h=map->height[z][x];
@@ -202,7 +222,7 @@ static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int
             float base=seam?0:fmaxf(.35f,DLWSample(map,x+dx,z+dz));
             DLWCliff(m,X,Z,dx,dz,base,h,wall,DLWShade(top,.89f),rim);
         }
-        if(map->tree[z][x])DLWTree(m,X+.5f,T,Z+.5f,r);
+        if(map->tree[z][x]){if(includeTrees)DLWTree(m,X+.5f,T,Z+.5f,r);}
         else if(h>=2 && h<11 && z<32 && r%6==0){
             size_t blade=m->count;
             float hh=.20f+(r%7)*.04f;
@@ -212,6 +232,41 @@ static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int
             for(size_t k=blade;k<m->count;k++)m->v[k].flex=(m->v[k].y-T)*.49f;
         }
     }
+}
+static inline void DLWBuildChunkFromMap(DLWMesh *m,const DLWMap *map,int row,int column) {
+    DLWBuildTerrain(m,map,row,column,true);
+}
+// A small shelf in camera space. Fixed contact under the feet with uneven
+// edges, tufts and stones outside the dog's path. Same light and tile as the valley.
+static inline void DLWMeadow(DLWMesh *m) {
+    m->count=0;m->overflow=false;
+    for(int x=-21;x<21;x++){
+        float left=x*.36f;
+        uint32_t r=DLWHash(x,68);
+        float rear=-4.88f-.09f*(r%4)-.16f*cosf(x*.55f);
+        for(int j=0;j<9;j++){
+            float z=j==0?rear:-4.42f+(j-1)*.36f;
+            float end=j==0?-4.42f:z+.36f;
+            uint32_t k=DLWHash(x,j+71);
+            float light=.92f+.08f*cosf(.64f*x+.44f*j)+.10f*(k%19)/18.f-.029f*j;
+            DLWColor grass=DLWShade(DLWRgb8(k%5?0x8fca48:0x9ace48),light);
+            DLWTopQuad(m,grass,left,z,left+.36f,end,0);
+            for(size_t i=m->count-4;i<m->count;i++){
+                m->v[i].u*=3.2f;m->v[i].v*=3.2f;
+            }
+        }
+        if(fabsf(left)<.87f || (r%4)==0)continue;
+        for(int b=0;b<2;b++){
+            size_t first=m->count;
+            DLWBox(m,DLWRgb8(b?0x65a138:0xb4e159),left+.16f*b,0,rear+.10f*b,
+                   .065f,.08f+.035f*((r>>b)%4),.083f);
+            for(size_t i=first;i<m->count;i++)m->v[i].flex=m->v[i].y*.78f;
+        }
+        if(r%3==1)DLWBox(m,DLWRgb8(0xb4af91),left+.12f,0,rear+.46f,.14f,.056f,.1f);
+    }
+}
+static inline float DLWFootPlane(float contact) {
+    return -4.9f*.91145f*(DLWClamp(contact,.81f,.96f)-.5f-.084f);
 }
 // Convenient entry point for single-chunk tools. The renderer prepares the map only once.
 static inline void DLWBuildChunk(DLWMesh *m,int row,int column) {
@@ -226,12 +281,12 @@ static inline DLWCamera DLWCameraAt(float t) {
 // Coarse silhouettes beyond the playable-looking valley. One mesh for both ranges.
 static inline void DLWHorizon(DLWMesh *m) {
     m->count=0;m->overflow=false;
-    DLWTopQuad(m,DLWRgb8(0x1c92c4),-155,-116,155,-9,.22f);
-    DLWTopQuad(m,DLWRgb8(0x1c92c4),-55,-9,55,7,.22f);
+    DLWTopQuad(m,DLWRgb8(0x1c92c4),-155,-116,155,-9,.12f);
+    DLWTopQuad(m,DLWRgb8(0x1c92c4),-55,-9,55,7,.12f);
     // Broken bands of reflected light on the lake before the valley arrives.
     for(int i=0;i<180;i++){
         float x=(int)(DLWHash(i,41)%90)-45,z=3-(int)(DLWHash(47,i)%70);
-        float y=.231f+(i%5)*.001f;
+        float y=.131f+(i%5)*.001f;
         DLWTopQuad(m,DLWRgb8(i%5?0x5fdce6:0xffe4a9),x,z,x+.65f+i%4,z+.18f,y);
     }
     for(int band=0;band<2;band++)for(int n=-53;n<=53;n++){

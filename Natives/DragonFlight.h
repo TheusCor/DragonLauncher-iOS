@@ -60,7 +60,7 @@ static inline void DLWPart(DLWMesh *m,int part) {
 typedef struct {float x,y,z,scale,bank,yaw,pitch,wing,tip,tail[3],fire;} DLWPose;
 static inline DLWPose DLWFlight(float t,float aspect,DLWCamera cam,float tapAge) {
     DLWPose p={0};
-    float sec=fmodf(t,23.f),u=DLWClamp((sec-1.45f)/15.f,0,1);
+    float sec=fmodf(t,18.f),u=DLWClamp((sec-.5f)/14.f,0,1);
     float beat=4.85f*t+.32f*sinf(1.6f*t);
     float flap=DLWClamp(.74f+.67f*cosf(1.11f*t),.06f,1);
     float depth=36-6*sinf(u*3.141593f),height=2*depth*tanf(DLWFov*.008726646f);
@@ -69,15 +69,15 @@ static inline DLWPose DLWFlight(float t,float aspect,DLWCamera cam,float tapAge)
     float lateral=(u-.5f)*height*(aspect+.52f);
     p.x=cam.x+(depth*dx-lateral*dz)/len;
     p.z=cam.z+(depth*dz+lateral*dx)/len;
-    p.y=cam.y+depth*(cam.aimY-cam.y)/len+height*(.289f+.052f*sinf(7*u-.9f)-.009f*flap*cosf(beat));
-    p.scale=height*.0103f*DLWClamp(aspect,.67f,1);
+    p.y=cam.y+depth*(cam.aimY-cam.y)/len+height*(.214f+.080f*sinf(6.283185f*u-1.570796f)-.007f*flap*cosf(beat));
+    p.scale=height*.0091f*DLWClamp(aspect,.67f,1);
     p.bank=.24f+.21f*sinf(6*u);
     p.yaw=-atan2f(dx,-dz)-.28f*cosf(3.141593f*u);
     p.pitch=.074f*cosf(7*u-.9f)+.039f*flap*sinf(beat);
     p.wing=.28f+flap*.83f*sinf(beat);
     p.tip=-.19f+flap*.40f*sinf(beat-.95f);
     for(int i=0;i<3;i++)p.tail[i]=.14f*cosf(2.45f*t-.74f*i)+(i==0?.16f:-.12f);
-    float age=tapAge>=0 && tapAge<1.15f?tapAge:sec-10.6f;
+    float age=tapAge>=0 && tapAge<1.15f?tapAge:sec-9.15f;
     if(age>0 && age<1.15f)p.fire=sinf(age*2.73182f)*(.94f+.06f*sinf(age*32));
     return p;
 }

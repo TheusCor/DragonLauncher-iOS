@@ -10,7 +10,9 @@ nav=read('LauncherNavigationController.m')
 assert 'cover.bottomAnchor' in nav and 'cover=[[UIView alloc] initWithFrame:self.view.bounds]' not in nav
 assert 'self.layer.mask=nil' in sky and 'owner.layer.mask=nil' in sky and 'self.revealed=YES' in sky
 assert 'skyTap:' in sky and 'breath:YES' in sky and 'tilt.duration' in sky
-assert 'DLGrass(self.sceneIndex)' in home and '[self.lobby addSubview:self.ground]' in home
+world=read('DragonLivingWorld.h')
+assert 'DLWMeadow(mesh)' in world and '[_cameraNode addChildNode:_meadow]' in world
+assert 'self.livingWorld.contact=self.groundContact' in home and 'DLGrass(' not in home
 assert 'ticket==owner.gestureTicket' in actor and '[self.wolf animate:active at:start]' in actor
 assert 'self.lids' in actor and 'self.acting=YES' in actor
 for src in (wolf,actor,sky):

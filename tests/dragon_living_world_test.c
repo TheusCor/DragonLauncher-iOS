@@ -37,9 +37,14 @@ int main(void) {
         DLWBuildChunkFromMap(check,&map,row,col);
         assert(!m->overflow && !check->overflow && check->count==m->count);
         assert(!memcmp(m->v,check->v,m->count*sizeof(DLWVertex)));
-        float submerged=DLWOffset(0,row,col);
+        float first=DLWRise(0,row,col);
+        DLWBuildTerrain(check,&map,row,col,false);
+        assert(!check->overflow && check->count<=m->count);
+        for(size_t i=0;i<check->count;i+=4)verifyQuad(check->v+i);
         for(size_t i=0;i<m->count;i++){
-            assert(m->v[i].y+submerged<.22f);
+            float startY=.35f+(m->v[i].y-.35f)*first;
+            if(m->v[i].y>=1)assert(startY>.35f);
+            if(m->v[i].y==.35f)assert(startY==.35f);
             assert(m->v[i].y>=0);
             float flex=m->v[i].flex;
             assert(flex==-1 || (flex>=0 && flex<=.95f));
@@ -47,17 +52,17 @@ int main(void) {
             if(flex>0)leaves++;
 
         }
-        assert(DLWOffset(2.2f,row,col)==0);
-        for(float t=0;t<2.2f;t+=.005f)assert(DLWOffset(t+.005f,row,col)>=DLWOffset(t,row,col));
+        assert(DLWRise(DLWRiseDuration,row,col)==1);
+        for(float t=0;t<DLWRiseDuration;t+=.005f)assert(DLWRevealAlpha(t+.005f)>=DLWRevealAlpha(t));
         assert(m->count>=DLWCell*DLWCell*4 && m->count<DLWMaxQuads*4 && m->count%4==0);
         triangles+=m->count/2;
         if(m->count>highest)highest=m->count;
         for(size_t i=0;i<m->count;i+=4) verifyQuad(m->v+i);
         float start=DLWDelay(row,col);
-        assert(DLWLift(0,row,col)==-11 && DLWLift(start,row,col)==-11);
-        assert(fabsf(DLWLift(start+.46f,row,col)+11.f/8)<.0001f);
-        assert(DLWLift(2.2f,row,col)==0);
-        for(float t=0;t<2.2f;t+=.003f)assert(DLWLift(t+.003f,row,col)>=DLWLift(t,row,col));
+        assert(first==.49f && DLWRise(start,row,col)==first);
+        assert(fabsf(DLWRise(start+.69f,row,col)-.745f)<.0001f);
+        assert(DLWRise(start+1.39f,row,col)==1);
+        for(float t=0;t<DLWRiseDuration;t+=.003f)assert(DLWRise(t+.003f,row,col)>=DLWRise(t,row,col));
         for(int other=0;other<DLWAcross;other++) {
             if(row>0)assert(start<DLWDelay(row-1,other));
         }
@@ -90,6 +95,29 @@ int main(void) {
         if(m->v[i].y==4)assert(!m->v[i].flex);
         if(m->v[i].y>7)assert(m->v[i].flex>.2f);
     }
+    assert(DLWRevealAlpha(0)>.2f && DLWRevealAlpha(1.9f)==1);
+    assert(DLWCivilPhase(0)==2 && DLWCivilPhase(360)>2 && DLWCivilPhase(720)==0);
+    assert(DLWCivilPhase(960)>0 && DLWCivilPhase(1080)==1 && DLWCivilPhase(1260)==2);
+    for(int i=0;i<1440;i++){
+        float phase=DLWCivilPhase(i),next=DLWCivilPhase((i+1)%1440);
+        assert(phase>=0 && phase<4);
+        assert(fminf(fabsf(phase-next),4-fabsf(phase-next))<.012f);
+    }
+    DLWMeadow(m);assert(!m->overflow && m->count>1200);
+    for(size_t i=0;i<m->count;i+=4)verifyQuad(m->v+i);
+    for(float y=.81f;y<.961f;y+=.01f){
+        float d=-DLWFootPlane(y)/(.91145f*(y-.5f));
+        assert(d>2 && d<4.5f);
+    }
+    for(int i=-20;i<=20;i++){
+        float lo=1,hi=-1;
+        for(float t=0;t<10;t+=.03f){
+            float w=DLWWind(i,-20,t);
+            assert(fabsf(w)<.14f && fabsf(w-DLWWind(i,-20,t+.03f))<.015f);
+            lo=fminf(lo,w);hi=fmaxf(hi,w);
+        }
+        assert(hi-lo>.075f);
+    }
     size_t dragon=0;
     for(int n=0;n<DLWPartCount;n++){
         DLWPart(m,n);assert(m->count && !m->overflow);
@@ -100,13 +128,13 @@ int main(void) {
     for(float aspect=1.4f;aspect<=2.6f;aspect+=.1f){
         float last=-100,wing=0;
         for(int i=0;i<=1800;i++){
-            float t=1.45f+i/120.f;
+            float t=.5f+14.f*i/1800.f;
             DLWCamera c=DLWCameraAt(t);
             DLWPose p=DLWFlight(t,aspect,c,10);
             float dx=c.aimX-c.x,dz=c.aimZ-c.z,n=hypotf(dx,dz);
             float d=((p.x-c.x)*dx+(p.z-c.z)*dz)/n;
             float x=(-(p.x-c.x)*dz+(p.z-c.z)*dx)/(n*d*2*tanf(DLWFov*.008726646f)*aspect)+.5f;
-            assert(d>29 && d<37 && p.y>14 && p.y<24);
+            assert(d>29 && d<37 && p.y>12 && p.y<24);
             assert(x>last && (i==0 || x-last<.001f));
             if(i==0)assert(x<-.09f);
             if(i==1800)assert(x>1.09f);

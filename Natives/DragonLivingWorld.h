@@ -4,19 +4,8 @@
 #include <stdlib.h>
 #include "DragonFlight.h"
 
-typedef NS_ENUM(NSInteger, DLWMode) { DLWDynamic, DLWStatic, DLWOff, DLWClassic };
-typedef NS_ENUM(NSInteger, DLWQuality) { DLWEco, DLWBalanced, DLWHigh };
-typedef NS_ENUM(NSInteger, DLWEnvironment) { DLWDay, DLWDusk, DLWNight, DLWAuto };
-static NSString *const DLWModeKey=@"dragon.home.dlw.mode";
-static NSString *const DLWQualityKey=@"dragon.home.dlw.quality";
-static NSString *const DLWEnvironmentKey=@"dragon.home.dlw.environment";
-
-static NSInteger DLWPref(NSString *key,NSInteger defaultValue,NSInteger maximum) {
-    NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
-    if(![prefs objectForKey:key])return defaultValue;
-    NSInteger value=[prefs integerForKey:key];
-    return value>=0 && value<=maximum?value:defaultValue;
-}
+typedef NS_ENUM(NSInteger, DLWQuality) { DLWEco, DLWBalanced, DLWHigh, DLWCool };
+enum { DLWDay, DLWDusk, DLWNight, DLWDawn };
 static UIColor *DLWRGB(uint32_t rgb) {
     return [UIColor colorWithRed:(rgb>>16)/255. green:((rgb>>8)&255)/255. blue:(rgb&255)/255. alpha:1];
 }
@@ -59,7 +48,7 @@ static NSString *const DLWCanopyShader=
      "    float phase = dlwX*0.23 + dlwZ*0.096 - dlwSeconds*1.84;\n"
      "    float gust = 0.68 + 0.32*sin(phase*0.39 + dlwZ*0.13);\n"
      "    float flutter = sin(phase*2.6 + _geometry.position.y*0.91);\n"
-     "    float swing = (0.11 + 0.31*sin(phase) + 0.066*flutter)*gust*bend;\n"
+     "    float swing = (0.05 + 0.13*sin(phase) + 0.075*flutter)*gust*bend;\n"
      "    _geometry.position.x += swing;\n"
      "    _geometry.position.z += swing*0.34 + bend*0.045*cos(phase*1.6);\n"
      "    _geometry.position.y -= swing*swing*0.19;\n"
@@ -113,19 +102,22 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 @property(nonatomic,strong) CAGradientLayer *sky;
 @property(nonatomic,strong) CALayer *sunDisc,*stars;
 @property(nonatomic,strong) CAGradientLayer *glow;
-@property(nonatomic,weak) UIImageView *nightGrass;
+@property(nonatomic,strong) NSArray<SCNNode *> *trees,*motes;
+@property(nonatomic,strong) SCNNode *meadow;
+@property(nonatomic) CGFloat contact,phase,night,flightStart;
+@property(nonatomic) NSInteger localMinute;
 @property(nonatomic,strong) NSTimer *clock;
-@property(nonatomic) CGFloat elapsed,riseTime,lastPaletteTime;
+@property(nonatomic) CGFloat elapsed,riseTime;
 @property(nonatomic) CFTimeInterval lastTick;
-@property(nonatomic) NSInteger quality,environment;
+@property(nonatomic) NSInteger quality;
 @property(nonatomic) BOOL settling;
 - (BOOL)available;
 - (void)paintAtmosphere:(BOOL)transition;
 - (void)applyFrame;
 - (void)revealTerrain;
 - (void)tapSky:(CGPoint)point;
-- (void)attachGrass:(UIImageView *)grass;
-- (void)configureQuality:(NSInteger)quality environment:(NSInteger)environment;
+- (void)syncMinute:(NSInteger)minute;
+- (void)configureQuality:(NSInteger)quality;
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle;
 @end
 
@@ -135,7 +127,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     if(!(self=[super initWithFrame:frame]))return nil;
     self.userInteractionEnabled=NO; self.accessibilityElementsHidden=YES;
     self.clipsToBounds=YES; self.backgroundColor=DLWRGB(0x211b36);
-    _quality=-1; _environment=-1; _lastPaletteTime=-100; _settling=YES;
+    _quality=-1; _localMinute=-1; _contact=.87; _settling=YES; _pendingRise=YES;
     _sky=[CAGradientLayer layer];
     _sky.locations=@[@0,@.28,@.47,@1];
     [self.layer addSublayer:_sky];
@@ -185,14 +177,26 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     horizon.castsShadow=NO;
     [scene.rootNode addChildNode:horizon];
     DLWMap map;DLWPrepareMap(&map);
+    NSMutableArray *trees=[NSMutableArray array];
     NSMutableArray *chunks=[NSMutableArray arrayWithCapacity:DLWAcross*DLWDepth];
     for(int row=0;row<DLWDepth;row++)for(int col=0;col<DLWAcross;col++) {
-        DLWBuildChunkFromMap(mesh,&map,row,col);
+        DLWBuildTerrain(mesh,&map,row,col,false);
         SCNGeometry *geometry=DLWGeometry(mesh,ground);
         if(!geometry){free(mesh);_renderer=nil;return self;}
         SCNNode *chunk=[SCNNode nodeWithGeometry:geometry];
         [scene.rootNode addChildNode:chunk];[chunks addObject:chunk];
+        // Pivot at the foot, in the same chunk that carries the tree upward.
+        for(int j=0;j<DLWCell;j++)for(int i=0;i<DLWCell;i++){
+            int x=col*DLWCell+i,z=row*DLWCell+j;
+            if(!map.tree[z][x])continue;
+            mesh->count=0;mesh->overflow=false;
+            DLWTree(mesh,0,0,0,DLWHash(x+97,z-37));
+            SCNNode *tree=[SCNNode nodeWithGeometry:DLWGeometry(mesh,ground)];
+            tree.position=SCNVector3Make(x-DLWWidth*.5f+.5f,map.height[z][x],-z-.5f);
+            [chunk addChildNode:tree];[trees addObject:tree];
+        }
     }
+    _trees=[trees copy];
     _chunks=[chunks copy];
     NSMutableArray *clouds=[NSMutableArray array];
     for(int i=0;i<DLWCloudCount;i++){
@@ -220,10 +224,25 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         if(i==DLWFlame)part.position=SCNVector3Make(11.8,2.35,0);
         [parent addChildNode:part];[parts addObject:part];
     }
-    _drake=[parts copy];free(mesh);
+    _drake=[parts copy];
+    DLWMeadow(mesh);
+    _meadow=[SCNNode nodeWithGeometry:DLWGeometry(mesh,ground)];
+    _meadow.castsShadow=NO;
+    free(mesh);
     _cameraNode=[SCNNode node];_cameraNode.camera=[SCNCamera camera];
     _cameraNode.camera.fieldOfView=DLWFov;_cameraNode.camera.zNear=.75;_cameraNode.camera.zFar=196;
+    [_cameraNode addChildNode:_meadow];
     [scene.rootNode addChildNode:_cameraNode];
+    SCNBox *spark=[SCNBox boxWithWidth:.034 height:.034 length:.034 chamferRadius:0];
+    SCNMaterial *light=[SCNMaterial material];
+    light.diffuse.contents=DLWRGB(0xffe289);
+    light.lightingModelName=SCNLightingModelConstant;spark.firstMaterial=light;
+    NSMutableArray *motes=[NSMutableArray array];
+    for(int i=0;i<12;i++){
+        SCNNode *mote=[SCNNode nodeWithGeometry:spark];mote.castsShadow=NO;
+        [_cameraNode addChildNode:mote];[motes addObject:mote];
+    }
+    _motes=[motes copy];
     _ambientNode=[SCNNode node];_ambientNode.light=[SCNLight light];_ambientNode.light.type=SCNLightTypeAmbient;
     _sunNode=[SCNNode node];_sunNode.light=[SCNLight light];_sunNode.light.type=SCNLightTypeDirectional;
     _sunNode.light.shadowMapSize=CGSizeMake(512,512);
@@ -234,7 +253,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     _sunNode.light.shadowColor=[UIColor colorWithWhite:0 alpha:.35];
     [scene.rootNode addChildNode:_ambientNode];[scene.rootNode addChildNode:_sunNode];
     view.scene=scene;view.pointOfView=_cameraNode;
-    [self configureQuality:DLWBalanced environment:DLWDusk];
+    [self configureQuality:DLWBalanced];
     [self applyFrame];
     return self;
 }
@@ -250,13 +269,22 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [CATransaction commit];
     [self paintAtmosphere:NO];
 }
-- (void)attachGrass:(UIImageView *)grass {
-    self.nightGrass=grass;
-    [self paintAtmosphere:NO];
+- (void)setContact:(CGFloat)contact {
+    _contact=contact;
+    [SCNTransaction begin];[SCNTransaction setAnimationDuration:0];
+    self.meadow.position=SCNVector3Make(0,DLWFootPlane(contact),0);
+    [SCNTransaction commit];
+}
+- (void)syncMinute:(NSInteger)minute {
+    if(minute==self.localMinute)return;
+    BOOL initial=self.localMinute<0;
+    self.localMinute=minute;
+    self.phase=DLWCivilPhase((int)minute);
+    [self paintAtmosphere:!initial && !UIAccessibilityIsReduceMotionEnabled()];
 }
 - (void)paintAtmosphere:(BOOL)transition {
-    if(!self.renderer || self.environment<0)return;
-    CGFloat phase=self.environment==DLWAuto?fmod(1+self.elapsed/52,4):self.environment;
+    if(!self.renderer || self.localMinute<0)return;
+    CGFloat phase=self.phase;
     NSUInteger a=(NSUInteger)phase,b=(a+1)%4;
     CGFloat f=phase-a;f=f*f*(3-2*f);
     DLWLight first=DLWLighting[a],next=DLWLighting[b];
@@ -269,7 +297,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         (id)horizon.CGColor,(id)horizon.CGColor];
     self.glow.colors=@[(id)[sun colorWithAlphaComponent:.91].CGColor,(id)[sun colorWithAlphaComponent:.26].CGColor,
         (id)[sun colorWithAlphaComponent:0].CGColor];
-    self.stars.opacity=(float)night;self.nightGrass.alpha=night;
+    self.stars.opacity=(float)night;self.night=night;
     self.sunDisc.backgroundColor=DLWMix(first.disc,next.disc,f).CGColor;
     self.sunDisc.shadowColor=sun.CGColor;
     self.glow.position=self.sunDisc.position=CGPointMake(self.bounds.size.width*DLWSunX,
@@ -287,14 +315,17 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     if(!self.renderer)return;
     if(!self.clock.valid){self.pendingRise=YES;return;}
     self.pendingRise=NO;
-    self.riseTime=0;self.lastTick=0;
+    self.riseTime=0;self.lastTick=0;self.flightStart=self.elapsed;self.lastBreath=-10;
     self.settling=YES;[self applyFrame];
 }
 - (void)tapSky:(CGPoint)point {
-    if(!self.clock.valid || self.drake[DLWBody].hidden)return;
+    if(!self.clock.valid)return;
     SCNVector3 center=[self.renderer projectPoint:self.drake[DLWBody].position];
-    if(hypot(point.x-center.x,point.y-center.y)<MAX(32,self.bounds.size.height*.15))
+    if(!self.drake[DLWBody].hidden && hypot(point.x-center.x,point.y-center.y)<MAX(32,self.bounds.size.height*.15)){
         self.lastBreath=self.elapsed;
+    }else if(self.drake[DLWBody].hidden){
+        self.flightStart=self.elapsed-.5;
+    }
 }
 - (void)applyFrame {
     if(!self.renderer)return;
@@ -304,9 +335,28 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     self.cameraNode.position=SCNVector3Make(camera.x,camera.y,camera.z);
     [self.cameraNode lookAt:SCNVector3Make(camera.aimX,camera.aimY,camera.aimZ)];
     [self.terrain setValue:@(t) forKey:@"dlwSeconds"];
-    DLWPose pose=DLWFlight(t,self.bounds.size.width/MAX(1,self.bounds.size.height),camera,t-self.lastBreath);
+    // Coherent gusts across the valley, independent of the leaf shader.
+    for(SCNNode *tree in self.trees){
+        SCNVector3 foot=tree.position;
+        float bend=DLWWind(foot.x,foot.z,t);
+        SCNMatrix4 shear=SCNMatrix4Identity;
+        shear.m21=bend;shear.m23=.36f*bend;
+        shear.m41=foot.x;shear.m42=foot.y;shear.m43=foot.z;
+        tree.transform=shear;
+    }
+    for(int i=0;i<12;i++){
+        SCNNode *mote=self.motes[i];
+        float life=fmodf(t*.16f+i*.384f,1.f);
+        float pulse=sinf(life*3.141593f);
+        float size=pulse*(.32f+.78f*self.night)*(.76f+.23f*cosf(t*3+i));
+        mote.position=SCNVector3Make((i%2?-1:1)*(1.15f+(i%6)*.61f)+.35f*sinf(t*.64f+i),
+            -1.62f+life*1.30f+.12f*sinf(1.85f*t+i),-5.9f);
+        mote.scale=SCNVector3Make(size,size,size);
+    }
+    float flight=t-self.flightStart;
+    DLWPose pose=DLWFlight(flight,self.bounds.size.width/MAX(1,self.bounds.size.height),camera,t-self.lastBreath);
     SCNNode *body=self.drake[DLWBody];
-    body.hidden=fmodf(t,23.f)<1.45f || fmodf(t,23.f)>16.45f;
+    body.hidden=fmodf(flight,18.f)<.5f || fmodf(flight,18.f)>14.5f;
     if(!body.hidden){
         body.position=SCNVector3Make(pose.x,pose.y,pose.z);
         body.scale=SCNVector3Make(pose.scale,pose.scale,pose.scale);
@@ -323,10 +373,13 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         float rise=(float)self.riseTime;
         NSUInteger index=0;
         for(SCNNode *chunk in self.chunks){
-            chunk.position=SCNVector3Make(0,DLWOffset(rise,(int)(index/DLWAcross),(int)(index%DLWAcross)),0);
+            float y=DLWRise(rise,(int)(index/DLWAcross),(int)(index%DLWAcross));
+            chunk.scale=SCNVector3Make(1,y,1);
+            chunk.position=SCNVector3Make(0,.35f*(1-y),0);
             index++;
         }
-        if(rise>=2.2f)self.settling=NO;
+        self.renderer.alpha=DLWRevealAlpha(rise);
+        if(rise>=DLWRiseDuration)self.settling=NO;
     }
     int i=0;
     for(SCNNode *cloud in self.clouds){
@@ -334,23 +387,18 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         cloud.position=SCNVector3Make(xyz[0],xyz[1],xyz[2]);
     }
     [SCNTransaction commit];
-    if(self.environment==DLWAuto && self.elapsed-self.lastPaletteTime>=.15){
-        self.lastPaletteTime=self.elapsed;[self paintAtmosphere:NO];
-    }
+    [self.renderer setNeedsDisplay];
 }
-- (void)configureQuality:(NSInteger)quality environment:(NSInteger)environment {
+- (void)configureQuality:(NSInteger)quality {
     if(!self.renderer)return;
     if(self.quality!=quality){
         [self.clock invalidate];self.clock=nil;self.lastTick=0;
         self.quality=quality;
         CGFloat scale=self.window.screen.scale?:UIScreen.mainScreen.scale;
-        self.renderer.contentScaleFactor=MAX(1,scale*(quality==DLWEco?.53:quality==DLWBalanced?.70:.85));
-        self.renderer.preferredFramesPerSecond=quality==DLWEco?20:quality==DLWBalanced?30:60;
+        self.renderer.contentScaleFactor=MAX(1,scale*(quality==DLWCool?.38:quality==DLWEco?.53:quality==DLWBalanced?.70:.85));
+        self.renderer.preferredFramesPerSecond=quality==DLWCool?10:quality==DLWEco?20:quality==DLWBalanced?30:60;
         self.renderer.antialiasingMode=quality==DLWHigh?SCNAntialiasingModeMultisampling2X:SCNAntialiasingModeNone;
         self.sunNode.light.castsShadow=quality==DLWHigh;
-    }
-    if(self.environment!=environment){
-        BOOL initial=self.environment<0;self.environment=environment;[self paintAtmosphere:!initial && !UIAccessibilityIsReduceMotionEnabled()];
     }
 }
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle {
@@ -359,20 +407,24 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     if(settle && self.settling){
         self.settling=NO;
         [SCNTransaction begin];[SCNTransaction setAnimationDuration:0];
-        for(SCNNode *chunk in self.chunks)chunk.position=SCNVector3Make(0,0,0);
+        for(SCNNode *chunk in self.chunks){
+            chunk.position=SCNVector3Make(0,0,0);chunk.scale=SCNVector3Make(1,1,1);
+        }
+        self.renderer.alpha=1;
         [SCNTransaction commit];
     }
     if(!animate){
         [self.clock invalidate];self.clock=nil;self.lastTick=0;
-        self.renderer.playing=NO;return;
+        self.renderer.rendersContinuously=NO;self.renderer.playing=NO;return;
     }
     if(self.clock.valid)return;
-    self.renderer.playing=YES;
+    // Keep SceneKit rendering at the capped rate while the Home is visible.
+    self.renderer.rendersContinuously=self.quality!=DLWCool;self.renderer.playing=YES;
     __weak DragonLivingWorld *world=self;
     NSTimer *timer=[NSTimer timerWithTimeInterval:1.0/MAX(1,self.renderer.preferredFramesPerSecond)
         repeats:YES block:^(NSTimer *tick) {
         DragonLivingWorld *view=world;
-        if(!view || !view.window || view.hidden){[tick invalidate];view.clock=nil;view.renderer.playing=NO;return;}
+        if(!view || !view.window || view.hidden){[tick invalidate];view.clock=nil;view.renderer.rendersContinuously=NO;view.renderer.playing=NO;return;}
         CFTimeInterval now=CACurrentMediaTime();
         if(view.lastTick>0){
             CFTimeInterval dt=MIN(.12,now-view.lastTick);

@@ -11,6 +11,7 @@
 #import "LauncherProfilesViewController.h"
 #import "DragonGlassStyle.h"
 #import "DragonLobby.h"
+#import "DragonAccountSkin.h"
 #import "DragonValley.h"
 #import "DragonLivingWorld.h"
 #import "SceneDelegate.h"
@@ -335,7 +336,7 @@ static UIColor *DragonPanel(void) {
 }
 
 // Read only the standard skin from a previously installed vanilla client.
-// User-imported skins always win. No download or writes inside the game directory.
+// Imported skins take precedence for local accounts only. No download or writes inside the game directory.
 static UIImage *DragonClientSkin(NSString *gameDir) {
     for(NSString *version in @[@"1.7.10",@"1.20.1"]){
         NSString *jar=[gameDir stringByAppendingPathComponent:
@@ -404,6 +405,130 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [b addTarget:self action:@selector(choose:) forControlEvents:UIControlEventPrimaryActionTriggered];
     return b;
 }
+- (BOOL)showsEmoteGrid {
+    return self.rows.count==6 && [self.title isEqualToString:@"Emotes"];
+}
+
+// One static illustration per button, in the same order as showGestures:.
+// Local pixel art follows the classic lobby palette, independent of account data.
+- (UIImage *)emoteIllustration:(NSInteger)pose {
+    UIGraphicsImageRenderer *renderer=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(64,64)];
+    return [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        CGContextRef g=context.CGContext;
+        void (^box)(CGFloat,CGFloat,CGFloat,CGFloat,unsigned)=
+        ^(CGFloat x,CGFloat y,CGFloat w,CGFloat h,unsigned rgb) {
+            CGContextSetRGBFillColor(g,((rgb>>16)&255)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.,1);
+            CGContextFillRect(g,CGRectMake(x,y,w,h));
+        };
+        // Shoulder angles, hip angles, lift and tilt in the local drawing plane.
+        static const struct { CGFloat left,right,legL,legR,lift,tilt; } poses[]={
+            {2.52,-.12,.04,-.05,0,-.06}, {2.22,-2.22,.15,-.51,2,0},
+            {1.46,-.44,.74,-.12,0,.19}, {.12,-.14,.07,-.06,0,0},
+            {2.87,-2.87,.22,-.22,4,0}, {.12,-1.09,.08,-.09,0,.09}
+        };
+        CGFloat cx=pose==5?24:32;
+        box(cx-10,42,20,2,0x1a1118);
+        CGContextSaveGState(g);
+        CGContextTranslateCTM(g,cx,29-poses[pose].lift);
+        for(int side=-1;side<=1;side+=2){
+            CGContextSaveGState(g);
+            CGContextTranslateCTM(g,side*2,0);
+            CGContextRotateCTM(g,side<0?poses[pose].legL:poses[pose].legR);
+            box(-2,-1,4,12,side<0?0x484352:0x333142);
+            box(-2,11,4,2,0xaca2a4);
+            CGContextRestoreGState(g);
+        }
+        CGContextRotateCTM(g,poses[pose].tilt);
+        for(int side=-1;side<=1;side+=2){
+            CGContextSaveGState(g);
+            CGContextTranslateCTM(g,side*6,-10);
+            CGContextRotateCTM(g,side<0?poses[pose].left:poses[pose].right);
+            box(-2,-2,4,5,0xba2535);
+            box(-2,3,4,5,0x2a2934);box(-2,8,4,2,0xd8956c);
+            box(-2,9,4,1,0xb87551);
+            CGContextRestoreGState(g);
+        }
+        box(-4,-12,8,12,0x33303b);
+        box(-4,-9,1,9,0x252331);
+        box(-2,-12,4,3,0xf3efea);box(-1,-11,2,6,0xd22c33);
+        CGContextTranslateCTM(g,pose==3?1:0,-16);
+        if(pose==2)CGContextRotateCTM(g,-.38);
+        box(-5,-5,10,10,0x60392a);
+        CGFloat face=pose==3?-2:-5;
+        box(face,-2,5-face,7,0xe4a477);
+        box(face,-2,1,1,0x60392a);
+        box(face+1,0,2,1,0xffffff);
+        box(face+2,0,1,1,0x494286);
+        box(2,0,2,1,0xffffff);
+        box(pose==3?3:2,0,1,1,0x494286);
+        box(face+2,3,2-face,2,0x633627);
+        box(face+3,3,-face,1,0xb87551);
+        CGContextRestoreGState(g);
+
+        if(pose==0){ // wave
+            box(16,7,2,4,0xff655c);box(12,12,3,2,0xe4c29f);
+        }else if(pose==1){ // confetti
+            for(int side=-1;side<=1;side+=2){
+                box(31+side*11,5,2,3,0xe4c29f);box(31+side*19,10,2,2,0xff655c);
+                box(31+side*17,18,2,3,0xe4c29f);
+            }
+        }else if(pose==2){ // eighth note
+            box(46,8,2,9,0xe4c29f);box(48,8,4,3,0xe4c29f);box(43,15,5,3,0xe4c29f);
+        }else if(pose==3){ // sight line
+            box(41,11,5,2,0xe4c29f);box(40,7,3,2,0xff655c);
+        }else if(pose==4){ // speed lines
+            box(20,30,2,8,0xff655c);box(42,30,2,8,0xff655c);
+        }else{ // companion with upright ears, muzzle and red collar
+            box(36,42,19,2,0x1a1118);
+            box(41,33,10,7,0xaba6a5);box(48,31,6,3,0xd3ccc8);
+            box(41,39,3,3,0xeae6df);box(48,39,3,3,0xeae6df);
+            box(38,21,3,6,0xaba6a5);box(47,21,3,6,0xaba6a5);
+            box(38,25,12,9,0xeae6df);box(39,28,2,2,0x251c21);box(46,28,2,2,0x251c21);
+            box(40,34,9,2,0xd91620);box(40,30,7,4,0xb7b0ab);box(42,30,3,2,0x251c21);
+        }
+    }];
+}
+- (UIButton *)emoteButton:(NSInteger)index {
+    NSArray *labels=@[@"Acenar",@"Festa",@"Dançar",@"Olhar",@"Pular",@"Cachorro"];
+    UIButton *button=[UIButton buttonWithType:UIButtonTypeCustom];
+    button.tag=index;
+    button.accessibilityLabel=self.rows[index];
+    button.accessibilityIdentifier=[NSString stringWithFormat:@"dragon.emote.%ld",(long)index];
+    [button setTitle:labels[index] forState:UIControlStateNormal];
+    [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [button setTitleColor:[UIColor colorWithWhite:1 alpha:.6] forState:UIControlStateHighlighted];
+    button.titleLabel.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    button.titleLabel.adjustsFontSizeToFitWidth=YES;
+    button.titleLabel.minimumScaleFactor=.72;
+    button.contentVerticalAlignment=UIControlContentVerticalAlignmentBottom;
+    button.contentEdgeInsets=UIEdgeInsetsMake(0,4,5,4);
+    button.backgroundColor=[UIColor colorWithRed:.22 green:.105 blue:.13 alpha:1];
+    button.layer.cornerRadius=13;
+    button.layer.borderWidth=1;
+    button.layer.borderColor=[DragonRed() colorWithAlphaComponent:.68].CGColor;
+    [button setBackgroundImage:[self emoteIllustration:index] forState:UIControlStateNormal];
+    [button addTarget:self action:@selector(choose:) forControlEvents:UIControlEventPrimaryActionTriggered];
+    return button;
+}
+- (void)layoutEmotesInRect:(CGRect)r {
+    CGFloat gap=8;
+    NSInteger columns=(r.size.height<272 && r.size.width>=544)?6:3;
+    NSInteger rows=6/columns;
+    CGFloat widthLimit=(r.size.width-40-gap*(columns-1))/columns;
+    CGFloat heightLimit=(r.size.height-104-gap*(rows-1))/rows;
+    CGFloat side=floor(MIN(136,MIN(widthLimit,MAX(80,heightLimit))));
+    CGFloat gridWidth=columns*side+(columns-1)*gap;
+    CGFloat gridHeight=rows*side+(rows-1)*gap;
+    CGFloat w=gridWidth+24,h=MIN(gridHeight+92,r.size.height-12);
+    self.card.frame=CGRectMake(CGRectGetMidX(r)-w/2,CGRectGetMidY(r)-h/2,w,h);
+    self.heading.frame=CGRectMake(12,0,gridWidth,34);
+    self.list.frame=CGRectMake(12,34,gridWidth,h-92);
+    self.list.contentSize=CGSizeMake(gridWidth,gridHeight);
+    for(UIView *button in self.list.subviews)if([button isKindOfClass:UIButton.class]){
+        button.frame=CGRectMake((button.tag%columns)*(side+gap),(button.tag/columns)*(side+gap),side,side);
+    }
+    self.cancel.frame=CGRectMake(12,h-51,gridWidth,44);
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.accessibilityIdentifier=@"dragon.lobby.choices";
@@ -418,12 +543,25 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [self.card addSubview:self.heading];
     self.list=[UIScrollView new];[self.card addSubview:self.list];
     self.list.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
-    for(NSInteger i=0;i<self.rows.count;i++)[self.list addSubview:[self row:self.rows[i] index:i]];
+    BOOL grid=[self showsEmoteGrid];
+    if(grid){
+        self.view.accessibilityViewIsModal=YES;
+        self.heading.accessibilityTraits|=UIAccessibilityTraitHeader;
+        self.list.delaysContentTouches=NO;
+    }
+    for(NSInteger i=0;i<self.rows.count;i++){
+        UIButton *item=grid?[self emoteButton:i]:[self row:self.rows[i] index:i];
+        [self.list addSubview:item];
+    }
     self.cancel=[self row:@"Voltar   ·   B" index:-1];[self.card addSubview:self.cancel];
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGRect r=self.view.safeAreaLayoutGuide.layoutFrame;
+    if([self showsEmoteGrid]){
+        [self layoutEmotesInRect:r];
+        return;
+    }
     CGFloat w=MIN(322,r.size.width-20), h=MIN(100+48*self.rows.count,r.size.height-12);
     self.card.frame=CGRectMake(CGRectGetMidX(r)-w/2,CGRectGetMidY(r)-h/2,w,h);
     self.heading.frame=CGRectMake(12,0,w-24,40);
@@ -438,29 +576,27 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 @interface DragonHomeViewController () <UIScrollViewDelegate, UIDocumentPickerDelegate>
 @property(nonatomic,copy) NSString *displayedSkinKey,*importSkinKey,*skinDirectory;
 @property(nonatomic) NSUInteger skinGeneration;
+@property(nonatomic,strong) NSCache<NSString *,DragonAccountSkin *> *accountSkinCache;
+@property(nonatomic,strong) DragonSkinRequest *accountSkinRequest;
 @property(nonatomic,strong) UIButton *skinButton,*packButton;
 @property(nonatomic) BOOL lobbyVisible;
 @property(nonatomic, weak) UIStackView *dragonHomeBody;
 @property(nonatomic,strong) UIView *lobby;
 @property(nonatomic,strong) UIScrollView *classicScroll;
 @property(nonatomic,strong) DragonLobbyAvatar *figure;
-@property(nonatomic,strong) DragonValley *scenery;
+@property(nonatomic,strong) UIView *scenery;
 @property(nonatomic,strong) DragonLivingWorld *livingWorld;
 @property(nonatomic) BOOL livingWorldUnavailable;
-@property(nonatomic,strong) UIImageView *ground,*nightGrass;
+@property(nonatomic,strong) UILabel *homeClock;
+@property(nonatomic,strong) NSTimer *minuteTimer;
+@property(nonatomic) CGFloat groundContact;
 @property(nonatomic,strong) UIImageView *mark;
 @property(nonatomic,copy) NSString *displayedNick;
 @property(nonatomic,strong) CAGradientLayer *shade;
 @property(nonatomic,strong) UIView *routeBar,*launchCard;
 @property(nonatomic,strong) UILabel *wordmark,*versionLine;
-@property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*sceneButton,*pick,*start;
+@property(nonatomic,strong) UIButton *accountShortcut,*gestureButton,*pick,*start;
 @property(nonatomic,strong) NSArray<UIButton *> *shortcuts;
-@property(nonatomic) NSInteger sceneIndex;
-
-@property(nonatomic, strong) NSLayoutConstraint *bannerHeight;
-@property(nonatomic, strong) UIScrollView *landscapeScroll;
-@property(nonatomic, strong) UIPageControl *landscapePages;
-@property(nonatomic) CGFloat landscapeWidth;
 @property(nonatomic, strong) UIButton *modpacksButton;
 @property(nonatomic, strong) UIButton *detailsToggle;
 @property(nonatomic, strong) UIView *modpacksDetails;
@@ -625,105 +761,6 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     return row;
 }
 
-- (UIView *)landscapeCarousel {
-    NSArray<NSString *> *assets = @[@"DragonHomeSunset", @"DragonHomeForest", @"DragonHomeNight"];
-    UIScrollView *scroll = [UIScrollView new];
-    scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    scroll.pagingEnabled = YES;
-    scroll.showsHorizontalScrollIndicator = NO;
-    scroll.showsVerticalScrollIndicator = NO;
-    scroll.directionalLockEnabled = YES;
-    scroll.alwaysBounceVertical = NO;
-    scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-    scroll.delegate = self;
-    self.landscapeScroll = scroll;
-    UIStackView *pages = [UIStackView new];
-    pages.axis = UILayoutConstraintAxisHorizontal;
-    pages.spacing = 0;
-    pages.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:pages];
-    [NSLayoutConstraint activateConstraints:@[
-        [pages.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
-        [pages.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
-        [pages.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
-        [pages.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
-        [pages.heightAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.heightAnchor]
-    ]];
-    for (NSString *asset in assets) {
-        UIImageView *image = [[UIImageView alloc] initWithImage:[UIImage imageNamed:asset]];
-        image.backgroundColor = DragonPanel();
-        image.contentMode = UIViewContentModeScaleAspectFill;
-        image.clipsToBounds = YES;
-        image.isAccessibilityElement = NO;
-        // The artwork is high resolution; its intrinsic size must not expand the carousel.
-        [image setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
-        [image setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
-        [image setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-        [pages addArrangedSubview:image];
-        [image.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor].active = YES;
-    }
-    UIView *container = [UIView new];
-    container.backgroundColor = DragonPanel();
-    container.layer.cornerRadius = 22;
-    container.layer.cornerCurve = kCACornerCurveContinuous;
-    container.clipsToBounds = YES;
-    [container addSubview:scroll];
-
-    UIView *shade = [UIView new];
-    shade.translatesAutoresizingMaskIntoConstraints = NO;
-    shade.backgroundColor = [UIColor colorWithWhite:0 alpha:0.43];
-    shade.userInteractionEnabled = NO;
-    [container addSubview:shade];
-    UILabel *title = [self label:@"Minecraft Java" style:UIFontTextStyleTitle2 color:UIColor.whiteColor];
-    UIStackView *caption = [self column:@[title] spacing:0];
-    caption.translatesAutoresizingMaskIntoConstraints = NO;
-    caption.userInteractionEnabled = NO;
-    [shade addSubview:caption];
-    UIPageControl *dots = [UIPageControl new];
-    dots.translatesAutoresizingMaskIntoConstraints = NO;
-    dots.numberOfPages = assets.count;
-    dots.currentPageIndicatorTintColor = UIColor.whiteColor;
-    dots.pageIndicatorTintColor = [UIColor colorWithWhite:1 alpha:0.40];
-    dots.accessibilityLabel = localize(@"dragon.landscape_pages", nil);
-    [dots addTarget:self action:@selector(landscapePageChanged:) forControlEvents:UIControlEventValueChanged];
-    self.landscapePages = dots;
-    [container addSubview:dots];
-    // Prefer a compact banner but allow it to grow for accessibility text sizes.
-    NSLayoutConstraint *compactHeight = [container.heightAnchor constraintEqualToConstant:180];
-    self.bannerHeight = compactHeight;
-    compactHeight.priority = 999;
-    compactHeight.active = YES;
-    [NSLayoutConstraint activateConstraints:@[
-        [container.heightAnchor constraintGreaterThanOrEqualToConstant:104],
-        [scroll.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-        [scroll.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [scroll.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [shade.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-        [shade.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [shade.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [caption.leadingAnchor constraintEqualToAnchor:shade.leadingAnchor constant:15],
-        [caption.trailingAnchor constraintEqualToAnchor:shade.trailingAnchor constant:-15],
-        [caption.topAnchor constraintEqualToAnchor:shade.topAnchor constant:10],
-        [caption.bottomAnchor constraintEqualToAnchor:dots.topAnchor constant:-2],
-        [dots.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [dots.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-2],
-        [dots.heightAnchor constraintEqualToConstant:30],
-        [shade.topAnchor constraintGreaterThanOrEqualToAnchor:container.topAnchor]
-    ]];
-    return container;
-}
-
-- (void)landscapePageChanged:(UIPageControl *)sender {
-    CGFloat width = self.landscapeScroll.bounds.size.width;
-    [self.landscapeScroll setContentOffset:CGPointMake(width * sender.currentPage, 0)
-        animated:!UIAccessibilityIsReduceMotionEnabled()];
-}
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
-    if (scrollView != self.landscapeScroll || scrollView.bounds.size.width <= 0) return;
-    NSInteger page = (NSInteger)round(scrollView.contentOffset.x / scrollView.bounds.size.width);
-    self.landscapePages.currentPage = MAX(0, MIN(self.landscapePages.numberOfPages - 1, page));
-}
 - (UIButton *)lobbyButton:(NSString *)name icon:(NSString *)icon action:(SEL)action {
     UIButton *btn=[UIButton buttonWithType:UIButtonTypeSystem];
     btn.accessibilityLabel=name;
@@ -743,6 +780,8 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         btn.layer.borderWidth=0;btn.backgroundColor=UIColor.clearColor;
         if(action!=@selector(openControls) && action!=@selector(openProfiles) && action!=@selector(openModpacks)){
             [btn insertSubview:tile atIndex:0];
+            // Keep system symbols above the backing tile after UIKit relayout.
+            tile.layer.zPosition=-1;
         }else{
             btn.titleLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
             btn.titleLabel.adjustsFontSizeToFitWidth=YES;btn.titleLabel.minimumScaleFactor=.8;
@@ -774,27 +813,22 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.lobby.backgroundColor=[UIColor colorWithRed:.18 green:.15 blue:.37 alpha:1];
     [self.view addSubview:self.lobby];
     self.lobby.clipsToBounds=YES;
-    NSInteger saved=[NSUserDefaults.standardUserDefaults integerForKey:@"dragon.home.scene"];
-    self.sceneIndex=(saved>=0 && saved<3)?saved:0;
     for(NSString *name in @[UIApplicationWillResignActiveNotification,UIApplicationDidEnterBackgroundNotification,
         UIApplicationDidBecomeActiveNotification,UISceneDidActivateNotification,UISceneWillDeactivateNotification,
         UIWindowDidBecomeKeyNotification,@"DragonIntroVisibilityChanged",
+        UIApplicationSignificantTimeChangeNotification,NSSystemTimeZoneDidChangeNotification,
         NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
         UIAccessibilityReduceMotionStatusDidChangeNotification]){
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(skyChanged:) name:name object:nil];
     }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(accountChanged:) name:@"DragonLobbyAccountChanged" object:nil];
-    self.scenery=[[DragonValley alloc] initWithFrame:self.lobby.bounds];
-    self.scenery.contentMode=UIViewContentModeScaleAspectFill;self.scenery.clipsToBounds=YES;
+    self.scenery=[[UIView alloc] initWithFrame:self.lobby.bounds];
+    self.scenery.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     [self.lobby addSubview:self.scenery];
-    self.ground=[UIImageView new];self.ground.layer.magnificationFilter=kCAFilterNearest;
-    [self.lobby addSubview:self.ground];
-    self.nightGrass=[[UIImageView alloc] initWithFrame:self.ground.bounds];
-    self.nightGrass.layer.magnificationFilter=kCAFilterNearest;
-    self.nightGrass.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    self.nightGrass.hidden=YES;
-    [self.ground addSubview:self.nightGrass];
-    [self updateScenery];
+    UITapGestureRecognizer *sky=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapValley:)];
+    UITapGestureRecognizer *replay=[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(replayValley:)];
+    replay.numberOfTapsRequired=2;[sky requireGestureRecognizerToFail:replay];
+    [self.scenery addGestureRecognizer:sky];[self.scenery addGestureRecognizer:replay];
     self.shade=[CAGradientLayer layer];
     self.shade.colors=@[(id)[UIColor colorWithWhite:0 alpha:.17].CGColor,(id)[UIColor colorWithWhite:0 alpha:0].CGColor,(id)[UIColor colorWithRed:.05 green:.01 blue:.03 alpha:.18].CGColor];
     [self.scenery.layer addSublayer:self.shade];
@@ -824,8 +858,14 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         [self.lobby addGestureRecognizer:hover];
     }
     self.skinButton=[self lobbyButton:@"Skin do personagem" icon:@"person.crop.square" action:@selector(skinOptions:)];
+    self.skinButton.hidden=YES;
     self.gestureButton=[self lobbyButton:@"Emotes" icon:@"face.smiling" action:@selector(showGestures:)];
-    self.sceneButton=[self lobbyButton:@"Fundo e paisagem" icon:@"photo" action:@selector(openLivingWorldOptions)];
+    self.homeClock=[UILabel new];
+    self.homeClock.font=[UIFont monospacedDigitSystemFontOfSize:14 weight:UIFontWeightSemibold];
+    self.homeClock.textAlignment=NSTextAlignmentCenter;self.homeClock.textColor=UIColor.whiteColor;
+    self.homeClock.backgroundColor=[UIColor colorWithWhite:.05 alpha:.72];
+    self.homeClock.layer.cornerRadius=11;self.homeClock.clipsToBounds=YES;
+    [self.lobby addSubview:self.homeClock];
     self.accountShortcut=[self lobbyButton:@"Conta" icon:nil action:@selector(lobbyAccount:)];
     self.accountShortcut.layer.cornerRadius=0;
     self.accountShortcut.layer.borderWidth=0;
@@ -877,54 +917,129 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         if([note.name isEqualToString:UIApplicationDidEnterBackgroundNotification])
             self.livingWorld.pendingRise=YES;
         [self.livingWorld setAnimating:NO settle:NO];
-        self.figure.moving=NO;[self.scenery wind:NO];
-        [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
+        self.figure.moving=NO;
+        [self.minuteTimer invalidate];self.minuteTimer=nil;
         return;
     }
+    if([note.name isEqualToString:UIApplicationSignificantTimeChangeNotification] ||
+       [note.name isEqualToString:NSSystemTimeZoneDidChangeNotification]){
+        [self.minuteTimer invalidate];self.minuteTimer=nil;
+    }
     [self updatePan];
+}
+- (void)tapValley:(UITapGestureRecognizer *)tap {
+    [self.livingWorld tapSky:[tap locationInView:self.livingWorld]];
+}
+- (void)replayValley:(UITapGestureRecognizer *)tap {
+    if(self.livingWorld.clock.valid)[self.livingWorld revealTerrain];
+}
+- (void)syncHomeTime {
+    NSDate *now=NSDate.date;
+    NSDateComponents *local=[NSCalendar.autoupdatingCurrentCalendar
+        components:NSCalendarUnitHour|NSCalendarUnitMinute fromDate:now];
+    self.homeClock.text=[NSString stringWithFormat:@"%02ld:%02ld",(long)local.hour,(long)local.minute];
+    [self.livingWorld syncMinute:local.hour*60+local.minute];
+    if(self.minuteTimer.valid)return;
+    __weak DragonHomeViewController *home=self;
+    NSTimeInterval delay=60-fmod(now.timeIntervalSince1970,60)+.06;
+    self.minuteTimer=[NSTimer timerWithTimeInterval:delay repeats:NO block:^(NSTimer *timer){
+        DragonHomeViewController *owner=home;
+        if(!owner || owner.minuteTimer!=timer)return;
+        owner.minuteTimer=nil;
+        if(owner.lobbyVisible && owner.lobby.window && !owner.lobby.hidden)[owner syncHomeTime];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:self.minuteTimer forMode:NSRunLoopCommonModes];
 }
 - (void)updatePan {
     if(!self.scenery)return;
     NSProcessInfo *device=NSProcessInfo.processInfo;
-    CGFloat distance=floor(self.lobby.bounds.size.width*.056);
-    BOOL active=self.lobbyVisible && self.lobby.window && !self.lobby.hidden && distance>0 &&
+    BOOL visible=self.lobbyVisible && self.lobby.window && !self.lobby.hidden &&
+        self.lobby.bounds.size.width>0 && self.lobby.bounds.size.height>0 &&
         (self.lobby.window.windowScene ? self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive :
-         UIApplication.sharedApplication.applicationState==UIApplicationStateActive) &&
-        !UIAccessibilityIsReduceMotionEnabled() && device.thermalState<NSProcessInfoThermalStateCritical &&
-        ![self.dragonNav dragonHasDownload];
+         UIApplication.sharedApplication.applicationState==UIApplicationStateActive);
+    BOOL active=visible && !UIAccessibilityIsReduceMotionEnabled() &&
+        device.thermalState<NSProcessInfoThermalStateCritical && ![self.dragonNav dragonHasDownload];
     SceneDelegate *scene=(SceneDelegate *)self.lobby.window.windowScene.delegate;
     BOOL covered=[scene isKindOfClass:SceneDelegate.class] && scene.dragonIntroCoversHome;
-    // Keep the Core Animation rig alive when only the GPU needs a rest.
     self.figure.moving=active && !covered;
-    BOOL hot=device.thermalState>=NSProcessInfoThermalStateSerious;
-    [self updateLivingWorld:active && !covered && !hot];
-    active=active && !covered && !hot;
-    [self.scenery wind:active];
-    if(self.figure.moving && hot && !device.lowPowerModeEnabled)[self.scenery gentleWind];
-    if(self.scenery.landscapePresentation!=0){
-        [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
-        return;
+    if(!visible){
+        [self.minuteTimer invalidate];self.minuteTimer=nil;
+        [self.livingWorld setAnimating:NO settle:NO];return;
     }
-    CABasicAnimation *old=(CABasicAnimation *)[self.scenery.layer animationForKey:@"dragon.pan"];
-    if(active && old && [old.toValue doubleValue]==distance)return;
-    [self.scenery.layer removeAnimationForKey:@"dragon.pan"];
-    if(!active)return;
-    // Half a cycle to each edge, returning through the center without a jump.
-    CABasicAnimation *pan=[CABasicAnimation animationWithKeyPath:@"transform.translation.x"];
-    pan.fromValue=@(-distance);pan.toValue=@(distance);
-    pan.duration=22;pan.autoreverses=YES;pan.repeatCount=HUGE_VALF;pan.timeOffset=11;
-    pan.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-    [self.scenery.layer addAnimation:pan forKey:@"dragon.pan"];
+    [self updateLivingWorld:active && !covered];
+}
+- (BaseAuthenticator *)skinAccount {
+    NSString *name=getPrefObject(@"internal.selected_account");
+    if(![name isKindOfClass:NSString.class] || !name.length)return nil;
+    // current lazily loads the selected account on cold launch.
+    BaseAuthenticator *auth=BaseAuthenticator.current;
+    return [name isEqual:auth.authData[@"username"]]?auth:nil;
 }
 - (NSString *)skinKey {
-    NSString *account=getPrefObject(@"internal.selected_account");
-    return [@"dragon.home.skin." stringByAppendingString:account.length?account:@"-guest-"];
+    BaseAuthenticator *auth=[self skinAccount];
+    if(![auth isKindOfClass:LocalAuthenticator.class])return nil;
+    return [@"dragon.home.skin." stringByAppendingString:auth.authData[@"username"]];
+}
+- (NSString *)minecraftSkinUUID {
+    BaseAuthenticator *auth=[self skinAccount];
+    return [auth isKindOfClass:MicrosoftAuthenticator.class]?DragonSkinUUID(auth.authData[@"profileId"]):nil;
+}
+- (void)reloadAccountSkin:(NSString *)uuid {
+    if(!self.accountSkinCache){
+        self.accountSkinCache=[NSCache new];
+        self.accountSkinCache.countLimit=8;
+    }
+    DragonAccountSkin *cached=[self.accountSkinCache objectForKey:uuid];
+    if(![self.displayedSkinKey isEqual:uuid]){
+        self.displayedSkinKey=uuid;
+        self.figure.slimArms=cached.slim;
+        [self.figure applySkin:cached.image];
+    }
+    if(self.accountSkinRequest || cached.refreshAfter>NSProcessInfo.processInfo.systemUptime)return;
+    NSUInteger ticket=++self.skinGeneration;
+    __weak DragonHomeViewController *owner=self;
+    self.accountSkinRequest=[DragonSkinRequest new];
+    [self.accountSkinRequest start:uuid completion:^(DragonAccountSkin *result){
+        DragonHomeViewController *home=owner;
+        if(!home || home.skinGeneration!=ticket)return;
+        home.accountSkinRequest=nil;
+        if(![uuid isEqual:[home minecraftSkinUUID]])return;
+        DragonAccountSkin *entry=result?:cached?:[DragonAccountSkin new];
+        entry.refreshAfter=NSProcessInfo.processInfo.systemUptime+(result?600:60);
+        [home.accountSkinCache setObject:entry forKey:uuid];
+        if(result){
+            home.figure.slimArms=result.slim;
+            [home.figure applySkin:result.image];
+        }
+    }];
 }
 - (void)reloadSkin {
     NSString *key=[self skinKey];
+    self.skinButton.hidden=!key;
+    if(![self.importSkinKey isEqual:key])self.importSkinKey=nil;
+    NSString *uuid=key?nil:[self minecraftSkinUUID];
+    if(self.accountSkinRequest && ![self.displayedSkinKey isEqual:uuid]){
+        [self.accountSkinRequest cancel];
+        self.accountSkinRequest=nil;
+        ++self.skinGeneration;
+    }
+    if(uuid){
+        [self reloadAccountSkin:uuid];
+        return;
+    }
+    if(!key){
+        if(![self.displayedSkinKey isEqual:@"-unavailable-"]){
+            ++self.skinGeneration;
+            self.displayedSkinKey=@"-unavailable-";
+            self.figure.slimArms=NO;
+            [self.figure applySkin:nil];
+        }
+        return;
+    }
     const char *game=getenv("GAME_DIR");
     NSString *dir=game?[NSString stringWithUTF8String:game]:@"";
     if([self.displayedSkinKey isEqualToString:key] && [self.skinDirectory isEqualToString:dir])return;
+    self.figure.slimArms=NO;
     self.skinDirectory=dir;
     NSUInteger ticket=++self.skinGeneration;
     self.displayedSkinKey=key;
@@ -945,6 +1060,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 - (NSArray<NSData *> *)skinHistory {
     NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
     NSString *key=[self skinKey];
+    if(!key)return @[];
     NSMutableArray *history=[[prefs arrayForKey:[@"gallery." stringByAppendingString:key]] mutableCopy]?:[NSMutableArray array];
     NSData *current=[prefs dataForKey:key];
     if(current && ![history containsObject:current])[history insertObject:current atIndex:0];
@@ -961,6 +1077,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
 }
 - (void)skinOptions:(UIButton *)sender {
     NSString *account=[self skinKey];
+    if(!account)return;
     NSArray *saved=[self skinHistory];
     NSData *current=[NSUserDefaults.standardUserDefaults dataForKey:account];
     NSMutableArray *names=[@[@"Importar PNG  64×64 ou 64×32",@"Restaurar skin clássica"] mutableCopy];
@@ -1028,92 +1145,22 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     [sidebarViewController selectAccount:sender];
 }
 - (void)updateLivingWorld:(BOOL)active {
-    NSInteger mode=DLWPref(DLWModeKey,DLWDynamic,DLWClassic);
-    BOOL wantsWorld=mode==DLWDynamic || mode==DLWStatic;
     NSProcessInfo *device=NSProcessInfo.processInfo;
-    BOOL visible=self.lobbyVisible && self.lobby.window && !self.lobby.hidden &&
-        self.lobby.bounds.size.width>0 && self.lobby.bounds.size.height>0 &&
-        (self.lobby.window.windowScene?self.lobby.window.windowScene.activationState==UISceneActivationStateForegroundActive:
-         UIApplication.sharedApplication.applicationState==UIApplicationStateActive);
-    if(wantsWorld && visible && !self.livingWorld && !self.livingWorldUnavailable && ![self.dragonNav dragonHasDownload]){
+    if(!self.livingWorld && !self.livingWorldUnavailable && ![self.dragonNav dragonHasDownload]){
         DragonLivingWorld *world=[[DragonLivingWorld alloc] initWithFrame:self.lobby.bounds];
         if(world.available){
             world.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
             [self.lobby insertSubview:world belowSubview:self.scenery];self.livingWorld=world;
-            self.nightGrass.image=DLGrass(1);
-            __weak DragonLivingWorld *target=world;
-            __weak DragonValley *valley=self.scenery;
-            self.scenery.worldTap=^(CGPoint point){
-                [target tapSky:[valley convertPoint:point toView:target]];
-            };
-            [world attachGrass:self.nightGrass];
+            world.contact=self.groundContact?:.87;
         }else self.livingWorldUnavailable=YES;
     }
-    BOOL useWorld=wantsWorld && self.livingWorld!=nil;
-    self.livingWorld.hidden=!useWorld;
-    [self.scenery showLandscapePresentation:mode==DLWOff?2:useWorld?1:0];
-    self.ground.hidden=mode==DLWOff;
-    self.nightGrass.hidden=!useWorld;
-    self.scenery.stillFoliage=useWorld && mode==DLWStatic;
-    self.ground.image=useWorld?DLGrass(0):DLGrass(self.sceneIndex);
-    if(!useWorld){
-        [self.livingWorld setAnimating:NO settle:NO];
-        // Selecting Off or Classic releases Metal resources rather than leaving a hidden renderer.
-        if(!wantsWorld){[self.livingWorld removeFromSuperview];self.livingWorld=nil;}
-        return;
-    }
-    if(!visible){[self.livingWorld setAnimating:NO settle:NO];return;}
-    NSInteger quality=DLWPref(DLWQualityKey,DLWBalanced,DLWHigh);
-    if(device.lowPowerModeEnabled || device.thermalState>=NSProcessInfoThermalStateSerious)quality=DLWEco;
-    else if(device.thermalState==NSProcessInfoThermalStateFair)quality=MIN(quality,DLWBalanced);
-    [self.livingWorld configureQuality:quality environment:DLWPref(DLWEnvironmentKey,DLWDusk,DLWAuto)];
-    BOOL settle=mode==DLWStatic || UIAccessibilityIsReduceMotionEnabled() ||
-        device.thermalState>=NSProcessInfoThermalStateSerious;
-    [self.livingWorld setAnimating:active && mode==DLWDynamic settle:settle];
-}
-- (void)openLivingWorldOptions {
-    NSMutableArray<NSString *> *menu=[@[@"Fundo",@"Qualidade",@"Ambiente",@"Alternar paisagem clássica"] mutableCopy];
-    if(DLWPref(DLWModeKey,DLWDynamic,DLWClassic)==DLWDynamic && self.livingWorld &&
-       !UIAccessibilityIsReduceMotionEnabled())[menu addObject:@"Rever montagem do vale"];
-    [self presentChoices:@"Dragon Living World" rows:menu
-        choice:^(NSInteger group){
-        if(group==4){
-            [self updatePan];[self.livingWorld revealTerrain];
-            if(NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious)
-                [self presentChoices:@"A montagem começa quando o iPhone esfriar" rows:@[] choice:nil];
-            return;
-        }
-        if(group==3){
-            [NSUserDefaults.standardUserDefaults setInteger:DLWClassic forKey:DLWModeKey];
-            [self cycleScenery];[self updatePan];return;
-        }
-        NSArray<NSArray<NSString *> *> *options=@[
-            @[@"Dinâmico",@"Estático",@"Desativado",@"Clássico"],
-            @[@"Econômica",@"Equilibrada",@"Alta"],
-            @[@"Dia",@"Pôr do sol",@"Noite",@"Automático"]];
-        NSArray<NSString *> *keys=@[DLWModeKey,DLWQualityKey,DLWEnvironmentKey];
-        NSArray<NSString *> *titles=@[@"Fundo",@"Qualidade",@"Ambiente"];
-        NSInteger defaults[]={DLWDynamic,DLWBalanced,DLWDusk};
-        if(group<0 || group>=3)return;
-        NSInteger selected=DLWPref(keys[group],defaults[group],options[group].count-1);
-        NSMutableArray *rows=[options[group] mutableCopy];
-        rows[selected]=[NSString stringWithFormat:@"%@  ✓",rows[selected]];
-        // The choices controller dismisses before invoking its callback.
-        [self presentChoices:titles[group] rows:rows choice:^(NSInteger value){
-            [NSUserDefaults.standardUserDefaults setInteger:value forKey:keys[group]];
-            [self updatePan];
-            if(group==0 && value==DLWDynamic)[self.livingWorld revealTerrain];
-        }];
-    }];
-}
-- (void)updateScenery {
-    self.ground.image=DLGrass(self.sceneIndex);
-    [self.scenery scene:@[@"DragonHomeSunset",@"DragonHomeNight",@"DragonHomeForest"][self.sceneIndex]];
-}
-- (void)cycleScenery {
-    self.sceneIndex=(self.sceneIndex+1)%3;
-    [NSUserDefaults.standardUserDefaults setInteger:self.sceneIndex forKey:@"dragon.home.scene"];
-    [self updateScenery];
+    [self syncHomeTime];
+    // Ignore stale static/classic preferences. Limit thermal load before suspending.
+    NSInteger quality=device.lowPowerModeEnabled?DLWEco:DLWBalanced;
+    if(device.thermalState>=NSProcessInfoThermalStateSerious)quality=DLWCool;
+    [self.livingWorld configureQuality:quality];
+    BOOL settle=UIAccessibilityIsReduceMotionEnabled() || device.thermalState>=NSProcessInfoThermalStateCritical;
+    [self.livingWorld setAnimating:active settle:settle];
 }
 - (void)showGestures:(UIButton *)sender {
     if(UIAccessibilityIsReduceMotionEnabled()){
@@ -1134,7 +1181,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.lobby.hidden=compact;
     self.classicScroll.hidden=!self.lobby.hidden;
     if(self.lobby.hidden){[self updatePan];return;}
-    self.scenery.frame=CGRectInset(self.lobby.bounds,-ceil(self.lobby.bounds.size.width*.06),0);
+    self.scenery.frame=self.lobby.bounds;
     [self updatePan];
     [CATransaction begin];[CATransaction setDisableActions:YES];self.shade.frame=self.scenery.bounds;[CATransaction commit];
     self.mark.frame=CGRectMake(x,y,44,44);
@@ -1160,15 +1207,15 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.pick.frame=CGRectMake(right-pw+4,b-118,pw-8,44);
     self.start.frame=CGRectMake(right-pw+6,b-54,pw-12,48);
     self.versionLine.frame=CGRectMake(right-pw+8,b-80,pw-16,20);
-    self.sceneButton.frame=CGRectMake(x,b-44,44,44);
-    self.gestureButton.frame=CGRectMake(x+44,b-44,44,44);
-    self.skinButton.frame=CGRectMake(x+88,b-44,44,44);
+    self.gestureButton.frame=CGRectMake(x,b-44,44,44);
+    self.skinButton.frame=CGRectMake(x+44,b-44,44,44);
+    CGFloat clockX=x+(self.skinButton.hidden?49:93);
+    self.homeClock.frame=CGRectMake(clockX,b-37,64,30);
     CGFloat tagWidth=MIN(186,w*.30);
     CGFloat actorHeight=floor(MIN((h-94)*.85,(w*.5-134)*346./241.));
     CGFloat crown=b-floor(h*.048)-actorHeight;
-    CGFloat floorY=crown+actorHeight*.96;
-    self.ground.frame=CGRectMake(0,floorY-h*.125,self.lobby.bounds.size.width,self.lobby.bounds.size.height-floorY+h*.125);
-    self.nightGrass.frame=self.ground.bounds;
+    self.groundContact=(crown+actorHeight*.96)/MAX(1,self.lobby.bounds.size.height);
+    self.livingWorld.contact=self.groundContact;
     self.accountShortcut.frame=CGRectMake(x+(w-tagWidth)/2,crown-43,tagWidth,44);
     self.figure.frame=CGRectMake(x+w*.33,crown,w*.34,actorHeight);
 }
@@ -1184,12 +1231,6 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
         self.dragonHomeBody.axis = axis;
         self.dragonHomeBody.alignment = wide ? UIStackViewAlignmentTop : UIStackViewAlignmentFill;
         self.dragonHomeBody.distribution = wide ? UIStackViewDistributionFillEqually : UIStackViewDistributionFill;
-        self.bannerHeight.constant = wide ? 158 : 180;
-    }
-    CGFloat width = self.landscapeScroll.bounds.size.width;
-    if (width > 0 && fabs(width - self.landscapeWidth) > 0.5) {
-        self.landscapeWidth = width;
-        [self.landscapeScroll setContentOffset:CGPointMake(width * self.landscapePages.currentPage, 0) animated:NO];
     }
 }
 - (void)openDragonPage:(NSInteger)page {
@@ -1238,7 +1279,6 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 12;
 
-    UIView *landscape = [self landscapeCarousel];
     self.profileName = [self label:@"" style:UIFontTextStyleTitle2 color:UIColor.labelColor];
     self.profileVersion = [self label:@"" style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor];
     self.installStatus = [self label:@"" style:UIFontTextStyleCaption1 color:UIColor.secondaryLabelColor];
@@ -1347,7 +1387,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     self.gameConfigDetails.hidden = !self.detailsExpanded;
     self.modpacksDetails.accessibilityElementsHidden = !self.detailsExpanded;
     self.gameConfigDetails.accessibilityElementsHidden = !self.detailsExpanded;
-    UIStackView *identity = [self column:@[header, landscape] spacing:10];
+    UIStackView *identity = [self column:@[header] spacing:10];
     UIStackView *body = [self column:@[identity, hero] spacing:13];
     // Keep details below both columns regardless of orientation.
     UIStackView *outer = [self column:@[body, self.gameConfigDetails] spacing:12];
@@ -1385,7 +1425,7 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     if(self.lobby&&!self.lobby.hidden){
         [self updatePan];
         [self.livingWorld revealTerrain];
-        [self.figure performEmote:0];
+        if(self.figure.moving)[self.figure performEmote:0];
         return;
     }
     NSUInteger index = 0;
@@ -1409,7 +1449,10 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     }
 }
 
-- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
+- (void)dealloc {
+    [self.minuteTimer invalidate];[self.accountSkinRequest cancel];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
