@@ -2,6 +2,8 @@
 
 Este é o ponto de entrada obrigatório para novo chat, Codex ou outro ambiente autorizado. O repositório é TheusCor/DragonLauncher-iOS. Não reiniciar o projeto nem criar uma build pela simples troca de chat.
 
+> Para Dragon Performance ou Dragon QA P1, após conferir a Alpha, siga o apontamento no início de [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) e carregue a continuidade da branch `experiment/dragon-performance`.
+
 ## 1. Recuperação em ordem
 
 1. Consultar a branch ativa `alpha-v0.3-controls` e seu HEAD pelo GitHub. Ler [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) **na mesma revisão**. Os SHAs de código podem ser anteriores a commits documentais; comparar diferenças antes de concluir que o estado está obsoleto.

@@ -655,3 +655,7 @@ Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar 
 Arquivos da R27 — .github/workflows/dragon-identity.yml, Natives/DragonValley.h, Natives/DragonCompanion.h, Natives/DragonLobby.h, tests/dragon_build43_r26_test.py
 
 Protocolo econômico em AGENTS.md ativo. Preservar Continuity v3.
+
+## 20/12/2026 — Retomada de desempenho no Codex
+
+A Alpha permanece na R28. A interface homologada é a DLW5 da linha experimental. Referência de recuperação em recovery/dlw5-interface (e5f7471167e5c49f392770808d3ad1577beb499c). Para desempenho, selecione [experiment/dragon-performance](https://github.com/TheusCor/DragonLauncher-iOS/tree/experiment/dragon-performance), confira o HEAD e leia os arquivos CURRENT dessa branch antes de trabalhar. [Guia de uso](https://github.com/TheusCor/DragonLauncher-iOS/blob/experiment/dragon-performance/docs/DRAGON_PERFORMANCE.md). P1 8be4cb3b656254025f74aea671ae66aafe407cdd compilada e validada pelo [Actions](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490). Validação física da P1 pendente. Minecraft Rust segue separado. Este registro não altera o código da Alpha.

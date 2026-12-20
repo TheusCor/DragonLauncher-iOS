@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "continuity_protocol": 3,
-  "checkpoint_date": "2026-12-18",
+  "checkpoint_date": "2026-12-20",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "alpha-v0.3-controls",
   "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
@@ -691,7 +691,7 @@
   ],
   "device_validation": "Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
   "authorized_work": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
-  "next_action": "Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido.",
+  "next_action": "Para a fase de desempenho, retomar experiment/dragon-performance e consultar os dois arquivos CURRENT ali. Preservar a Alpha e o histórico abaixo.",
   "rollback_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -706,7 +706,7 @@
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
   ],
-  "continuity_only": false,
+  "continuity_only": true,
   "live_status_required": true,
   "intro": {
     "status": "R15_reveal_device_pending",
@@ -742,5 +742,30 @@
     "local_validation": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
     "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
     "device": "Pendente de iPhone."
-  }
+  },
+  "parallel_performance": {
+    "branch": "experiment/dragon-performance",
+    "code_sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
+    "revision": "P1",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490",
+    "ci": "success",
+    "guide": "docs/DRAGON_PERFORMANCE.md",
+    "baseline_branch": "recovery/dlw5-interface",
+    "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
+    "device_test": "pending",
+    "evidence": "Synthetic only. No measured gameplay gain.",
+    "tools": [
+      "bash scripts/dragon_qa.sh",
+      "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json"
+    ],
+    "privacy": "Somente coleta voluntária. JSON local fora do Git.",
+    "interface_approved": {
+      "revision": "DLW5",
+      "sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
+      "scope": "Interface homologada pelo proprietário em 20/12/2026. Sem conclusão sobre desempenho ou todos os cenários de jogo.",
+      "branch": "experiment/dragon-living-world"
+    },
+    "checkpoint_sha": "879929053e32c21cd2fc9a265363c3702e10448e"
+  },
+  "alpha_previous_next_action": "Uma sessão no iPhone 15. Girar a cabeça em diagonal e observar olhos, queixo e bordas com a skin usada no relato. Aguardar 60 s sem interagir, verificar corrida, parada, patas, orelhas e saída. Conferir interrupção por emote e Reduzir Movimento. Manter interface em pausa e aguardar novo pedido."
 }
