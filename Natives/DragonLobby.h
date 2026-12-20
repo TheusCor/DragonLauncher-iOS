@@ -8,6 +8,35 @@ static const DragonBone DragonBones[]={
 #include "DragonRig.inc"
 };
 
+// A local PNG lacks the model metadata supplied by a Microsoft account.
+// Both arm nets must end at column 13. A blank or ambiguous net stays classic.
+static BOOL DLSlimArmNet(const unsigned char *alpha) {
+    BOOL painted=NO;
+    for(int row=0;row<16;row++,alpha+=16){
+        if(alpha[14] || alpha[15])return NO;
+        if(alpha[13])painted=YES;
+    }
+    return painted;
+}
+static BOOL DLLocalSlim(CGImageRef image) {
+    if(!image || CGImageGetWidth(image)!=64 || CGImageGetHeight(image)!=64)return NO;
+    for(int arm=0;arm<2;arm++){
+        unsigned char alpha[256]={0};
+        CGRect net=CGRectMake(arm?32:40,arm?48:16,16,16);
+        CGImageRef pixels=CGImageCreateWithImageInRect(image,net);
+        if(!pixels)return NO;
+        CGContextRef mask=CGBitmapContextCreate(alpha,16,16,8,16,NULL,kCGImageAlphaOnly);
+        if(mask){
+            CGContextSetInterpolationQuality(mask,kCGInterpolationNone);
+            CGContextDrawImage(mask,CGRectMake(0,0,16,16),pixels);
+            CGContextRelease(mask);
+        }
+        CGImageRelease(pixels);
+        if(!DLSlimArmNet(alpha))return NO;
+    }
+    return YES;
+}
+
 // Bake the falloff once. Only the layer bounds and jump scale change in motion.
 static CGImageRef DLContactShadow(void) {
     static UIImage *texture;
@@ -111,7 +140,7 @@ static CGImageRef DLContactShadow(void) {
 }
 // UV origin is the front face. Each plane is individually backface culled.
 - (void)box:(DragonBone)b on:(CATransformLayer *)joint image:(CGImageRef)image
-         uv:(CGRect)uv mirror:(BOOL)mirror inflate:(CGFloat)inflate {
+         uv:(CGRect)uv mirror:(BOOL)mirror outer:(const CGRect *)outer {
     CGFloat u=uv.origin.x,v=uv.origin.y,d=b.d,w=b.w,h=b.h;
     uv.size.width=w; // Slim fronts and sleeves must not sample a side texel.
     CGRect rects[]={uv,{u+w+d,v,w,h},{u-d,v,d,h},{u+w,v,d,h},{u,v-d,w,d},{u+w,v-d,w,d}};
@@ -125,7 +154,7 @@ static CGImageRef DLContactShadow(void) {
             if(b.offset==3)rects[n].origin.y+=6;
         }
     }
-    CGFloat W=w*10+inflate,H=h*10+inflate,D=d*10+inflate;
+    CGFloat W=w*10,H=h*10,D=d*10;
     CGFloat faces[][8]={
         {0,0,D/2,W,H,0,0,0},{0,0,-D/2,W,H,0,M_PI,.22},
         {-W/2,0,0,D,H,0,-M_PI_2,.08},{W/2,0,0,D,H,0,M_PI_2,.24},
@@ -140,11 +169,14 @@ static CGImageRef DLContactShadow(void) {
         face.doubleSided=NO;
         // Keep every tile isolated at mip boundaries. Overlap opaque edges
         // slightly to close subpixel cracks when two planes rotate together.
-        CGFloat bleed=inflate?.15:.35;
+        CGFloat bleed=.35;
         face.bounds=CGRectMake(0,0,f[3]+bleed,f[4]+bleed);
         face.edgeAntialiasingMask=0;
         face.minificationFilter=kCAFilterNearest;
-        if(joint==self.bones[0] && !inflate && k==0)self.frontSkin=face;
+        if(joint==self.bones[0] && k==0){
+            self.frontSkin=face;
+            [self.frontSkin addSublayer:self.lids];
+        }
         face.position=CGPointMake(f[0],b.offset*10+f[1]);
         CATransform3D t=CATransform3DMakeTranslation(0,0,f[2]);
         t=CATransform3DRotate(t,f[5],1,0,0);
@@ -152,13 +184,31 @@ static CGImageRef DLContactShadow(void) {
         face.magnificationFilter=kCAFilterNearest;
         face.contents=(__bridge id)pixels;
         CGImageRelease(pixels);
+        CALayer *surface=face;
         if(mirror || k==5){
             CALayer *flipped=[CALayer layer];
             flipped.frame=face.bounds;flipped.contents=face.contents;face.contents=nil;
             flipped.minificationFilter=flipped.magnificationFilter=kCAFilterNearest;
             flipped.transform=CATransform3DMakeScale(mirror?-1:1,k==5?-1:1,1);[face addSublayer:flipped];
+            surface=flipped;
         }
-        if(f[7] && !inflate){
+        // Paint the overlay on the SAME planar surface. A second, larger
+        // cuboid exposes sky between transparent cutouts and the skull.
+        // The atlas offset also works for the two halves of a sleeve.
+        if(outer){
+            CGRect detail=CGRectOffset(rects[side],outer->origin.x-u,outer->origin.y-v);
+            CGImageRef ink=CGImageCreateWithImageInRect(image,detail);
+            if(ink){
+                CALayer *paint=[CALayer layer];
+                paint.frame=surface.bounds;
+                paint.minificationFilter=paint.magnificationFilter=kCAFilterNearest;
+                paint.edgeAntialiasingMask=0;
+                paint.contents=(__bridge id)ink;
+                CGImageRelease(ink);
+                [surface addSublayer:paint];
+            }
+        }
+        if(f[7]){
             CALayer *shade=[CALayer layer];shade.frame=face.bounds;
             shade.backgroundColor=[UIColor colorWithWhite:0 alpha:f[7]].CGColor;
             [face addSublayer:shade];
@@ -169,7 +219,7 @@ static CGImageRef DLContactShadow(void) {
 - (void)applySkin:(UIImage *)skin {
     if(!skin)skin=[UIImage imageNamed:@"DragonClassic"];
     if(!skin.CGImage)return;
-    self.lids=nil;self.frontSkin=nil;
+    self.lids=[CALayer layer];self.frontSkin=nil;
     CGRect base[]={{8,8,8,8},{20,20,8,12},{44,20,4,12},{36,52,4,12},{4,20,4,12},{20,52,4,12}};
     CGRect outer[]={{40,8,8,8},{20,36,8,12},{44,36,4,12},{52,52,4,12},{4,36,4,12},{4,52,4,12}};
     BOOL legacy=skin && CGImageGetHeight(skin.CGImage)==32;
@@ -191,19 +241,19 @@ static CGImageRef DLContactShadow(void) {
                 if(self.slimArms && !legacy)bone.w=3;
             }
             CATransformLayer *piece=segment?self.bones[i+4]:joint;
-            [self box:bone on:piece image:skin.CGImage uv:base[mirror?i-1:i] mirror:mirror inflate:0];
-            if(!legacy||i==0)
-                [self box:bone on:piece image:skin.CGImage uv:outer[i] mirror:NO inflate:i?5:10];
+            const CGRect *detail=(!legacy || i==0)?&outer[i]:NULL;
+            [self box:bone on:piece image:skin.CGImage uv:base[mirror?i-1:i] mirror:mirror outer:detail];
         }
     }
     // Cover only the two eye windows with texels from the cheeks.
-    self.lids=[CALayer layer];self.lids.frame=self.frontSkin.bounds;
+    self.lids.frame=self.frontSkin.bounds;
+    CGFloat pixel=CGRectGetWidth(self.frontSkin.bounds)/8;
     // The eyelids are composited inside the facial tile, never a separate depth plane.
     self.lids.doubleSided=NO;self.lids.opacity=0;
     for(int i=1;i<=5;i+=4){
         CGImageRef patch=CGImageCreateWithImageInRect(skin.CGImage,CGRectMake(8+i,13,2,1));
         if(!patch)continue;
-        CALayer *lid=[CALayer layer];lid.frame=CGRectMake(i*10,40,20,10);
+        CALayer *lid=[CALayer layer];lid.frame=CGRectMake(i*pixel,4*pixel,2*pixel,pixel);
         lid.contents=(__bridge id)patch;CGImageRelease(patch);lid.magnificationFilter=kCAFilterNearest;
         // Closed eyes keep a short smiling crease tinted by this skin's iris.
         // Confine all pixels to the original two-by-one eye rectangle.
@@ -219,7 +269,6 @@ static CGImageRef DLContactShadow(void) {
         }
         [self.lids addSublayer:lid];
     }
-    [self.frontSkin addSublayer:self.lids];
     [CATransaction commit];
     // Async skin replacement must not reset the visit clock or cancel an emote.
     [self blink];
@@ -437,7 +486,8 @@ static CGImageRef DLContactShadow(void) {
 // All incoming additive tracks start at identity. Keep the pointer parent
 // independent and restart breathing in phase with the new performance.
 - (void)blendOutPose {
-    for(CALayer *part in [self.bones arrayByAddingObject:self.shadow]){
+    NSArray<CALayer *> *parts=self.bones;
+    for(CALayer *part in [parts arrayByAddingObject:self.shadow]){
         if(part==self.gaze)continue;
         CALayer *visible=part.presentationLayer;
         CATransform3D pose=visible?visible.transform:CATransform3DIdentity;

@@ -30,9 +30,9 @@ assert 'dragonGuideBindingForButton:' in e and 'holdAcrossMenu' in e
 run_name = next(line for line in w.splitlines() if line.startswith("run-name: "))
 alpha = re.search(r"Dragon Launcher - Build 43 (R[1-9][0-9]*)", run_name)
 assert alpha
-assert "Dragon Launcher - DLW4" in run_name
+assert "Dragon Launcher - DLW5" in run_name
 assert 'branches: [alpha-v0.3-controls, experiment/dragon-living-world]' in w
-expected = f'("DLW4" if experimental else "{alpha.group(1)}")'
+expected = f'("DLW5" if experimental else "{alpha.group(1)}")'
 assert f'info["DragonBuildRevision"] = {expected[1:-1]}' in w
 assert f'assert info["DragonBuildRevision"] == {expected}' in w
 assert 'dragon_id = "org.theuscor.dragonlauncher"' in w

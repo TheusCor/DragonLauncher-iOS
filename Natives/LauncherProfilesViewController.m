@@ -1039,12 +1039,13 @@ static UIImage *DragonClientSkin(NSString *gameDir) {
     const char *game=getenv("GAME_DIR");
     NSString *dir=game?[NSString stringWithUTF8String:game]:@"";
     if([self.displayedSkinKey isEqualToString:key] && [self.skinDirectory isEqualToString:dir])return;
-    self.figure.slimArms=NO;
     self.skinDirectory=dir;
     NSUInteger ticket=++self.skinGeneration;
     self.displayedSkinKey=key;
     NSData *data=[NSUserDefaults.standardUserDefaults dataForKey:key];
-    [self.figure applySkin:data?[UIImage imageWithData:data]:nil];
+    UIImage *local=data?[UIImage imageWithData:data]:nil;
+    self.figure.slimArms=DLLocalSlim(local.CGImage);
+    [self.figure applySkin:local];
     if(data || !dir.length)return;
     __weak DragonHomeViewController *owner=self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
