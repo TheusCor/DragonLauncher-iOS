@@ -8,6 +8,9 @@ out="${1:-artifacts/dragon-qa}"
 mkdir -p "$out"
 cc="${CC:-cc}"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror)
+python3 tests/dragon_home_pacing_test.py
+"$cc" "${flags[@]}" tests/dragon_home_pacing_test.c -lm -o "$work/home"
+"$work/home"
 python3 tests/dragon_performance_test.py
 python3 tests/dragon_profiler_wiring_test.py
 python3 tests/dragon_report_test.py

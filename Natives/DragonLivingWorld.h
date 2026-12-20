@@ -3,6 +3,7 @@
 #import <SceneKit/SceneKit.h>
 #include <stdlib.h>
 #include "DragonFlight.h"
+#include "DragonHomePacing.h"
 
 typedef NS_ENUM(NSInteger, DLWQuality) { DLWEco, DLWBalanced, DLWHigh, DLWCool };
 enum { DLWDay, DLWDusk, DLWNight, DLWDawn };
@@ -91,7 +92,20 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     return geometry;
 }
 
-@interface DragonLivingWorld : UIView
+// The run loop retains its target. Keep the route back to the Home weak.
+@class DragonLivingWorld;
+@interface DLWDisplayClock : NSObject
+@property(nonatomic,weak) DragonLivingWorld *world;
+@property(nonatomic,strong) CADisplayLink *link;
+@property(nonatomic,readonly) BOOL valid;
+- (void)invalidate;
+- (void)tick:(CADisplayLink *)link;
+@end
+
+@interface DragonLivingWorld : UIView {
+    float _riseScale[DLWAcross*DLWDepth];
+}
+@property(nonatomic,copy) NSData *treeAnchors;
 @property(nonatomic,strong) SCNView *renderer;
 @property(nonatomic,strong) SCNNode *cameraNode,*sunNode,*ambientNode;
 @property(nonatomic,strong) NSArray<SCNNode *> *chunks,*clouds;
@@ -106,7 +120,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 @property(nonatomic,strong) SCNNode *meadow;
 @property(nonatomic) CGFloat contact,phase,night,flightStart;
 @property(nonatomic) NSInteger localMinute;
-@property(nonatomic,strong) NSTimer *clock;
+@property(nonatomic,strong) DLWDisplayClock *clock;
 @property(nonatomic) CGFloat elapsed,riseTime;
 @property(nonatomic) CFTimeInterval lastTick;
 @property(nonatomic) NSInteger quality;
@@ -119,6 +133,28 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
 - (void)syncMinute:(NSInteger)minute;
 - (void)configureQuality:(NSInteger)quality;
 - (void)setAnimating:(BOOL)animate settle:(BOOL)settle;
+@end
+
+@implementation DLWDisplayClock
+- (BOOL)valid { return self.link!=nil; }
+- (void)invalidate {
+    CADisplayLink *link=self.link;
+    self.link=nil;
+    [link invalidate];
+}
+- (void)tick:(CADisplayLink *)link {
+    if(link!=self.link)return;
+    DragonLivingWorld *world=self.world;
+    if(!world || world.clock!=self){[self invalidate];return;}
+    if(!world.window || world.hidden){[world setAnimating:NO settle:NO];return;}
+    double last=world.lastTick;
+    double dt=DLWFrameDelta(&last,link.targetTimestamp,(int)link.preferredFramesPerSecond);
+    world.lastTick=last;
+    if(dt<=0)return;
+    world.elapsed+=dt;
+    if(world.settling)world.riseTime+=dt;
+    [world applyFrame];
+}
 @end
 
 @implementation DragonLivingWorld
@@ -178,6 +214,7 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [scene.rootNode addChildNode:horizon];
     DLWMap map;DLWPrepareMap(&map);
     NSMutableArray *trees=[NSMutableArray array];
+    NSMutableData *anchors=[NSMutableData data];
     NSMutableArray *chunks=[NSMutableArray arrayWithCapacity:DLWAcross*DLWDepth];
     for(int row=0;row<DLWDepth;row++)for(int col=0;col<DLWAcross;col++) {
         DLWBuildTerrain(mesh,&map,row,col,false);
@@ -193,10 +230,13 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
             DLWTree(mesh,0,0,0,DLWHash(x+97,z-37));
             SCNNode *tree=[SCNNode nodeWithGeometry:DLWGeometry(mesh,ground)];
             tree.position=SCNVector3Make(x-DLWWidth*.5f+.5f,map.height[z][x],-z-.5f);
+            SCNVector3 anchor=tree.position;
+            [anchors appendBytes:&anchor length:sizeof(anchor)];
             [chunk addChildNode:tree];[trees addObject:tree];
         }
     }
     _trees=[trees copy];
+    _treeAnchors=[anchors copy];
     _chunks=[chunks copy];
     NSMutableArray *clouds=[NSMutableArray array];
     for(int i=0;i<DLWCloudCount;i++){
@@ -336,8 +376,12 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     [self.cameraNode lookAt:SCNVector3Make(camera.aimX,camera.aimY,camera.aimZ)];
     [self.terrain setValue:@(t) forKey:@"dlwSeconds"];
     // Coherent gusts across the valley, independent of the leaf shader.
+    // Anchor positions are immutable in chunk-local space. Never decompose
+    // the previous frame's sheared SceneKit transform to recover the base.
+    const SCNVector3 *anchors=_treeAnchors.bytes;
+    NSUInteger treeIndex=0;
     for(SCNNode *tree in self.trees){
-        SCNVector3 foot=tree.position;
+        SCNVector3 foot=anchors[treeIndex++];
         float bend=DLWWind(foot.x,foot.z,t);
         SCNMatrix4 shear=SCNMatrix4Identity;
         shear.m21=bend;shear.m23=.36f*bend;
@@ -374,9 +418,9 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         NSUInteger index=0;
         for(SCNNode *chunk in self.chunks){
             float y=DLWRise(rise,(int)(index/DLWAcross),(int)(index%DLWAcross));
+            if(!DLWUpdateRise(&_riseScale[index++],y))continue;
             chunk.scale=SCNVector3Make(1,y,1);
             chunk.position=SCNVector3Make(0,.35f*(1-y),0);
-            index++;
         }
         self.renderer.alpha=DLWRevealAlpha(rise);
         if(rise>=DLWRiseDuration)self.settling=NO;
@@ -407,7 +451,9 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
     if(settle && self.settling){
         self.settling=NO;
         [SCNTransaction begin];[SCNTransaction setAnimationDuration:0];
+        NSUInteger index=0;
         for(SCNNode *chunk in self.chunks){
+            _riseScale[index++]=1;
             chunk.position=SCNVector3Make(0,0,0);chunk.scale=SCNVector3Make(1,1,1);
         }
         self.renderer.alpha=1;
@@ -418,25 +464,16 @@ static SCNGeometry *DLWGeometry(const DLWMesh *mesh,SCNMaterial *material) {
         self.renderer.rendersContinuously=NO;self.renderer.playing=NO;return;
     }
     if(self.clock.valid)return;
-    // Keep SceneKit rendering at the capped rate while the Home is visible.
-    self.renderer.rendersContinuously=self.quality!=DLWCool;self.renderer.playing=YES;
-    __weak DragonLivingWorld *world=self;
-    NSTimer *timer=[NSTimer timerWithTimeInterval:1.0/MAX(1,self.renderer.preferredFramesPerSecond)
-        repeats:YES block:^(NSTimer *tick) {
-        DragonLivingWorld *view=world;
-        if(!view || !view.window || view.hidden){[tick invalidate];view.clock=nil;view.renderer.rendersContinuously=NO;view.renderer.playing=NO;return;}
-        CFTimeInterval now=CACurrentMediaTime();
-        if(view.lastTick>0){
-            CFTimeInterval dt=MIN(.12,now-view.lastTick);
-            view.elapsed+=dt;
-            if(view.settling)view.riseTime+=dt;
-        }
-        view.lastTick=now;
-        [view applyFrame];
-    }];
-    self.clock=timer;
+    // One display-synchronised producer. SceneKit draws changed content
+    // on demand, with no independent continuous playback loop.
+    DLWDisplayClock *clock=[DLWDisplayClock new];
+    clock.world=self;
+    CADisplayLink *link=[CADisplayLink displayLinkWithTarget:clock selector:@selector(tick:)];
+    link.preferredFramesPerSecond=self.renderer.preferredFramesPerSecond;
+    clock.link=link;
+    self.clock=clock;
     if(self.pendingRise)[self revealTerrain];
-    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+    [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 - (void)didMoveToWindow {
     [super didMoveToWindow];
