@@ -689,3 +689,15 @@ Testes locais de malha, relógio, montagem, voo, ciclo do avatar, interface e is
 Recuperação pela [DLW3](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50506762269) ou [Alpha R28](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) enquanto os artefatos estiverem disponíveis. A Alpha permanece em 9364a8fe4e551d26793543f50da02f555a8de6c4. Última homologação integral explícita R7. R16 e R24 parciais.
 
 Validar a DLW4 no iPhone 15 em uma rodada. Registrar resultado, falhas e evidência antes de qualquer promoção à Alpha.
+
+## 20/12/2026 — Dragon Launcher DLW5
+
+Branch experiment/dragon-living-world, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88. [Actions 50646756150](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150). Build e conferência dos IPAs Full e Slim aprovadas. Teste físico da skin na DLW5 pendente. [DragonLauncher-DLW5-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17375445417) · [DragonLauncher-DLW5-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17374907051)
+
+DLW4 no iPhone 15 em 20/12. O proprietário aprovou o crescimento do terreno e o fade-in. Na gravação de 85,93 s com a conta Microsoft aparecem vãos no cabelo em repouso (7,8 e 74 s) e durante o carinho (69,6 a 70,1 s). O mesmo defeito foi relatado na conta local. Homologação parcial da DLW4.
+
+Passaram a suíte do Actions, os testes locais do avatar e a verificação de 300 recortes de textura para braços clássicos, finos e formato antigo. O novo teste detectou seis mudanças inválidas em cópias temporárias. Na simulação geométrica local de 540 poses, o centro de cada pixel da camada externa ficou dentro da projeção da cabeça. As seis sequências de 54 valores do carinho permaneceram idênticas. A simulação não reproduz o compositor do iOS. O aviso de blendOutPose desapareceu. O Xcode apontou conversão implícita de CGImageAlphaInfo para CGBitmapInfo na máscara kCGImageAlphaOnly e as APIs antigas do seletor de PNG. Avisos sem erro de compilação.
+
+Mantidos Dragon Launcher, org.theuscor.dragonlauncher, terreno, fade-in, cachorro, emotes e login. Recuperação pela [DLW4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670) ou [Alpha R28](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248) enquanto os artefatos estiverem disponíveis. A Alpha permanece em 9364a8fe4e551d26793543f50da02f555a8de6c4. Última homologação integral explícita R7. R16, R24 e DLW4 parciais.
+
+Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.

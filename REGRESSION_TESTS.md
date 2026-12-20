@@ -413,3 +413,15 @@ Validar a DLW4 no iPhone 15 em uma rodada. Registrar resultado, falhas e evidên
 3. Conferir sombra, pés, cabeça e segunda camada da skin ao girar. Ver a chegada do cachorro, contato da mão nos dois carinhos, respiração e piscadas. Abrir os seis emotes por toque e controle, chamar o cachorro, pular e trocar de gesto durante a visita.
 4. Alternar conta local e Microsoft, testar braços clássicos e finos, troca rápida de conta, volta sem rede e comparação com o perfil oficial. A galeria deve aparecer só na conta local.
 5. Retomar do segundo plano, conferir mudança de minuto, Pouca Energia e Reduzir Movimento. Observar aquecimento, pausas e retorno do jogo. Registrar vídeo e condições se houver falha.
+
+## 20/12/2026 — Dragon Launcher DLW5
+
+Branch experiment/dragon-living-world, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88. [Actions 50646756150](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150). Build e conferência dos IPAs Full e Slim aprovadas. Teste físico da skin na DLW5 pendente. [DragonLauncher-DLW5-slim](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17375445417) · [DragonLauncher-DLW5-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17374907051)
+
+Passaram a suíte do Actions, os testes locais do avatar e a verificação de 300 recortes de textura para braços clássicos, finos e formato antigo. O novo teste detectou seis mudanças inválidas em cópias temporárias. Na simulação geométrica local de 540 poses, o centro de cada pixel da camada externa ficou dentro da projeção da cabeça. As seis sequências de 54 valores do carinho permaneceram idênticas. A simulação não reproduz o compositor do iOS. O aviso de blendOutPose desapareceu. O Xcode apontou conversão implícita de CGImageAlphaInfo para CGBitmapInfo na máscara kCGImageAlphaOnly e as APIs antigas do seletor de PNG. Avisos sem erro de compilação.
+
+Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.
+
+1. Com backup externo e a mesma conta do SideStore, atualizar o Dragon Launcher. Conferir dados, perfis e mundos. Verificar a entrada do vale aprovada na DLW4.
+2. Na conta Microsoft, observar o cabelo contra o céu em repouso, ao girar a cabeça, piscar e chamar o cachorro. Conferir franja, olhos, ombros e cotovelos durante os dois carinhos e emotes.
+3. Repetir na conta local com PNG 64×64 de braços finos e clássicos e 64×32 com segunda camada na cabeça. Trocar de conta e conferir a skin correta após retornar. Registrar o resultado antes de encerrar a interface.

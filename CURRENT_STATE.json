@@ -4,13 +4,13 @@
   "dragon_living_world_experiment": {
     "branch": "experiment/dragon-living-world",
     "base_sha": "9364a8fe4e551d26793543f50da02f555a8de6c4",
-    "revision": "DLW4",
+    "revision": "DLW5",
     "bundle_id": "org.theuscor.dragonlauncher",
-    "status": "CI aprovado. IPAs Full e Slim verificados. Aguardando teste físico da DLW4 no iPhone 15.",
-    "validation": "Testes locais de malha, relógio, montagem, voo, ciclo do avatar, interface e isolamento de skins, C11 com ASan/UBSan e regressões do Actions passaram. Prévia de 22 s com skin ilustrativa e simulador WebGL do vale examinados. Iluminação e vento aproximados nas prévias. Metal, temperatura, gestos, desempenho e troca real de contas ainda precisam do iPhone. O Xcode avisou sobre o tipo da sombra CALayer acrescentada a uma lista de CATransformLayer em blendOutPose. A iteração só usa métodos de CALayer. Também há avisos de API antiga do seletor de PNG. Revisar essas declarações na próxima alteração de código sem recompilar apenas por elas.",
-    "next": "Validar a DLW4 no iPhone 15 em uma rodada. Registrar resultado, falhas e evidência antes de qualquer promoção à Alpha.",
-    "code_sha": "7891bda9fbd77ad6b9d3b643d173653136400662",
-    "ci_run_id": 50582821670,
+    "status": "Build e conferência dos IPAs Full e Slim aprovadas. Teste físico da skin na DLW5 pendente.",
+    "validation": "Passaram a suíte do Actions, os testes locais do avatar e a verificação de 300 recortes de textura para braços clássicos, finos e formato antigo. O novo teste detectou seis mudanças inválidas em cópias temporárias. Na simulação geométrica local de 540 poses, o centro de cada pixel da camada externa ficou dentro da projeção da cabeça. As seis sequências de 54 valores do carinho permaneceram idênticas. A simulação não reproduz o compositor do iOS. O aviso de blendOutPose desapareceu. O Xcode apontou conversão implícita de CGImageAlphaInfo para CGBitmapInfo na máscara kCGImageAlphaOnly e as APIs antigas do seletor de PNG. Avisos sem erro de compilação.",
+    "next": "Conferir as duas contas na DLW5 em uma rodada. Se aprovado, encerrar a interface e retomar o planejamento de desempenho e Minecraft Host conforme orientação do proprietário. Sem promoção automática à Alpha.",
+    "code_sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
+    "ci_run_id": 50646756150,
     "rollback": {
       "revision": "Alpha R28",
       "sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
@@ -19,46 +19,35 @@
       "slim_artifact_id": 17270117509
     },
     "ci": {
-      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670",
-      "job_id": 156079524108,
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150",
+      "job_id": 156279004109,
       "conclusion": "success",
       "verified_on": "2026-12-20",
       "artifacts": [
         {
-          "id": 17348901386,
-          "name": "DragonLauncher-DLW4-slim",
-          "size": 42183896,
-          "digest": "sha256:36bc96b4e2db86a1573f0ebc019490f60c52688eea2f7198409ea2568163be17",
-          "expires": "2026-12-27T05:02:10Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348901386"
+          "id": 17375445417,
+          "name": "DragonLauncher-DLW5-slim",
+          "size": 42182880,
+          "digest": "sha256:40b0f78f61c85d12827a170a55725e306410a5eddc70649710bfd1e5816b60a3",
+          "expires": "2026-12-27T16:07:01Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17375445417"
         },
         {
-          "id": 17348319521,
-          "name": "DragonLauncher-DLW4-full",
-          "size": 197500579,
-          "digest": "sha256:b75ff6650dae12d815645706c215695711ac202744eca30df1e849fafd373e5d",
-          "expires": "2026-12-27T05:02:01Z",
-          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50582821670/artifacts/17348319521"
+          "id": 17374907051,
+          "name": "DragonLauncher-DLW5-full",
+          "size": 197499560,
+          "digest": "sha256:f87a181fe82707763e5e7630f06d13e909e06cc34e18861f3f60bee9da56b186",
+          "expires": "2026-12-27T16:06:51Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150/artifacts/17374907051"
         }
       ]
     },
     "changed_files": [
-      ".github/workflows/dragon-identity.yml",
-      "Natives/DragonFlight.h",
-      "Natives/DragonLivingWorld.h",
       "Natives/DragonLobby.h",
-      "Natives/DragonValley.h",
-      "Natives/DragonWorldMesh.h",
       "Natives/LauncherProfilesViewController.m",
-      "tests/dragon_build43_r22_test.py",
-      "tests/dragon_build43_r23_test.py",
-      "tests/dragon_build43_r25_test.py",
-      "tests/dragon_build43_r26_test.py",
+      ".github/workflows/dragon-identity.yml",
       "tests/dragon_build43_r4_test.py",
-      "tests/dragon_living_world_test.c",
-      "tests/dragon_living_world_test.py",
-      "Natives/DragonAccountSkin.h",
-      "scripts/prepare_dragon_artwork.py"
+      "tests/dragon_skin_faces_test.py"
     ],
     "previous_isolated_build": {
       "code_sha": "6567068f9bb36302ab2327995b577f78643b7ab5",
@@ -66,14 +55,14 @@
       "ci_run_id": 50402205075
     },
     "prior_experiment": {
-      "revision": "DLW3",
-      "sha": "559fbb94824d61f10b15474aa90e0f8f85e139d1",
-      "verified_ci_run_id": 50506762269,
-      "full_artifact_id": 17317398597,
-      "slim_artifact_id": 17318052342
+      "revision": "DLW4",
+      "sha": "7891bda9fbd77ad6b9d3b643d173653136400662",
+      "verified_ci_run_id": 50582821670,
+      "full_artifact_id": 17348319521,
+      "slim_artifact_id": 17348901386
     },
-    "device_report": "Na gravação da DLW3, o cachorro corre e o personagem acena. O usuário aprovou a corrida e relatou gestos lentos e interrompidos, sombra em barra e chão plano. Em cerca de 67 s não se percebe montagem, vento ou voo. A gravação não permite atribuir uma causa única.",
-    "changes": "A Home usa um vale único e ignora preferências antigas de paisagem. O terreno cresce de 49% a 100% em ondas de trás para frente, com fade de entrada e duração total de 3,65 s. Duplo toque repete a montagem. Gramado 3D, sombra radial, rajadas com raízes fixas, shader de folhagem e rio, partículas e voo de 18 s. O toque no dragão aciona fogo. Relógio e céu seguem a hora local. Modo normal a 30 quadros/s, Pouca Energia a 20, estado térmico sério a 10 e pausa no crítico ou em Reduzir Movimento. São limites configurados. O avatar respira e pisca, acompanha o cachorro com a cabeça e o corpo, faz carinho em dois momentos e suaviza a troca de emotes. Preservada a corrida aprovada. Seis cartões com ilustrações. Importação de PNG só para contas locais. Contas Microsoft usam UUID público, consulta oficial e cache em memória por conta com suporte a braços finos. Mantidos Dragon Launcher e org.theuscor.dragonlauncher."
+    "device_report": "DLW4 no iPhone 15 em 20/12. O proprietário aprovou o crescimento do terreno e o fade-in. Na gravação de 85,93 s com a conta Microsoft aparecem vãos no cabelo em repouso (7,8 e 74 s) e durante o carinho (69,6 a 70,1 s). O mesmo defeito foi relatado na conta local. Homologação parcial da DLW4.",
+    "changes": "O avatar usava duas caixas concêntricas, com 80 e 90 unidades na cabeça. A transparência expunha o espaço entre as superfícies. O desenho agora combina base, piscadas e detalhes por face, sem afastar cabelo, chapéu, roupas ou mangas. A segunda camada mantém suas cores e transparência e perde o relevo extra na Home. O arquivo PNG permanece intacto. O formato local 64×64 usa braços finos quando as duas áreas de braço têm a borda transparente correspondente. Na dúvida mantém o modelo clássico. O formato 64×32 continua espelhado e a conta Microsoft conserva o modelo oficial. Ajustada a tipagem da lista de camadas de blendOutPose."
   },
   "checkpoint_date": "2026-12-19",
   "repository": "TheusCor/DragonLauncher-iOS",
