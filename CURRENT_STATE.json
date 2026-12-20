@@ -66,9 +66,9 @@
   },
   "checkpoint_date": "2026-12-20",
   "repository": "TheusCor/DragonLauncher-iOS",
-  "active_branch": "alpha-v0.3-controls",
-  "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
-  "revision": "43 R28",
+  "active_branch": "experiment/dragon-performance",
+  "code_sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
+  "revision": "43 P1",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -78,6 +78,45 @@
     "branch": "experiment/dragon-living-world"
   },
   "ci_snapshots": [
+    {
+      "id": 50654667490,
+      "job_id": 156303752541,
+      "sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-20",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490",
+      "artifacts": [
+        {
+          "id": 17378501306,
+          "name": "DragonLauncher-P1-full",
+          "size": 197511032,
+          "digest": "sha256:4d0f373e6d1abe511ba60183cbb4f9446547053dfa14a89df0688ce4786c51be",
+          "expired": false,
+          "expires": "2026-12-27T17:23:04Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378501306"
+        },
+        {
+          "id": 17378252790,
+          "name": "DragonLauncher-P1-slim",
+          "size": 42195129,
+          "digest": "sha256:7a1c5cc83bf783785886244ad109485be7afd06f1544e1632204cb0f6f07fbfb",
+          "expired": false,
+          "expires": "2026-12-27T17:23:15Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378252790"
+        },
+        {
+          "id": 17378140509,
+          "name": "Dragon-QA-P1",
+          "size": 2074,
+          "digest": "sha256:8bd9f9933127e379fbefbf39571e35630cf10848e3d38e2065f6a125b4ac5d11",
+          "expired": false,
+          "expires": "2027-01-03T17:09:38Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490/artifacts/17378140509"
+        }
+      ]
+    },
     {
       "id": 50392478248,
       "sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
@@ -753,10 +792,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Histórico Alpha separado. Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
-  "authorized_work": "Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.",
-  "next_action": "Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.",
-  "rollback_sha": "8835c53449cbca2ad0f498ee117f5d0458bd86ab",
+  "device_validation": "Interface DLW5 homologada pelo proprietário em 20/12/2026. P1 ainda sem medição nem homologação no iPhone 15.",
+  "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
+  "next_action": "Analisar a primeira medição voluntária de dois minutos no iPhone 15. Verificar cobertura dos swaps, intervalos longos, CPU, memória e estado térmico. Isolar uma causa com reprodução controlada, corrigir dentro do escopo e comparar novamente. Manter Minecraft Rust como estudo separado.",
+  "rollback_sha": "3bb6b5ad74878224ac3d0227bb98cb39c33a9d88",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -765,12 +804,12 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Future performance phase",
+    "P1 implementada. Aguardando medições físicas para identificar gargalos reais.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
   ],
-  "continuity_only": false,
+  "continuity_only": true,
   "live_status_required": true,
   "intro": {
     "status": "R15_reveal_device_pending",
@@ -788,28 +827,62 @@
   "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
-    "Natives/DragonWolf.inc",
-    "Natives/DragonLobby.h",
-    "Natives/DragonCompanion.h",
-    "tests/dragon_build43_r26_test.py",
-    ".github/workflows/dragon-identity.yml"
+    "Natives/DragonBenchmark.h",
+    "Natives/DragonProfiler.h",
+    "Natives/egl_bridge.m",
+    "Natives/SurfaceViewController.h",
+    "Natives/SurfaceViewController.m",
+    "Natives/SurfaceViewController+Navigation.m",
+    "tests/dragon_benchmark_test.c",
+    "tests/dragon_profiler_test.m",
+    "tests/dragon_profiler_wiring_test.py",
+    "tests/dragon_report_test.py",
+    "tests/dragon_build43_r4_test.py",
+    "scripts/dragon_qa.sh",
+    "scripts/dragon_report.py",
+    ".github/workflows/dragon-identity.yml",
+    ".github/workflows/development.yml"
   ],
-  "local_tests": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
+  "local_tests": "Dragon QA passou localmente com análise e comparação de relatórios, integração, cenários de cadência e pausas, perdas e reinício. C11, ASan e UBSan executados. LeakSanitizer desativado no ambiente local por restrição de ptrace. Sessão Objective-C com Foundation validada no macOS pelo Actions.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
     "scope": "Execução econômica por função e risco. Preserva Continuity v2 e o fluxo vigente v3. Checkpoint só documental; não altera revisão, código, validação ou artefatos."
   },
-  "pending_animation_validation": {
-    "revision": "43 R28",
-    "scope": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
-    "local_validation": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
-    "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
-    "device": "Pendente de iPhone."
-  },
   "previous_alpha_owner_approved": {
     "revision": "43 R7",
     "sha": "812194d08bee4b4f9fad10ba7051ccd6384215f8",
     "scope": "Relato de funcionamento e amostras dos vídeos de 14/12; comandos adicionais reconhecidos, transformação, teclado e favoritos observados. X-Ray sem tecla; não há homologação completa de desempenho."
+  },
+  "alpha_baseline": {
+    "branch": "alpha-v0.3-controls",
+    "code_sha": "60a102882b3e39e156cb25eaccccddf58fdff8ed",
+    "revision": "43 R28",
+    "device_validation": "Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Histórico Alpha separado. Última homologação explícita R7, R16 parcial. R24 parcial em 18/12. Gravação de 398 s com controle mostra Perfis em 10 s, Controles em 16 s, Studio em 34 s, Ajustes em 52 s, Home em 58 s, folha de skin em 64 s e DBC depois. Falta de retorno por toque relatada em teste separado. Não inferir estado térmico ou causa exata da pausa só pelo vídeo. R25 aguarda iPhone. R26 pendente no iPhone. R27 pendente no iPhone.",
+    "previous_local_tests": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
+    "previous_pending_animation_validation": {
+      "revision": "43 R28",
+      "scope": "Interface em pausa por decisão do proprietário. R28 integra malha, atlas e movimento do Dragon-Wolf-Run.glb em 14 peças e 89 planos do Core Animation. Lobo de Vincent Yanez, CC BY 4.0. Entrada em corrida, frenagem, orelhas independentes, cauda, focinho e olhares do avatar. Mantida visita de 18 s após 30–60 s de repouso, com saída gradual. Skin dinâmica com pálpebras na face, junções ajustadas e correção da orientação inferior. Sem alteração no jogo ou JIT.",
+      "local_validation": "R18 a R26 passaram localmente, incluindo os testes R27 e R28 de trajetória, apoio, textura e ciclo de visita. Seis poses reconstruídas dos dados nativos. Falta conferir no aparelho.",
+      "ci": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50392478248",
+      "device": "Pendente de iPhone."
+    }
+  },
+  "performance": {
+    "branch": "experiment/dragon-performance",
+    "code_sha": "8be4cb3b656254025f74aea671ae66aafe407cdd",
+    "revision": "P1",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490",
+    "ci": "success",
+    "guide": "docs/DRAGON_PERFORMANCE.md",
+    "baseline_branch": "recovery/dlw5-interface",
+    "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
+    "device_test": "pending",
+    "evidence": "Synthetic only. No measured gameplay gain.",
+    "tools": [
+      "bash scripts/dragon_qa.sh",
+      "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json"
+    ],
+    "privacy": "Somente coleta voluntária. JSON local fora do Git."
   }
 }

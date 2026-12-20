@@ -317,3 +317,11 @@ Validar R27 no iPhone 15 em uma sessão. Observar a passagem do dragão e tocar 
 Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 da branch experiment/dragon-living-world. [Actions #111](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150) concluído com sucesso, IPAs Full e Slim verificados. A aprovação cobre a interface e preserva o terreno com fade-in. Não confirma medições em jogo. Alpha R28 continua separada. Recuperação pelo SHA aprovado.
 
 Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.
+
+## 20/12/2026 — Build 43 P1 · Dragon Performance
+
+Branch experiment/dragon-performance, código 8be4cb3b656254025f74aea671ae66aafe407cdd. [Actions 50654667490](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490) concluído com sucesso. [Guia do Codex e coleta](docs/DRAGON_PERFORMANCE.md).
+
+A última homologação física cobre a interface DLW5, código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 (Actions #111). Recuperação em recovery/dlw5-interface em e5f7471167e5c49f392770808d3ad1577beb499c. Alpha R28 independente. P1 não homologada no aparelho. Nenhum ganho de FPS comprovado.
+
+Analisar a primeira medição voluntária de dois minutos no iPhone 15. Verificar cobertura dos swaps, intervalos longos, CPU, memória e estado térmico. Isolar uma causa com reprodução controlada, corrigir dentro do escopo e comparar novamente. Manter Minecraft Rust como estudo separado.

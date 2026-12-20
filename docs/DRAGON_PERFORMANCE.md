@@ -1,0 +1,73 @@
+# Dragon Performance P1
+
+O proprietário coordena e homologa. Uma tarefa do Codex conduz a investigação, os testes, a correção autorizada e a verificação da entrega. O GitHub Actions automatiza os testes a cada envio. Ele não inicia uma conversa com o Codex nem tem permissão para escrever código. Não há um agente permanente, chaves de API ou envio automático de dados do aparelho.
+
+## Entrada para o Codex
+
+Selecione TheusCor/DragonLauncher-iOS na branch `experiment/dragon-performance`. A referência visual homologada está em `recovery/dlw5-interface`. Confira `AGENTS.md`, `START_HERE.md` e os dois arquivos CURRENT na revisão efetiva. Um pedido suficiente para uma sessão é
+
+> Execute Dragon QA na P1. Confira os últimos resultados do Actions e os relatórios disponíveis. Reproduza e corrija as falhas dentro do escopo. Teste novamente e só entregue o lote depois de conferir o CI. Preserve a interface homologada. Informe o que falta medir no aparelho.
+
+Com um relatório em anexo, indique o percurso e a versão do Minecraft se souber. A equipe faz a análise técnica. O arquivo contém apenas números e identificadores do formato e da versão. A revisão P1 identifica o pacote. Preserve também o SHA do código e a execução do Actions para distinguir reconstruções.
+
+## Ciclo de trabalho
+
+1. **Dragon Core** confere a revisão e fixa o problema reproduzível. Compare o código efetivo com o último SHA aprovado para o mesmo escopo. Trabalhe apenas nos arquivos pertinentes. Use agentes em paralelo quando houver tarefas independentes.
+2. **Dragon QA** executa `bash scripts/dragon_qa.sh`. Em uma cópia completa do projeto, são necessários Bash, um compilador C11 com ASan/UBSan e Python 3. No macOS com Xcode, o mesmo comando testa também a sessão Objective-C com Foundation. No Linux esse teste nativo fica para o Actions. Relatórios sintéticos em `artifacts/dragon-qa/`. Não inclua a pasta no Git.
+3. **Dragon Boost** compara as amostras. **Dragon Engine** rastreia a rota de execução no código. Com falha de compilação, leia o primeiro erro causal e identifique a etapa. Com queda de desempenho, transforme a hipótese em teste controlado antes de mudar parâmetros.
+4. **Dragon Forge** corrige a causa reproduzida. Inclua teste que falhe antes e passe depois. **Dragon Sentinel** revisa concorrência, impacto com coleta desligada, compatibilidade e privacidade quando houver risco. Não desabilite testes, aumente tolerâncias ou descarte amostras para obter sucesso.
+5. **Dragon Build** acompanha o Actions até o final, vincula os resultados ao SHA e verifica os arquivos. Se falhar, reproduza, corrija e repita dentro da sessão. Separe problemas de infraestrutura de defeitos do app. Sem evidência suficiente, registre o bloqueio. Nunca faça merge automático na Alpha.
+6. **Dragon Memory** atualiza a continuidade na mesma branch, com referências de recuperação. Entregue ao proprietário o resultado, evidência, limitações e, se necessário, um único roteiro físico.
+
+## O que o GitHub executa
+
+O workflow `.github/workflows/dragon-identity.yml` roda Dragon QA antes das dependências pesadas e preserva a suíte completa anterior, inclusive DLW e skins. Um erro interrompe a execução. A etapa inicial publica os cenários sintéticos em JSON e Markdown no artefato Dragon-QA-P1 e no resumo do Actions. A publicação desse artefato não comprova que a compilação posterior passou.
+
+| Gatilho na branch de desempenho | Resultado |
+| --- | --- |
+| Push de código comum | QA, relatório sintético e regressões. Sem empacotar IPA. |
+| Push com `[ipa]` na mensagem do último commit | Mesma suíte, compilação Xcode e verificação das variantes Full e Slim. |
+| Disparo manual do workflow nesta branch, quando disponível no GitHub | Mesmo fluxo completo. |
+| Documentação com `[skip ci]` | Sem recompilação. |
+
+Um push comum sem IPA não valida a compilação de UIKit. Consolide uma versão com `[ipa]` antes de entregar modificações nativas. Preserve os gatilhos, convenções de revisão e testes das demais branches. O workflow Development é separado.
+
+## Medição física opcional
+
+1. No iPhone 15, entre em um mundo. No menu lateral do jogo, mantenha o dedo sobre **Dragon Performance**, fora do interruptor. O toque comum continua controlando o monitor antigo.
+2. Selecione **Medir 2 minutos** para a primeira captura ou **Medir 20 minutos** para investigar degradação prolongada. Feche o menu e jogue normalmente. Não é preciso procurar defeitos. A contagem começa quando o jogo captura o cursor. Menus, teclado, segundo plano e perda de captura interrompem a janela. A retomada usa uma nova referência temporal.
+3. O coletor termina sozinho. Para encerrar antes, volte ao mesmo menu e segure a linha para escolher **Encerrar e salvar**. É preciso pelo menos uma janela completa. Um intervalo parcial final é descartado.
+4. Aguarde a gravação. Segure a mesma linha e escolha **Compartilhar último JSON**. Também há uma cópia em Arquivos → No Meu iPhone → Dragon Launcher → DragonReports. Selecione o JSON mais recente. Não envie um mundo ou o log completo. Remova gravações antigas pelo app Arquivos quando não forem mais úteis.
+
+A coleta é local e voluntária. O app escreve um arquivo por sessão e atualiza esse mesmo arquivo de modo atômico a cada 30 janelas e nas pausas. Encerramento abrupto pode perder as janelas ainda não gravadas. Não há leitura de inventário, conta, chat ou coordenadas. O teste não controla o jogador, não abre mundos e não automatiza partidas online. Não há acesso remoto ao iPhone.
+
+## Como a equipe interpreta os dados
+
+```sh
+python3 scripts/dragon_report.py /tmp/atual.json
+python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json --output /tmp/comparacao.md
+```
+
+Execute com arquivos privados fora do checkout. Não grave os relatórios do aparelho no repositório. Saída 0 indica análise concluída sem alerta comparativo, 1 sinaliza possível regressão e 2 indica erro de dados ou comparação inadequada. Uma análise individual pode incluir avisos e retornar 0.
+
+| Sinal | Interpretação |
+| --- | --- |
+| Swaps por segundo | Cadência observada após o retorno de br_swap_buffers. Uma rota sem chamadas observáveis não comprova zero FPS. |
+| p50, p95, p99, máximo | Intervalos em milissegundos. O resumo usa a mediana dos percentis por janela. Não é o percentil global nem tempo da GPU. |
+| over50 e over100 | Intervalos de pelo menos 50 e 100 ms. O segundo grupo está incluído no primeiro. |
+| CPU | Tempo de usuário e sistema do processo dividido pelo tempo da janela. Pode ultrapassar 100% com múltiplos núcleos. |
+| Memória e estado térmico | Footprint físico do processo em MiB e categoria térmica do iOS de 0 a 3. Não representam heap Java nem temperatura em graus. |
+| dropped | Perda de amostras por contenção ou tempo não crescente. Recusar comparação quando houver perdas. |
+
+Compare somente mesmo dispositivo, versão, mundo, mods, percurso, distância de renderização, energia, gravação e condições térmicas equivalentes. Esses dados não são inferidos pelo JSON. Separe Forge 1.7.10 com Java 8 e DBC de 1.20.1 com Java 17. O analisador exige mesma origem e cenário, duração dentro de 10%, sem perdas e ao menos dez janelas com intervalos em cada captura física. Verifique se há trechos sem cobertura. Repita antes de atribuir causalidade.
+
+O alerta é disparado se a taxa de swaps cair ao menos 10%, se a mediana dos p95 subir ao menos 20% e 2 ms ou se os intervalos de 50 ms ou mais aumentarem em pelo menos 0,5 por segundo. São critérios iniciais de triagem. Uma regressão reproduzida merece correção antes da promoção. A meta de 60 FPS corresponde a cerca de 16,67 ms por quadro.
+
+## Auditoria inicial
+
+- Em `Natives/SurfaceViewController.m`, o CADisplayLink já executa o processamento de entradas e a atualização do monitor. A P1 reutiliza o relógio, lê os recursos aproximadamente uma vez por segundo e grava fora da thread da interface. O indicador da Home permanece separado.
+- Em `Natives/egl_bridge.m`, o contador anterior mostrava a média de chamadas. Uma média pode esconder travadas. A P1 mede intervalos monotônicos em `pojavSwapBuffers`, com histograma de tamanho fixo em `Natives/DragonBenchmark.h`. A renderização não espera o leitor. A quantização é de até 0,1 ms até 100 ms e 1 ms até 1 s. Acima de 1 s o último grupo usa o máximo.
+- Em `Natives/DragonProfiler.h`, o coletor agrega os números, registra perdas, pausa e retoma sem converter uma ida ao menu em travada. A sessão macOS verifica o ciclo com tempos injetados. Os resultados desse teste ficam em diretório temporário.
+- Em `Natives/JavaLauncher.m`, o limite do heap é configurado na inicialização da JVM. Uma alta no footprint não identifica sozinha pressão no heap. Não alterar heap, GC, JIT ou o renderizador sem uma comparação controlada.
+- O teste estável simula 60 chamadas por segundo. O teste com pausas simula 48, com duas pausas de pelo menos 50 ms por segundo, uma delas superior a 100 ms. Os dois duram 30 segundos simulados. Esses números são entradas de teste.
+- A P1 ainda não isola custo de GPU, GC, chunks ou mods. Investigar esses fatores somente quando houver indícios. O estudo de Minecraft Rust permanece separado da rota Java e não integra este pacote.

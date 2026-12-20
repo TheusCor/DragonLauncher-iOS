@@ -1,10 +1,14 @@
 # Dragon Launcher — comece aqui (protocolo de continuidade v3)
 
+## Rota atual de desempenho
+
+Esta cópia pertence a `experiment/dragon-performance`. A Alpha segue em `alpha-v0.3-controls`. A referência de interface é `recovery/dlw5-interface`. Confira a branch antes de escrever. O [guia Dragon Performance](docs/DRAGON_PERFORMANCE.md) explica o fluxo do Codex, os limites do CI e a coleta no iPhone.
+
 Este é o ponto de entrada obrigatório para novo chat, Codex ou outro ambiente autorizado. O repositório é TheusCor/DragonLauncher-iOS. Não reiniciar o projeto nem criar uma build pela simples troca de chat.
 
 ## 1. Recuperação em ordem
 
-1. Consultar a branch ativa `alpha-v0.3-controls` e seu HEAD pelo GitHub. Ler [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) **na mesma revisão**. Os SHAs de código podem ser anteriores a commits documentais; comparar diferenças antes de concluir que o estado está obsoleto.
+1. Consultar a branch ativa `experiment/dragon-performance` e seu HEAD pelo GitHub. Ler [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) **na mesma revisão**. Os SHAs de código podem ser anteriores a commits documentais; comparar diferenças antes de concluir que o estado está obsoleto.
 2. Consultar Actions da branch e conferir SHA, revisão e workflow Dragon Launcher Alpha (`.github/workflows/dragon-identity.yml`), não confundir com Development build. Estado JSON é fotografia da consulta, nunca informação em tempo real.
 3. Ler regras [AGENTS.md](AGENTS.md) e contexto [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Em [HANDOFF.md](HANDOFF.md), [CHANGELOG.md](CHANGELOG.md), [ROADMAP.md](ROADMAP.md) e [REGRESSION_TESTS.md](REGRESSION_TESTS.md), priorizar as seções da revisão vigente e expandir o histórico conforme a tarefa. Usar leitura por intervalos quando o arquivo for longo; não presumir que saída truncada contém todo o conteúdo.
 4. Conferir arquivos fonte e testes pertinentes antes de modificar; se falha CI, ler log do job e localizar causa real. Não confiar apenas em texto de handoff quando divergir do código.
@@ -31,7 +35,7 @@ Commits documentais: [skip ci] quando apropriado, sem alterar versão. Commits d
 ```text
 Continue o Dragon Launcher exatamente de onde paramos.
 Repositório: TheusCor/DragonLauncher-iOS.
-Branch ativa: alpha-v0.3-controls.
+Branch ativa: experiment/dragon-performance.
 Leia START_HERE.md e siga o protocolo de continuidade.
 Confira CURRENT_STATE.json, CURRENT_HANDOFF.md, HEAD e GitHub Actions.
 Preserve as decisões aprovadas e retome a próxima ação registrada.

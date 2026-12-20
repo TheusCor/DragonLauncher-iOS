@@ -1,5 +1,16 @@
 # Dragon Launcher — development guidelines
 
+## Prioridade nesta branch — Dragon Performance P1
+
+Nesta linha experimental, use `experiment/dragon-performance` em vez dos destinos históricos da Alpha. Leia [START_HERE.md](START_HERE.md) e o [guia P1](docs/DRAGON_PERFORMANCE.md). Não mescle na Alpha nem altere a referência `recovery/dlw5-interface`.
+
+Ao receber **Execute Dragon QA na P1**, assuma a condução do ciclo autorizado até concluir as verificações ou identificar um impedimento concreto.
+
+1. Confira a revisão, o Actions e os dados disponíveis. Execute `bash scripts/dragon_qa.sh`. Se receber amostras privadas, analise fora do Git com `python3 scripts/dragon_report.py /tmp/atual.json`. Use `--baseline /tmp/referencia.json` apenas com medições comparáveis. Nunca publique dados pessoais.
+2. Separe falha do app, falha da infraestrutura e hipótese. Reproduza, crie uma regressão, corrija a causa dentro do escopo e teste novamente. Use especialistas somente para trabalhos independentes que justifiquem delegação. Preserve interface, mundos, controles e contas. Não mude Java, JIT, heap ou renderizador por suposição.
+3. Agrupe entregas. Um push comum dispara a suíte. Para empacotar o lote nativo, inclua `[ipa]` na mensagem do último commit do push. Acompanhe o Actions, leia os erros reais e repita o ciclo se falhar. Verifique SHA, resultados e artefatos. Reserve `[skip ci]` para documentação.
+4. Atualize a continuidade, informe o que foi medido e separe os resultados sintéticos da validação física. O proprietário coordena e homologa. Não delegue a ele leitura de logs ou testes que o ambiente já consegue fazer. Se faltar hardware, entregue um único roteiro. O Codex trabalha na sessão iniciada pelo usuário.
+
 **Continuidade v3 (17/12/2026)** — Siga START_HERE.md, inclusive a seção 5. Para consultas de código, filtre .ai/CODE_INDEX.json por módulo ou símbolo. Confira o resultado na fonte atual. A seção v2 abaixo é histórica.
 
 > **Retomada atual:** comece por [START_HERE.md](START_HERE.md), [CURRENT_STATE.json](CURRENT_STATE.json) e [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md). As datas e estados abaixo são registros históricos; consulte HEAD e Actions para o estado vigente.
@@ -19,7 +30,7 @@ iOS Minecraft Java launcher derived from Amethyst-iOS. Preserve upstream license
 
 ## Arquitetura Multiagentes v1 — 18/12/2026
 
-Aplica-se a `TheusCor/DragonLauncher-iOS`, branch `alpha-v0.3-controls`. Dispositivo prioritário: iPhone 15. Idioma de trabalho e de entrega: português brasileiro. Esta arquitetura complementa, sem substituir, o protocolo econômico acima e o Dragon Continuity v3 ([START_HERE.md](START_HERE.md)).
+Aplica-se a `TheusCor/DragonLauncher-iOS`, inclusive à linha `experiment/dragon-performance` e à Alpha `alpha-v0.3-controls`. Dispositivo prioritário: iPhone 15. Idioma de trabalho e de entrega: português brasileiro. Esta arquitetura complementa, sem substituir, o protocolo econômico acima e o Dragon Continuity v3 ([START_HERE.md](START_HERE.md)).
 
 ### Skills operacionais sob demanda
 

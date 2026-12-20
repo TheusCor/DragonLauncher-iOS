@@ -384,3 +384,11 @@ O avatar usava duas caixas concêntricas, com 80 e 90 unidades na cabeça. A tra
 Interface homologada pelo proprietário em 20/12/2026. Preservar como referência visual. Código 3bb6b5ad74878224ac3d0227bb98cb39c33a9d88 da branch experiment/dragon-living-world. [Actions #111](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50646756150) concluído com sucesso, IPAs Full e Slim verificados. A aprovação cobre a interface e preserva o terreno com fade-in. Não confirma medições em jogo. Alpha R28 continua separada. Recuperação pelo SHA aprovado.
 
 Iniciar auditoria, testes e diagnósticos em experiment/dragon-performance. Minecraft Rust é uma etapa futura separada. Preservar Java, Forge, Fabric e DBC.
+
+## 20/12/2026 — Build 43 P1 · Dragon Performance
+
+Branch experiment/dragon-performance, código 8be4cb3b656254025f74aea671ae66aafe407cdd. [Actions 50654667490](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50654667490) concluído com sucesso. [Guia do Codex e coleta](docs/DRAGON_PERFORMANCE.md).
+
+Dragon QA executa os testes em push. Dragon Benchmark analisa intervalos entre retornos de swap. Dragon Profiler captura sessões opcionais de 2 ou 20 minutos. O analisador gera relatórios e compara amostras equivalentes. Mantidos o identificador org.theuscor.dragonlauncher e a interface DLW5. Sem troca de motor ou ajustes de JVM.
+
+Na branch experimental, envie “Execute Dragon QA na P1” em uma sessão do Codex. O Actions testa pushes. O pacote exige `[ipa]` no último commit de código ou disparo manual disponível. Sem agente permanente, coleta remota ou merge automático.
