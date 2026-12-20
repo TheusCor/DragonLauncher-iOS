@@ -15,8 +15,8 @@ Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contado
 - [Dragon-Lab-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391759064) · 1596 bytes
 - [Dragon-QA-P4](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50690678363/artifacts/17391469342) · 2074 bytes
 
-O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
+O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas.
 
-Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.
+Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.
 
 [Guia](docs/DRAGON_PERFORMANCE.md) e [investigação de motores](docs/DRAGON_ENGINE_LAB.md). Recuperação pela P1.2 em 2a674fb328e6cd63b3b4c2c44f4bff603fc132e5 e interface homologada em e79d3beab99f1210f6fe98658032fd861bdf02c8. Arquivos alterados no campo changed_files de CURRENT_STATE.json.

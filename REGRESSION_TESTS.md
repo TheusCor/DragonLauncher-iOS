@@ -483,3 +483,7 @@ Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contado
 Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.
 
 O Xcode repetiu os avisos históricos da categoria Navigation para dragonRefreshMonitorVisibility e dragonRefreshPerformanceVisibility. Ambos os métodos continuam definidos em SurfaceViewController.m. A apresentação foi verificada por geometria, sem captura da tela física.
+
+## P4 — captura física de 20/12/2026
+
+P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.

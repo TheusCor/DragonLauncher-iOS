@@ -920,9 +920,9 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.",
+  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Uma única sessão no iPhone 15 com a Full P4. Verificar a leitura das oito opções em paisagem. Repetir o percurso em 1.7.10 com DBC e 10 chunks, aparelho frio, sem carga ou gravação. Segurar Dragon Performance, selecionar Medir 2 minutos, fechar o menu e jogar. Ao terminar, segurar a mesma linha para compartilhar o último JSON em privado. Verificar cobertura e estado térmico antes de comparar com P1.2. Não atribuir a diferença ao código se as condições mudarem.",
+  "next_action": "Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.",
   "rollback_sha": "e79d3beab99f1210f6fe98658032fd861bdf02c8",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
@@ -932,7 +932,7 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "P4 pronta para um teste consolidado de gameplay e leitura do menu.",
+    "Investigar as pausas entre apresentações correlacionando JVM, terreno e chamadas gráficas. Preservar os ajustes atuais. Conferir o menu em paisagem na próxima validação consolidada.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
@@ -1009,7 +1009,7 @@
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
-    "device_test": "pending",
+    "device_test": "capture_received_not_homologated",
     "evidence": "Testes locais e CI passaram. O laboratório comparou C e Rust, buffers e contadores e conferiu 55.296 pixels RGBA em duas implementações GLES no llvmpipe. Na sessão Foundation, o resumo, a pausa, a exportação de 120 s simulados e o JSON incremental foram verificados. Em 40 lotes, 1.200 registros convertidos em vez de 24.600 contando repetições. O teste local adicional sob ASan e UBSan com um produtor e um leitor contabilizou 1.000.000 de chamadas incluindo perdas e não gerou falsos intervalos longos. LeakSanitizer local desativado. A geometria do menu foi testada em C, sem validação visual física da P4.",
     "tools": [
       "bash scripts/dragon_qa.sh",
@@ -1038,7 +1038,8 @@
       "checkpoint": "11e66903cc7557b3ecacaab6cfe1b8e9284dd2af",
       "device_test": "capture_received_not_homologated"
     },
-    "lab": "docs/DRAGON_ENGINE_LAB.md"
+    "lab": "docs/DRAGON_ENGINE_LAB.md",
+    "p4_capture": "P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes."
   },
   "previous_interface_approved": {
     "revision": "DLW5",
