@@ -142,8 +142,13 @@ void pojavSwapBuffers() {
     br_swap_buffers();
     if(capture){
         uint64_t exitTime=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
-        if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire))
-            DragonBenchmarkRecordSwap(&dragonCapture,entry,exitTime,generation);
+        if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire)){
+            uint64_t cpu=clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
+            uint64_t threadId=0;
+            if(pthread_threadid_np(NULL,&threadId)!=0) threadId=0;
+            DragonBenchmarkRecordSwapCPU(&dragonCapture,entry,exitTime,generation,
+                                         threadId,cpu ? cpu : UINT64_MAX);
+        }
     }
     if(atomic_load_explicit(&dragonPerfCounting,memory_order_relaxed))
         atomic_fetch_add_explicit(&dragonPerfSwaps,1,memory_order_relaxed);

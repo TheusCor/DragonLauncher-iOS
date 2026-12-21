@@ -29,6 +29,12 @@ static void replay(bool stutter, bool json) {
         assert(s.p50_ms >= 16.66 && s.p95_ms <= 16.71);
         assert(s.p50_ms <= s.p95_ms && s.p95_ms <= s.p99_ms && s.p99_ms <= s.max_ms);
         assert(s.stalls50 == (stutter ? 2u : 0u) && s.stalls100 == (unsigned)stutter);
+        assert(s.eventCount == s.stalls50 && !s.eventDropped);
+        for (uint64_t j = 0; j < s.eventCount; ++j) {
+            DragonStallEvent e = s.events[j];
+            assert(!e.split && !e.presentNs && !e.outsideNs && e.cpuNs == UINT64_MAX);
+            assert(e.durationNs >= 50000000 && e.endNs / 1000000000 == sec);
+        }
         assert(stutter ? s.p99_ms > 136 : s.max_ms < 17);
         if (json) {
             if (sec) putchar(',');
@@ -50,6 +56,8 @@ static void boundaries(void) {
     DragonBenchmarkRecord(&b, 199999999);
     s = DragonBenchmarkSnapshot(&b);
     assert(s.intervals == 3 && s.stalls50 == 2 && s.stalls100 == 1);
+    assert(s.eventCount == 2 && s.events[0].durationNs == 50000000);
+    assert(s.events[0].endNs == 99999999 && s.events[1].endNs == 199999999);
     assert(s.p50_ms == 50 && s.p95_ms == 100 && s.max_ms == 100);
     DragonBenchmarkRecord(&b, 190000000); // Clock moved backwards.
     DragonBenchmarkRecord(&b, 199999999); // Duplicate.
@@ -59,6 +67,7 @@ static void boundaries(void) {
     atomic_flag_clear(&b.gate);
     s = DragonBenchmarkSnapshot(&b);
     assert(s.dropped == 3 && !s.swaps && !s.intervals);
+    assert(!s.eventCount && !s.eventDropped);
     DragonBenchmarkRecord(&b, 500000000);
     s = DragonBenchmarkSnapshot(&b);
     assert(!s.intervals && !s.dropped && !s.stalls100);
@@ -80,6 +89,15 @@ static void boundaries(void) {
     }
     s = DragonBenchmarkSnapshot(&b);
     assert(s.p50_ms == 50 && s.p95_ms == 95 && s.p99_ms == 99 && s.max_ms == 100);
+    assert(s.eventCount == DragonEventCapacity && s.eventDropped == 51 - DragonEventCapacity);
+    assert(s.eventCount + s.eventDropped == s.stalls50 && !s.dropped);
+    for (uint64_t i = 0; i < s.eventCount; ++i) {
+        assert(s.events[i].durationNs == (50+i)*1000000);
+        if (i) assert(s.events[i].endNs - s.events[i-1].endNs == s.events[i].durationNs);
+    }
+    DragonBenchmarkRecord(&b, t + 100000000);
+    s = DragonBenchmarkSnapshot(&b);
+    assert(s.eventCount == 1 && !s.eventDropped && s.events[0].endNs == t+100000000);
 }
 
 static void split(void) {
@@ -93,13 +111,23 @@ static void split(void) {
     assert(a.splitCount==2 && a.presentMs==54 && a.outsideMs==110);
     assert(a.maxPresentMs==50 && a.maxOutsideMs==100 && a.presentStalls==1);
     assert(a.intervals==2 && a.stalls50==2 && a.stalls100==1);
+    assert(a.eventCount==2 && !a.eventDropped);
+    assert(a.events[0].split && a.events[0].durationNs==60000000);
+    assert(a.events[0].presentNs==50000000 && a.events[0].outsideNs==10000000);
+    assert(a.events[1].split && a.events[1].durationNs==104000000);
+    assert(a.events[1].presentNs==4000000 && a.events[1].outsideNs==100000000);
     DragonBenchmarkRecordSwap(&b,164000000,170000000,epoch);
     a=DragonBenchmarkSnapshot(&b);
     assert(!a.splitCount && a.intervals==1);
+    DragonBenchmarkRecordSwap(&b,169000000,220000000,epoch);
+    a=DragonBenchmarkSnapshot(&b);
+    assert(a.eventCount==1 && !a.events[0].split && a.events[0].durationNs==50000000);
+    DragonBenchmarkRecordSwap(&b,220000000,320000000,epoch);
     DragonBenchmarkReset(&b);
     DragonBenchmarkRecordSwap(&b,171000000,999000000,epoch);
     a=DragonBenchmarkSnapshot(&b);
     assert(!a.swaps && !a.intervals);
+    assert(!a.eventCount && !a.eventDropped);
     DragonBenchmarkRecordSwap(&b,2000000000,2060000000,epoch+1);
     a=DragonBenchmarkSnapshot(&b);
     assert(a.swaps==1 && !a.splitCount);
@@ -109,6 +137,28 @@ static void split(void) {
     puts("Dragon Lab: presentation, outside, overlap, reset and snapshot boundaries passed");
 }
 
+static void thread_cpu(void) {
+    DragonBenchmark b = DRAGON_BENCHMARK_INIT;
+    DragonBenchmarkRecordSwapCPU(&b, 0, 0, 0, 2, 1);
+    DragonBenchmarkSnapshot(&b);
+    DragonBenchmarkRecordSwapCPU(&b, 45000000, 50000000, 0, 2, 40000001);
+    DragonBenchmarkRecordSwapCPU(&b, 95000000, 100000000, 0, 3, 50000001);
+    DragonBenchmarkRecordSwapCPU(&b, 145000000, 150000000, 0, 3, 50000001);
+    DragonBenchmarkRecordSwapCPU(&b, 195000000, 200000000, 0, 3, 4);
+    DragonBenchmarkRecordSwapCPU(&b, 245000000, 250000000, 0, 3, 60000000);
+    DragonBenchmarkRecordSwapCPU(&b, 295000000, 300000000, 0, 3, UINT64_MAX);
+    DragonBenchmarkRecordSwapCPU(&b, 345000000, 350000000, 0, 3, 80000000);
+    DragonBenchmarkSample a = DragonBenchmarkSnapshot(&b);
+    assert(a.eventCount == 7 && a.events[0].cpuNs == 40000000);
+    assert(a.events[1].cpuNs == UINT64_MAX && a.events[2].cpuNs == 0);
+    for (unsigned i = 3; i < 7; ++i) assert(a.events[i].cpuNs == UINT64_MAX);
+    DragonBenchmarkReset(&b);
+    DragonBenchmarkRecordSwapCPU(&b, 395000000, 400000000, 0, 3, 90000000);
+    DragonBenchmarkRecordSwapCPU(&b, 445000000, 450000000, 1, 3, 100000000);
+    a = DragonBenchmarkSnapshot(&b);
+    assert(a.swaps == 1 && !a.eventCount);
+}
+
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--json")) {
         if (strcmp(argv[2], "steady") && strcmp(argv[2], "stutter")) return 2;
@@ -116,6 +166,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc != 1) return 2;
+    thread_cpu();
     split();
     boundaries();
     replay(false, false);

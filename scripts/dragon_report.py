@@ -7,7 +7,7 @@ import re
 from statistics import median
 import sys
 
-LIMIT = 2 * 1024 * 1024
+LIMIT = 16 * 1024 * 1024
 SOURCES = {"synthetic": "simulação sintética", "device": "dispositivo"}
 SCENARIOS = {"gameplay": "partida", "steady": "ritmo constante", "stutter": "pausas"}
 THERMAL = ("nominal", "moderado", "sério", "crítico")
@@ -35,21 +35,28 @@ def read_report(path):
         data = stream.read(LIMIT + 1)
     require(len(data) <= LIMIT)
     doc = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
-    require(isinstance(doc, dict) and type(doc.get("schema")) is int and doc["schema"] in (1, 2))
+    require(isinstance(doc, dict) and type(doc.get("schema")) is int and doc["schema"] in (1, 2, 3))
     keys = {"schema", "source", "scenario", "revision", "samples"}
     fields = FIELDS
-    if doc["schema"] == 2:
+    if doc["schema"] >= 2:
         keys.add("renderer")
         require(doc.get("renderer") in RENDERERS)
         fields = fields.union(SPLIT_COUNTS, SPLIT_TIMES)
+    if doc["schema"] == 3:
+        keys.add("profile")
+        require(doc.get("profile") in ("adaptive", "eco", "standard", "abba"))
+        fields = fields.union(("segment", "events", "events_dropped", "block"))
     require(doc.keys() == keys)
     require(doc["source"] in SOURCES and doc["scenario"] in SCENARIOS)
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", doc["revision"]))
     samples = doc["samples"]
     require(isinstance(samples, list) and 1 <= len(samples) <= 1800)
+    last_end = last_segment = 0
     for row in samples:
         require(isinstance(row, dict) and row.keys() == fields)
         for key, value in row.items():
+            if key == "events":
+                continue
             if key in ("cpu_pct", "memory_mib") and value is None:
                 continue
             require(type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 2**53)
@@ -60,7 +67,31 @@ def read_report(path):
         require(row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"] <= row["max_ms"] + 1)
         if not row["intervals"]:
             require(all(row[k] == 0 for k in TIMES))
-        if doc["schema"] == 2:
+        if doc["schema"] == 3:
+            segment, lost, events = row["segment"], row["events_dropped"], row["events"]
+            require(type(segment) is int and segment >= max(1, last_segment))
+            last_segment = segment
+            require(type(row["block"]) is int and (1 <= row["block"] <= 4 if doc["profile"] == "abba" else row["block"] == 0))
+            require(type(lost) is int and isinstance(events, list) and len(events) <= 32)
+            require(len(events) + lost == row["over50"])
+            severe = 0
+            for ev in events:
+                require(isinstance(ev, dict) and ev.keys() == {"end_ms", "duration_ms", "present_ms", "outside_ms", "thread_cpu_ms"})
+                for k, v in ev.items():
+                    if k not in ("end_ms", "duration_ms") and v is None:
+                        continue
+                    require(type(v) in (float, int) and math.isfinite(v) and 0 <= v <= 1e12)
+                end, duration = ev["end_ms"], ev["duration_ms"]
+                require(50 <= duration <= row["max_ms"] + 1e-6 and end - duration >= last_end - 1e-6)
+                last_end = end
+                severe += duration >= 100
+                a, b = ev["present_ms"], ev["outside_ms"]
+                require((a is None) == (b is None))
+                if a is not None:
+                    require(abs(a + b - duration) < 1e-6 and a <= row["max_present_ms"] + 1e-6 and b <= row["max_outside_ms"] + 1e-6)
+                require(ev["thread_cpu_ms"] is None or ev["thread_cpu_ms"] <= duration + 1e-6)
+            require(severe <= row["over100"] <= severe + lost)
+        if doc["schema"] >= 2:
             n = row["split_count"]
             require(n <= row["intervals"] and row["present_stalls"] <= min(n, row["over50"]))
             if not n:
@@ -96,7 +127,7 @@ def summarize(doc):
         maximum=max(r["max_ms"] for r in timed) if timed else None,
         **{k: median(r[k] for r in timed) if timed else None for k in TIMES[:3]}
     )
-    if doc["schema"] == 2:
+    if doc["schema"] >= 2:
         count, intervals = total("split_count"), result["intervals"]
         result.update(renderer=doc["renderer"], split_count=count,
                       coverage=count * 100 / intervals if intervals else None,
@@ -104,6 +135,8 @@ def summarize(doc):
         for key in ("present_ms", "outside_ms"):
             result[key] = total(key) / count if count else None
             result["max_" + key] = max(r["max_" + key] for r in rows) if count else None
+    if doc["schema"] == 3:
+        result.update(profile=doc["profile"], events=total("over50")-total("events_dropped"), lost=total("events_dropped"))
     return result
 
 
@@ -179,6 +212,8 @@ def render(now, ref=None):
     if now["pauses"]:
         lines.append("Há intervalos de pelo menos 50 ms. Investigue a coincidência com atividade da JVM, "
                      "carregamento de terreno e sincronização gráfica. O relatório isolado não identifica a causa.")
+    if "profile" in now:
+        lines.append(f"Monitor {now['profile']} · {now['events']} pausas detalhadas · {now['lost']} sem detalhe.")
     if ref is None:
         lines.append("Sem referência. Nenhuma conclusão sobre regressão.")
         return "\n".join(lines) + "\n", 0

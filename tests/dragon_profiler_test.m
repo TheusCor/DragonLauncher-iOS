@@ -20,6 +20,7 @@ int main(int argc,char **argv) {
         p.file=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[1]]];
         [p resume];
         assert(enabled);
+        p.origin=0;
         DragonBenchmarkRecord(&bench,100);
         DragonBenchmarkRecord(&bench,17000100);
         [p collect:1 memory:@128];
@@ -38,6 +39,10 @@ int main(int argc,char **argv) {
         NSData *data=[NSData dataWithContentsOfURL:p.file];
         NSDictionary *doc=[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
         NSArray *rows=doc[@"samples"];
+        assert([rows[1][@"segment"] intValue]==2);
+        NSDictionary *event=[rows[1][@"events"] firstObject];
+        assert([event[@"duration_ms"] intValue]==120 && [event[@"end_ms"] intValue]==90120);
+        assert(event[@"outside_ms"]==NSNull.null && event[@"thread_cpu_ms"]==NSNull.null);
         assert(rows.count==2 && [rows[0][@"p95_ms"] doubleValue]==17);
         assert([rows[1][@"intervals"] intValue]==1 && [rows[1][@"over100"] intValue]==1);
         assert([rows[1][@"max_ms"] doubleValue]==120 && rows[1][@"memory_mib"]==NSNull.null);
@@ -80,7 +85,7 @@ int main(int argc,char **argv) {
         NSData *capture=[NSData dataWithContentsOfURL:p.completedFile];
         NSDictionary *finished=[NSJSONSerialization JSONObjectWithData:capture options:0 error:NULL];
         assert([finished[@"samples"] count]==120);
-        assert([finished[@"schema"] intValue]==2 && [finished[@"renderer"] isEqual:@"angle"]);
+        assert([finished[@"schema"] intValue]==3 && [finished[@"renderer"] isEqual:@"angle"]);
         assert([finished[@"samples"][0][@"split_count"] intValue]==59);
         assert([finished[@"samples"][1][@"present_ms"] doubleValue]==60);
         assert([finished[@"samples"][60][@"split_count"] intValue]==59);
@@ -102,7 +107,15 @@ int main(int argc,char **argv) {
         }
         assert(baseline==24600 && cache.count==1200);
         puts("P3: 40 atomic payloads equivalent, 24600 -> 1200 encoded rows, no duplicate after pause");
-        puts("Dragon P4: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
+        puts("Dragon P8: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
+        NSMutableArray *paired=[NSMutableArray array];
+        for(int i=0;i<240;i++){
+            [paired addObject:@{@"seconds":@1,@"block":@(1+i/60),@"thermal":@1,
+                @"swaps":@45,@"intervals":@45,@"split_count":@45}];
+        }
+        assert([DragonReportSummary(paired) containsString:@"Economia · 45.0"]);
+        [paired removeLastObject];
+        assert([DragonReportSummary(paired) containsString:@"inconclusivo"]);
         [p start:20];[p finish];
         assert(!p.completedFile && !p.summary);
         assert(!enabled && !p.running && !p.samples.count);
