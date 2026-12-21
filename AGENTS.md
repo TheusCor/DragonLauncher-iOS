@@ -4,9 +4,9 @@
 
 Por orientação do proprietário em 20/12/2026, use sempre pelo menos um subagente em cada tarefa do Dragon Launcher. Nas tarefas pequenas, delegue uma verificação delimitada. Separe trabalhos independentes, evite análises duplicadas e mantenha a integração com o coordenador. Informe indisponibilidade ou falhas reais se não for possível executar um subagente.
 
-## Prioridade nesta branch — Dragon Performance P4
+## Prioridade nesta branch — Dragon Performance P8
 
-Nesta linha experimental, use `experiment/dragon-performance` em vez dos destinos históricos da Alpha. Leia [START_HERE.md](START_HERE.md) e o [guia P4](docs/DRAGON_PERFORMANCE.md). Não mescle na Alpha nem altere a referência `recovery/dlw5-interface`.
+Nesta linha experimental, use `experiment/dragon-performance` em vez dos destinos históricos da Alpha. Leia [START_HERE.md](START_HERE.md) e o [guia P8](docs/DRAGON_PERFORMANCE.md). Não mescle na Alpha nem altere a referência `recovery/dlw5-interface`.
 
 Para **Execute Dragon QA na P4** ou o comando legado **Execute Dragon QA na P1**, assuma a condução do ciclo autorizado até concluir as verificações ou identificar um impedimento concreto.
 

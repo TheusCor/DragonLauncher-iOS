@@ -418,3 +418,13 @@ Branch experiment/dragon-performance, código 0084462d8259fc88dfc64a864f4eac5b90
 P2 separa tempo na apresentação e fora dela, registra a rota gráfica e mede CPU, memória e chamadas GLES no laboratório. O leitor aceita relatórios de versões 1 e 2. P3 serializa somente registros novos, pausa o relógio de entrada quando a superfície sai de cena e evita atualizações redundantes de monitores. O menu lateral ganhou largura útil e oito linhas de 44 pt no tamanho do iPhone 15, com rolagem em telas pequenas. P4 investigou as rotas gráficas e comparou C e Rust sem substituir o cliente Java. Nenhum ajuste especulativo de heap, JIT ou renderizador.
 
 O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 ainda sem validação física ou ganho comprovado de FPS. Alpha e referência DLW5 preservadas.
+
+## 21/12/2026 — P5–P8 · Build 116
+
+P5 registra até 32 pausas por janela, perda de detalhes, tempo dentro e fora do swap e CPU da thread. Correlação externa opcional com GC e marcadores de terreno, mods e driver. P6 compara capturas de renderizadores distintos em blocos ABBA. P7 permite ajustar a frequência visual dos monitores e comparar Padrão P4 e Economia em quatro minutos, sem reduzir a frequência dos controles. P8 compara C e Rust na análise de rajadas no laboratório. Java, JIT, memória, distância de renderização, motor e interface da Home preservados.
+
+Suíte local Linux e QA no macOS concluídas. ASan/UBSan locais com LeakSanitizer desativado por ptrace. O laboratório do Actions verificou a equivalência do analisador C e Rust e de 55.296 pixels RGBA no Mesa. Verificação do IPA Full pelo Actions, incluindo identidade, Java 8/17 e intro. Nenhuma conclusão de FPS ou autonomia no aparelho.
+
+[Actions #116](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50810975335), código 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c. Recuperação P4 (#115) em 0084462d8259fc88dfc64a864f4eac5b90704dd9.
+
+Uma única validação física no iPhone 15. Conferir as oito linhas em paisagem. Minecraft 1.7.10 com DBC e 10 chunks, frio, sem carga nem gravação. Segurar Dragon Performance, selecionar Comparar monitor · 4 min, fechar o menu e repetir o mesmo circuito de um minuto quatro vezes. Compartilhar o JSON em privado. Avaliar cobertura, temperatura e pausas. Meta A de 45 FPS sem teto. Não trocar motor ou promover à Alpha sem evidência e autorização.

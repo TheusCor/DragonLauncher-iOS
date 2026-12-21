@@ -1,4 +1,39 @@
-# Dragon Performance P4
+# Dragon Performance P5–P8
+
+## Validação consolidada no iPhone 15
+
+Atualize por cima do Dragon Launcher com o mesmo identificador e a mesma assinatura. Preserve os dados. Use o mundo e o conjunto de mods habituais no Minecraft 1.7.10 com DBC, 10 chunks, aparelho frio, sem cabo ou gravação. Evite gerar terreno pela primeira vez no percurso de referência.
+
+1. Confira as oito linhas do menu lateral em paisagem. Segure **Dragon Performance** fora do interruptor e escolha **Comparar monitor · 4 min**.
+2. Feche o menu e repita um circuito semelhante de um minuto quatro vezes. A ordem automática é Padrão P4, Economia, Economia e Padrão P4. O tempo de menu não conta. O perfil salvo volta ao final.
+3. Segure a linha novamente e confira o resultado. Compartilhe o último JSON em privado. O arquivo inclui os blocos e os intervalos. Não envie credenciais, mundos nem logs completos.
+
+O teste compara a atualização dos indicadores dentro desta versão. Não alterna o executável, motor ou coleta. O rótulo P4 identifica a cadência antiga do monitor. O resumo recusa comparar duração insuficiente, cobertura parcial, perdas ou estado térmico variável ou sério. Percurso diferente também invalida conclusões. Quatro minutos não estabelecem autonomia nem estabilidade prolongada.
+
+## P5 — pausas individuais
+
+O formato 3 inclui perfil, bloco (0 para medição simples), segmento de jogo e até 32 pausas por janela. Cada pausa de pelo menos 50 ms traz fim relativo à origem monotônica da sessão, duração, parcela dentro e fora da apresentação e CPU da thread de swap quando mensurável. O relógio relativo inclui menus entre segmentos. Nenhum intervalo atravessa uma retomada. Detalhes excedentes ficam em events_dropped e os totais são mantidos. CPU da thread não isola GC, trabalho do jogo ou tempo de GPU.
+
+- `python3 scripts/dragon_report.py captura.json` lê formatos 1 a 3.
+- `python3 scripts/dragon_correlate.py captura.json` mostra a cronologia. Para traços externos opcionais use `--markers eventos.csv` com cabeçalho `kind,start_ms,end_ms` e classe gc, chunk, mod ou driver. Tempos em ms relativos ao início da sessão.
+- `--gc jvm.log --origin-uptime-ms N` requer uptime da JVM em ms no instante em que a sessão foi iniciada. Aceita resumos de pausa em linha única dos formatos Java 8 e unificado. Sem relógio alinhado, omita esse argumento. O app não ativa logging da JVM nem injeta marcadores em mods. Coincidências não estabelecem causa.
+
+## P6 — rotas gráficas
+
+`python3 scripts/dragon_engines.py --equivalent a1.json b1.json b2.json a2.json` aceita duas rotas em ordem ABBA somente com medições independentes de duração, versão, perfil fixo e condições compatíveis. Confirme manualmente o mesmo cenário antes de usar a opção. Não é preciso executar esta série na primeira rodada. A inicialização da ponte informa a rota, não comprova compatibilidade de todos os mods. O ensaio Mesa fora da tela é um controle do laboratório. Não classifica GL4ES, MobileGlues, ANGLE ou Zink no iPhone.
+
+## P7 — Monitor e consumo
+
+Segure Dragon Performance e escolha o perfil fora da medição. Adaptativo usa alvo de 30 Hz no desenho do monitor do controle e 15 Hz com pouca energia ou estado térmico sério/crítico. Economia usa 15 Hz. Padrão P4 acompanha a tela. Em 15 Hz o painel de desempenho atualiza a cada duas janelas. A coleta durante o teste permanece aproximadamente uma vez por segundo. Controle, giroscópio, jogo, JVM, distância de renderização e limite de FPS não são modificados.
+
+## P8 — fronteira C e Rust
+
+`bash scripts/dragon_hybrid.sh` testa a mesma série sintética nas duas implementações quando há rustc. O laboratório do Actions exige esse compilador. `bash scripts/dragon_hybrid.sh --replay captura.json` processa até 8192 eventos completos e identifica pausas em sequência no mesmo segmento separadas por até 250 ms. A versão Rust roda no laboratório. O IPA mantém a rota Java. Só considerar migração depois de medir o componente real no dispositivo e conferir compatibilidade e custo de integração.
+
+## Referência histórica P4
+
+As instruções abaixo descrevem a etapa anterior. Para esta rodada use o roteiro consolidado acima.
+
 
 ## Entrega consolidada P2–P4
 
