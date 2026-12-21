@@ -5,6 +5,7 @@
 #import "LauncherPrefContCfgViewController.h"
 #import "PLProfiles.h"
 #import "SurfaceViewController.h"
+#import "DragonOptimizer.h"
 #import "utils.h"
 #import "input/ControllerInput.h"
 #import "customcontrols/ControlJoystick.h"
@@ -356,6 +357,19 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
                 handler:^(UIAction *a){[owner dragonReportDuration:120];}]];
             [items addObject:[UIAction actionWithTitle:@"Medir 20 minutos" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:1200];}]];
+            [items addObject:[UIAction actionWithTitle:@"Comparar monitor · 4 min" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonReportDuration:240];}]];
+            NSArray *names=@[@"Adaptativo",@"Economia",@"Padrão P4"];
+            NSMutableArray *policies=[NSMutableArray array];
+            for(int idx=0;idx<3;idx++){
+                UIAction *choice=[UIAction actionWithTitle:names[idx] image:nil identifier:nil handler:^(UIAction *action){
+                    [NSUserDefaults.standardUserDefaults setInteger:idx forKey:@"org.theuscor.dragonlauncher.hudPolicy"];
+                    [owner dragonRefreshPerformanceVisibility];
+                }];
+                choice.state=idx==DragonSelectedProfile()?UIMenuElementStateOn:UIMenuElementStateOff;
+                [policies addObject:choice];
+            }
+            [items addObject:[UIMenu menuWithTitle:@"Monitor e consumo" children:policies]];
             if([owner dragonReportReady]){
                 [items addObject:[UIAction actionWithTitle:@"Ver resultado" image:[UIImage systemImageNamed:@"chart.bar"] identifier:nil
                     handler:^(UIAction *a){[owner dragonShowReport];}]];

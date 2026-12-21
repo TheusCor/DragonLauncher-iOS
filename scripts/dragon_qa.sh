@@ -15,6 +15,11 @@ python3 tests/dragon_home_pacing_test.py
 python3 tests/dragon_performance_test.py
 python3 tests/dragon_profiler_wiring_test.py
 python3 tests/dragon_report_test.py
+python3 tests/dragon_events_test.py
+python3 tests/dragon_correlate_test.py
+python3 tests/dragon_engines_test.py
+"$cc" "${flags[@]}" tests/dragon_optimizer_test.c -o "$work/optimizer"
+"$work/optimizer"
 "$cc" "${flags[@]}" tests/dragon_benchmark_test.c -o "$work/bench"
 "$work/bench"
 "$cc" "${flags[@]}" -O1 -fsanitize=address,undefined -fno-sanitize-recover=all tests/dragon_benchmark_test.c -o "$work/safe"
