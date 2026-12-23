@@ -841,4 +841,8 @@ Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio t�
 
 [Actions #117](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763), código 86861d15c1de989f4e703227018093bf4320fac9. Recuperação P8 (#116) em 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c.
 
-Uma rodada consolidada da P9 no iPhone 15. Conferir A curto, segurar A em Dragon Performance, escolher cursor e testar precisão no inventário. Ativar Limite térmico 45/30 para avaliar a opção. Selecionar Estabilidade · 4 min em 1.7.10 com DBC, 10 chunks e repetir percurso conhecido. Conferir X no menu e compartilhar o JSON em privado. Analisar as metas e a temperatura. Comparação com ABBA da P8 é apenas histórica.
+Confirmar se Limite térmico 45/30 foi ativado antes do teste. Investigar concentração de pausas no trecho final e espera longa isolada. Não atribuir os resultados ao limitador.
+
+## 23/12/2026 — avaliação física P9
+
+P9 (#117) com captura física completa no perfil Economia. Apenas a meta de CPU foi atingida. Predominou estado térmico sério, sem limite de FPS registrado. O perfil difere do ABBA da P8. Sem homologação geral. Confirmar se Limite térmico 45/30 foi ativado antes do teste. Investigar concentração de pausas no trecho final e espera longa isolada. Não atribuir os resultados ao limitador.
