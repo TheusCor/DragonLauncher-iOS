@@ -81,12 +81,12 @@
   "ci_snapshots": [
     {
       "id": 51415555336,
-      "job_id": 158870532872,
-      "lab_job_id": 158870533858,
+      "job_id": 158881519347,
+      "lab_job_id": 158881523681,
       "sha": "7e0feafd04256b615aa83d449d01cdb1ffc19793",
       "branch": "experiment/dragon-performance",
-      "status": "queued",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "observed_date": "2026-12-23",
       "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336",
       "artifacts": [
@@ -1098,7 +1098,7 @@
     "original_chat_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
     "original_chat_size": 2637686
   },
-  "last_ci_correction": "A #118 parou no teste Objective-C por duas declarações de stamp. O commit bc95e08 usou probeStamp para o relógio da sonda. Também verificou que a análise exibe a espera do limitador sem amostras Java. A #119 teve dois cancelamentos antes do primeiro passo no macOS Intel (158849119467 e 158859658218). A #120 passou a macos-15 Apple Silicon com Zulu 8 para as ferramentas de build. Mesmo Xcode 26.3 e runtimes iOS, sem remover verificações.",
+  "last_ci_correction": "A #118 parou no teste Objective-C por duas declarações de stamp. O commit bc95e08 usou probeStamp para o relógio da sonda. Também verificou que a análise exibe a espera do limitador sem amostras Java. A #119 teve dois cancelamentos antes do primeiro passo no macOS Intel (158849119467 e 158859658218). A #120 passou a macos-15 Apple Silicon com Zulu 8 para as ferramentas de build. Mesmo Xcode 26.3 e runtimes iOS, sem remover verificações. Na #120, a primeira tentativa de macOS (158870532872) terminou cancelada na fila sem passos nem log. Reexecutado somente esse job. A segunda tentativa (158881519347) também foi cancelada sem executar passos. O GitHub reportou erro interno, ausência de runner hospedado e restrição de capacidade no macOS ARM64. ID de correlação c176e084-7023-4839-90e6-1b174b7012f4. As quatro tentativas de #119 e #120 não chegaram a testar a correção do macOS. Quando houver capacidade, repetir apenas o job build da #120 no mesmo SHA e conferir os logs, o pacote e o digest antes do teste físico.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
     "Natives/SurfaceViewController.m",
@@ -1156,12 +1156,12 @@
     "code_sha": "7e0feafd04256b615aa83d449d01cdb1ffc19793",
     "revision": "P10",
     "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336",
-    "ci": "queued",
+    "ci": "failure",
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
     "device_test": "pending",
-    "evidence": "QA Linux, regressão Build 43 R4, agente Java com alvo 8, ASan e UBSan aprovados. LeakSanitizer desligado no ensaio local. Simulação adicional com 360 janelas, 7.200 amostras e 10 intervalos lentos separou exploração e retorno. Também houve validação sem sonda e rejeição de espera incompatível. No Actions passou o laboratório C/Rust e Mesa. Etapa macOS sem IPA verificado. Estado registrado queued / pendente. Sem medição física de desempenho da P10.",
+    "evidence": "QA Linux, regressão Build 43 R4, agente Java com alvo 8, ASan e UBSan aprovados. LeakSanitizer desligado no ensaio local. Simulação adicional com 360 janelas, 7.200 amostras e 10 intervalos lentos separou exploração e retorno. Também houve validação sem sonda e rejeição de espera incompatível. No Actions passou o laboratório C/Rust e Mesa. Etapa macOS sem IPA verificado. Estado registrado completed / failure. Sem medição física de desempenho da P10.",
     "tools": [
       "bash scripts/dragon_qa.sh",
       "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json",
