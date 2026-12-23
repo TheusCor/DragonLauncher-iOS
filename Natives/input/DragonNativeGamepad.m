@@ -426,6 +426,7 @@ enum { DNUp=1, DNDown=2, DNLeft=4, DNRight=8, DNA=16, DNB=32, DNL=64, DNR=128, D
         if(dx||dy)[NSNotificationCenter.defaultCenter postNotificationName:@"DragonHomePointer"
             object:self.window userInfo:@{@"point":[NSValue valueWithCGPoint:self.cursorPoint]}];
         if((edge&DNA)&&!scrolled){
+            DragonPointerPulse(self.cursor);
             UIView *hit=[self.window hitTest:self.cursorPoint withEvent:nil];
             if(hit&&[hit isDescendantOfView:scope.view]){
                 for(UIView *v=hit;v&&v!=scope.view;v=v.superview){

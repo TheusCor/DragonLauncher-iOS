@@ -6,6 +6,7 @@
 #include "../glfw_keycodes.h"
 #include "DragonGamepad.h"
 #include "DragonMenuChord.h"
+#include "DragonPerfMenu.h"
 #include "DragonGamepadLayers.h"
 #import "DragonModBindings.h"
 
@@ -36,6 +37,7 @@ static int slotDirection=-1;
 static CFTimeInterval slotRepeatAt;
 static BOOL homeShortcutEnabled, centerChordEnabled, gameSurfaceVisible;
 static DragonMenuChord centerChord;
+static DragonPerfHold perfHold;
 static GCControllerButtonInput *claimedHome;
 static NSInteger previousHomeGestureState;
 
@@ -274,7 +276,14 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     if([keyCounts[@(GLFW_KEY_LEFT_SHIFT)] unsignedIntValue]||[keyCounts[@(GLFW_KEY_RIGHT_SHIFT)] unsignedIntValue])mods|=GLFW_MOD_SHIFT;
     if([keyCounts[@(GLFW_KEY_LEFT_ALT)] unsignedIntValue]||[keyCounts[@(GLFW_KEY_RIGHT_ALT)] unsignedIntValue])mods|=GLFW_MOD_ALT;
     switch(key){
-        case SPECIALBTN_MOUSEPRI: CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_LEFT,pressed,mods);break;
+        case SPECIALBTN_MOUSEPRI: {
+            CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_LEFT,pressed,mods);
+            if(pressed && inputContext==2){
+                UIViewController *root=UIWindow.mainWindow.rootViewController;
+                if([root isKindOfClass:SurfaceViewController.class])[(SurfaceViewController *)root dragonClickFeedback];
+            }
+            break;
+        }
         case SPECIALBTN_MOUSEMID: CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_MIDDLE,pressed,mods);break;
         case SPECIALBTN_MOUSESEC: CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_RIGHT,pressed,mods);break;
         case SPECIALBTN_SCROLLUP: if(pressed)CallbackBridge_nativeSendScroll(0,1);break;
@@ -309,6 +318,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     [(SurfaceViewController *)root dragonStepSlotX:dx y:dy];
 }
 + (void)resetForContext:(int)next {
+    perfHold.pending=false;
     if(slotMode){UIViewController *root=UIWindow.mainWindow.rootViewController;if([root isKindOfClass:SurfaceViewController.class])[(SurfaceViewController *)root dragonSetSlotMode:NO];}
     slotMode=NO;slotDirection=-1;slotRepeatAt=0;
     NSMutableDictionary *keep=[NSMutableDictionary new],*counts=[NSMutableDictionary new],*keepModifiers=[NSMutableDictionary new];
@@ -377,6 +387,15 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
     if(context==1)trainingMode=NO;
     return context!=0;
 }
++ (void)resolvePerfHold:(BOOL)release {
+    if(!perfHold.pending)return;
+    SurfaceViewController *vc=inputContext==3?(id)UIWindow.mainWindow.rootViewController:nil;
+    switch(DragonPerfAdvance(&perfHold,[vc dragonPerfFocused],release,CACurrentMediaTime())){
+        case DragonPerfOpen:[vc dragonOpenPerfPage:1];break;
+        case DragonPerfToggle:[vc dragonActivateGamepadMenuSelection];break;
+        case DragonPerfIgnore:break;
+    }
+}
 + (void)sendKeyEvent:(int)controllerKeycode pressed:(BOOL)pressed {
     BOOL ready=[self syncContext];NSNumber *code=@(controllerKeycode);
     if(pressed){
@@ -388,10 +407,18 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
         }
         if(inputContext==3){
             SurfaceViewController *vc=(id)UIWindow.mainWindow.rootViewController;
+            if(controllerKeycode!=GLFW_GAMEPAD_BUTTON_A)perfHold.pending=false;
             if(controllerKeycode==GLFW_GAMEPAD_BUTTON_DPAD_UP)[vc dragonMoveGamepadMenuSelection:-1];
             else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_DPAD_DOWN)[vc dragonMoveGamepadMenuSelection:1];
-            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_A)[vc dragonActivateGamepadMenuSelection];
-            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_B&&vc.dragonMenuOpen)[self toggleNativeMenu];
+            else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_A){
+                if([vc dragonPerfFocused])DragonPerfBegin(&perfHold,CACurrentMediaTime());
+                else [vc dragonActivateGamepadMenuSelection];
+            }else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_X && (vc.dragonPerfPage || [vc dragonPerfFocused])){
+                [vc dragonOpenPerfPage:2];
+            }else if(controllerKeycode==GLFW_GAMEPAD_BUTTON_B&&vc.dragonMenuOpen){
+                if(vc.dragonPerfPage)[vc dragonPerfBack];
+                else [self toggleNativeMenu];
+            }
             return;
         }
         if(inputContext==2&&layersEnabled){
@@ -445,6 +472,10 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
         else if(key!=-GLFW_KEY_LEFT_SHIFT)[self holdKey:key pressed:YES];
     }else{
         [physicalDown removeObject:code];
+        if(inputContext==3){
+            if(controllerKeycode==GLFW_GAMEPAD_BUTTON_A)[self resolvePerfHold:YES];
+            return;
+        }
         if(controllerKeycode==slotDirection){slotDirection=-1;slotRepeatAt=0;}
         unsigned shoulder=DragonLayerShoulder(controllerKeycode);
         if(inputContext==2&&layersEnabled&&shoulder&&(menuKeyboardShoulders&shoulder)){
@@ -581,6 +612,7 @@ static BOOL DragonSlotDirection(int button){return button==GLFW_GAMEPAD_BUTTON_D
 + (void)tick {
     if(![self syncContext])return;
     if(centerChordEnabled)[self applyCenterActions:DragonMenuChordTick(&centerChord,CACurrentMediaTime())];
+    if(inputContext==3 && perfHold.pending)[self resolvePerfHold:NO];
     if(inputContext!=1&&inputContext!=2)return;
     if(inputContext==1&&pendingLeadActions.count){
         CFTimeInterval now=CACurrentMediaTime();

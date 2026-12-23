@@ -6,6 +6,8 @@
 #import "DragonProfiler.h"
 #include <stdint.h>
 #include <stdbool.h>
+extern void DragonSetFrameCap(int cap);
+extern uint64_t DragonTakePacedNs(void);
 extern void DragonPerformanceSetCounting(bool enabled);
 extern uint64_t DragonPerformanceSwapCount(void);
 
@@ -645,7 +647,9 @@ extern bool isUseStackQueueCall;
 @property(nonatomic) BOOL dragonPerformanceEnabled,dragonPerformanceSampling;
 @property(nonatomic,strong) DragonProfiler *dragonProfiler;
 @property(nonatomic) double dragonNextHUD,dragonNextPolicy;
-@property(nonatomic) int dragonHUDRate;
+@property(nonatomic) int dragonHUDRate,dragonCurrentCap;
+@property(nonatomic) BOOL dragonGuardEnabled;
+@property(nonatomic) DragonHeatPolicy dragonHeat;
 @property(nonatomic,strong) UILabel *dragonPerformanceLabel;
 @property(nonatomic) CFTimeInterval dragonPerformanceLastSample;
 @property(nonatomic) uint64_t dragonPerformanceLastSwaps;
@@ -940,6 +944,7 @@ extern bool isUseStackQueueCall;
     [_dragonInputLink invalidate];
 }
 - (void)viewWillDisappear:(BOOL)animated {
+    DragonSetFrameCap(_dragonCurrentCap=0);
     self.dragonInputLink.paused=YES;
     [self.dragonGamepadMonitor updateController:nil];
     [self dragonStopPerformance];
@@ -957,6 +962,7 @@ extern bool isUseStackQueueCall;
     [self.floatingStick cancelMovement];
 }
 - (void)dragonApplicationWillResign:(NSNotification *)note {
+    DragonSetFrameCap(_dragonCurrentCap=0);
     [self dragonStopPerformance];
     [ControlJoystick resetMenuCursor];
     [ControllerInput suspendHomeCapture];
@@ -1304,7 +1310,7 @@ extern bool isUseStackQueueCall;
     [self dragonLayoutPerformance];[self dragonTickGamepadMonitor];
 }
 - (BOOL)dragonShouldUpdateInputDisplay {
-    if(!_dragonMonitorEnabled && !_dragonPerformanceEnabled && !_dragonProfiler.running &&
+    if(!_dragonGuardEnabled && !_dragonMonitorEnabled && !_dragonPerformanceEnabled && !_dragonProfiler.running &&
        (!_dragonGamepadMonitor || _dragonGamepadMonitor.hidden))return NO;
     double now=CACurrentMediaTime();
     if(now>=_dragonNextPolicy){
@@ -1312,8 +1318,21 @@ extern bool isUseStackQueueCall;
         int profile=_dragonProfiler.running && [_dragonProfiler.policy isEqualToString:@"abba"] ?
             DragonBlockProfile(DragonBlock(_dragonProfiler.remaining)):DragonSelectedProfile();
         _dragonHUDRate=DragonHUDRate(profile,(int)process.thermalState,process.lowPowerModeEnabled);
+        if(_dragonGuardEnabled){
+            DragonHeatPolicy policy=_dragonHeat;
+            DragonHeatStep(&policy,1,(int)process.thermalState);
+            _dragonHeat=policy;
+        }
         _dragonNextPolicy=now+1;
     }
+    if(_dragonGuardEnabled){
+        BOOL playing=isGrabbing && self.menuView.hidden && !isControlModifiable &&
+            self.view.window && !self.presentedViewController &&
+            UIApplication.sharedApplication.applicationState==UIApplicationStateActive;
+        int desired=playing && !(_dragonProfiler.running && [_dragonProfiler.policy isEqualToString:@"abba"])?_dragonHeat.cap:0;
+        if(desired!=_dragonCurrentCap)DragonSetFrameCap(_dragonCurrentCap=desired);
+    }
+    if(!_dragonMonitorEnabled && (!_dragonGamepadMonitor || _dragonGamepadMonitor.hidden))return NO;
     if(now<_dragonNextHUD)return NO;
     _dragonNextHUD=_dragonHUDRate?now+1.0/_dragonHUDRate-0.001:now;
     return YES;
@@ -1343,8 +1362,12 @@ extern bool isUseStackQueueCall;
 - (NSString *)dragonReportStatus {
     if(self.dragonProfiler.running)
         return [NSString stringWithFormat:@"Teste · faltam %.0f s",ceil(self.dragonProfiler.remaining)];
-    return self.dragonProfiler.status?:@"Segure para testar";
+    return self.dragonProfiler.status?:@"Segure A ou toque longo";
 }
+- (void)dragonClickFeedback {
+    if(!isGrabbing)DragonPointerPulse(self.mousePointerView);
+}
+- (NSString *)dragonPerfResultText {return self.dragonProfiler.summary;}
 - (void)dragonReportDuration:(NSUInteger)seconds {
     [self dragonStopPerformance];
     if(!self.dragonProfiler){
@@ -1353,6 +1376,7 @@ extern bool isUseStackQueueCall;
         self.dragonProfiler.didFinishSaving=^{
             SurfaceViewController *controller=owner;
             if(!controller || controller.menuView.hidden)return;
+            if(controller.dragonPerfPage){[controller dragonRefreshPerfPage];return;}
             NSIndexPath *path=[NSIndexPath indexPathForRow:4 inSection:0];
             [controller.menuView cellForRowAtIndexPath:path].detailTextLabel.text=[controller dragonReportStatus];
         };
@@ -1396,6 +1420,11 @@ extern bool isUseStackQueueCall;
 }
 - (void)dragonRefreshPerformanceVisibility {
     _dragonNextPolicy=_dragonNextHUD=0;
+    _dragonGuardEnabled=DragonThermalGuardEnabled();
+    if(!_dragonGuardEnabled){
+        _dragonHeat=(DragonHeatPolicy){0};
+        DragonSetFrameCap(_dragonCurrentCap=0);
+    }
     self.dragonPerformanceEnabled=getPrefBool(@"control.dragon_performance_monitor");
     [self dragonLayoutPerformance];[self dragonTickPerformance];
 }
@@ -1414,6 +1443,7 @@ extern bool isUseStackQueueCall;
     if(!self.dragonPerformanceSampling){
         self.dragonPerformanceSampling=YES;self.dragonPerformanceLastSwaps=DragonPerformanceSwapCount();
         self.dragonPerformanceLastSample=now;DragonPerformanceSetCounting(true);
+        DragonTakePacedNs();
         [self.dragonProfiler resume];
         self.dragonPerformanceLabel.text=@"FPS —    ·    RAM —    ·    —";self.dragonPerformanceLabel.hidden=NO;return;
     }
@@ -1429,6 +1459,8 @@ extern bool isUseStackQueueCall;
     if(capturing){
         NSNumber *memory=result==KERN_SUCCESS && count>=TASK_VM_INFO_REV1_COUNT?@(info.phys_footprint/1048576.0):nil;
         int oldBlock=DragonBlock(_dragonProfiler.remaining);
+        _dragonProfiler.capFPS=_dragonCurrentCap;
+        _dragonProfiler.pacedMS=DragonTakePacedNs()/1e6;
         [self.dragonProfiler collect:elapsed memory:memory];
         if(!_dragonProfiler.running || oldBlock!=DragonBlock(_dragonProfiler.remaining))_dragonNextPolicy=_dragonNextHUD=0;
         // Decimate only the UI. Capture remains on a one-second cadence.
@@ -1444,6 +1476,7 @@ extern bool isUseStackQueueCall;
         case NSProcessInfoThermalStateCritical:thermal=localize(@"dragon.performance.critical",nil);break;
         default:break;
     }
+    if(_dragonCurrentCap)thermal=[thermal stringByAppendingFormat:@" ↓%d",_dragonCurrentCap];
     if(!capturing){
         self.dragonPerformanceLabel.text=[NSString stringWithFormat:@"  FPS %@  ·  RAM %@  ·  %@  ",fps,ram,thermal];
     }else{
@@ -1719,6 +1752,7 @@ extern bool isUseStackQueueCall;
     if (sender.state == UIGestureRecognizerStateRecognized) {
         if (currentHotbarSlot == -1) {
             if (!self.enableMouseGestures) return;
+            [self dragonClickFeedback];
             CallbackBridge_nativeSendMouseButton(isGrabbing == JNI_TRUE ?
                 GLFW_MOUSE_BUTTON_RIGHT : GLFW_MOUSE_BUTTON_LEFT, 1, 0);
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 33 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
@@ -1792,8 +1826,10 @@ extern bool isUseStackQueueCall;
         self.shouldTriggerClick = NO;
         if (currentHotbarSlot == -1) {
 
-            if (self.enableMouseGestures)
+            if (self.enableMouseGestures) {
+                [self dragonClickFeedback];
                 CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_LEFT, 1, 0);
+            }
         } else {
             CallbackBridge_nativeSendKey(GLFW_KEY_Q, 0, 1, 0);
         }
@@ -1862,6 +1898,7 @@ extern bool isUseStackQueueCall;
                     break;
 
                 case SPECIALBTN_MOUSEPRI:
+                    if(held)[self dragonClickFeedback];
                     CallbackBridge_nativeSendMouseButton(GLFW_MOUSE_BUTTON_LEFT, held, 0);
                     break;
 

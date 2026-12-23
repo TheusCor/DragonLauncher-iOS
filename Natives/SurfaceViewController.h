@@ -34,6 +34,8 @@ CGPoint lastVirtualMousePoint;
 - (void)dragonShareReport;
 - (BOOL)dragonReportReady;
 - (void)dragonShowReport;
+- (void)dragonClickFeedback;
+- (NSString *)dragonPerfResultText;
 - (void)dragonOpenKeyAssignment;
 - (void)dragonSetSlotMode:(BOOL)enabled;
 - (void)dragonStepSlotX:(int)x y:(int)y;
@@ -51,6 +53,8 @@ CGPoint lastVirtualMousePoint;
 @property(nonatomic,strong) UIButton *dragonMenuHandle;
 @property(nonatomic,strong) UIControl *dragonMenuShield;
 @property(nonatomic) BOOL dragonMenuOpen;
+@property(nonatomic) NSInteger dragonPerfPage;
+@property(nonatomic,copy) NSArray<NSArray *> *dragonPerfRows;
 
 @end
 
@@ -73,6 +77,10 @@ CGPoint lastVirtualMousePoint;
 - (void)dragonRefreshPerformanceVisibility;
 - (void)dragonMoveGamepadMenuSelection:(NSInteger)direction;
 - (void)dragonActivateGamepadMenuSelection;
+- (BOOL)dragonPerfFocused;
+- (void)dragonOpenPerfPage:(NSInteger)page;
+- (void)dragonRefreshPerfPage;
+- (void)dragonPerfBack;
 - (void)layoutDragonMenu;
 - (void)didSelectMenuItem:(int)item;
 - (void)viewWillTransitionToSize_Navigation:(CGRect)frame;

@@ -6,6 +6,7 @@
 #import "PLProfiles.h"
 #import "SurfaceViewController.h"
 #import "DragonOptimizer.h"
+#import "input/DragonSelectionDot.h"
 #import "utils.h"
 #import "input/ControllerInput.h"
 #import "customcontrols/ControlJoystick.h"
@@ -137,7 +138,7 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     if(self.menuView.rowHeight!=fit.row)self.menuView.rowHeight=fit.row;
     if(fit.header && !self.menuView.tableHeaderView)self.menuView.tableHeaderView=[self dragonSideMenuHeader];
     if(!fit.header && self.menuView.tableHeaderView)self.menuView.tableHeaderView=nil;
-    if(fit.height>=fit.header+8*fit.row && self.menuView.contentOffset.y!=0)
+    if(!self.dragonPerfPage && fit.height>=fit.header+8*fit.row && self.menuView.contentOffset.y!=0)
         [self.menuView setContentOffset:CGPointZero animated:NO];
     CGFloat centerY=CGRectGetMidY(bounds);
     CGFloat x=CGRectGetMaxX(bounds)-MAX(22,self.view.safeAreaInsets.right);
@@ -155,6 +156,11 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     [ControlJoystick resetMenuCursor];
     [ControllerInput reset];
     self.dragonMenuOpen=open;
+    if(!open && self.dragonPerfPage){
+        self.dragonPerfPage=0;
+        self.dragonPerfRows=nil;
+        [self.menuView reloadData];
+    }
     if(!open&&self.menuView.indexPathForSelectedRow)[self.menuView deselectRowAtIndexPath:self.menuView.indexPathForSelectedRow animated:NO];
     if (open) {
         self.dragonMenuHandle.hidden=NO;
@@ -301,7 +307,90 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     return YES;
 }
 
+- (BOOL)dragonPerfFocused {
+    return self.dragonMenuOpen && !self.dragonPerfPage && !self.presentedViewController &&
+        self.menuView.indexPathForSelectedRow.row==4;
+}
+
+// Reuse the side table so presenting a modal never suspends gamepad routing.
+// Each row carries an immutable action identifier, independent of its position.
+- (void)dragonOpenPerfPage:(NSInteger)page {
+    if(!self.dragonMenuOpen || self.presentedViewController)return;
+    NSMutableArray *rows=[NSMutableArray array];
+    if(page==1){
+        if([self dragonReportActive]){
+            [rows addObject:@[@"stop",@"Encerrar e salvar"]];
+        }else{
+            [rows addObject:@[@"stable",@"Estabilidade · 4 min"]];
+            [rows addObject:@[@"compare",@"Comparar monitor · 4 min"]];
+            [rows addObject:@[@"short",@"Medir 2 minutos"]];
+            [rows addObject:@[@"long",@"Medir 20 minutos"]];
+            [rows addObject:@[@"policy",@"Monitor e consumo"]];
+        }
+        [rows addObject:@[@"cursor",[NSString stringWithFormat:@"Cursor · %d pt",DragonPointerDiameter()]]];
+        [rows addObject:@[@"result",@"X · Ver resultado"]];
+        if([self dragonReportReady])[rows addObject:@[@"share",@"Compartilhar JSON"]];
+    }else if(page==2){
+        NSString *summary=[self dragonPerfResultText];
+        if(summary.length){
+            for(NSString *line in [summary componentsSeparatedByString:@"\n"])
+                if(line.length)[rows addObject:@[@"info",line]];
+            if([self dragonReportReady])[rows addObject:@[@"share",@"Compartilhar JSON"]];
+        }else{
+            [rows addObject:@[@"info",[self dragonReportActive]?[self dragonReportStatus]:@"Sem resultado disponível"]];
+        }
+    }else if(page==3){
+        NSArray *names=@[@"Adaptativo",@"Economia",@"Padrão P4"];
+        for(int i=0;i<3;i++)[rows addObject:@[@"profile",names[i],@(i),@(i==DragonSelectedProfile())]];
+        [rows addObject:@[@"thermal",@"Limite térmico 45/30",@0,@(DragonThermalGuardEnabled())]];
+    }else if(page==4){
+        for(int size=12;size<=20;size+=4)
+            [rows addObject:@[@"diameter",[NSString stringWithFormat:@"Cursor · %d pt",size],@(size),@(size==DragonPointerDiameter())]];
+    }
+    if(page)[rows addObject:@[@"back",@"B · Voltar"]];
+    self.dragonPerfPage=page;
+    self.dragonPerfRows=rows;
+    [self.menuView reloadData];
+    [self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:page?0:4 inSection:0]
+        animated:NO scrollPosition:UITableViewScrollPositionTop];
+}
+- (void)dragonRefreshPerfPage {
+    if(self.dragonPerfPage)[self dragonOpenPerfPage:self.dragonPerfPage];
+}
+- (void)dragonPerfBack {
+    [self dragonOpenPerfPage:self.dragonPerfPage==1?0:1];
+}
+- (void)dragonPerformPerfAction:(NSIndexPath *)path {
+    if(!self.dragonMenuOpen || path.row>=self.dragonPerfRows.count)return;
+    NSArray *row=self.dragonPerfRows[path.row];
+    NSString *action=row[0];
+    if([action isEqualToString:@"back"])[self dragonPerfBack];
+    else if([action isEqualToString:@"result"])[self dragonOpenPerfPage:2];
+    else if([action isEqualToString:@"policy"])[self dragonOpenPerfPage:3];
+    else if([action isEqualToString:@"cursor"])[self dragonOpenPerfPage:4];
+    else if([action isEqualToString:@"share"])[self dragonShareReport];
+    else if([action isEqualToString:@"diameter"]){
+        DragonSetPointerDiameter([row[2] intValue]);
+        [self dragonPerfBack];
+    }else if([action isEqualToString:@"profile"] || [action isEqualToString:@"thermal"]){
+        if([action isEqualToString:@"thermal"])DragonSetThermalGuard(!DragonThermalGuardEnabled());
+        else [NSUserDefaults.standardUserDefaults setInteger:[row[2] intValue] forKey:@"org.theuscor.dragonlauncher.hudPolicy"];
+        [self dragonRefreshPerformanceVisibility];
+        [self dragonRefreshPerfPage];
+        [self.menuView selectRowAtIndexPath:path animated:NO scrollPosition:UITableViewScrollPositionNone];
+    }else if([action isEqualToString:@"stop"]){
+        [self dragonReportDuration:0];
+        [self dragonRefreshPerfPage];
+    }else if(![action isEqualToString:@"info"]){
+        NSNumber *duration=@{@"stable":@241,@"compare":@240,@"long":@1200,@"short":@120}[action];
+        if(duration){
+            [self dragonReportDuration:duration.unsignedIntegerValue];
+            [self dragonSetMenuOpen:NO animated:NO];
+        }
+    }
+}
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    if(self.dragonPerfPage)return self.dragonPerfRows.count;
     return 8;
 }
 
@@ -315,6 +404,23 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     UIView *selected=[UIView new];
     selected.backgroundColor=[UIColor colorWithRed:.58 green:.31 blue:.19 alpha:.96];
     cell.selectedBackgroundView=selected;
+    if(self.dragonPerfPage){
+        NSArray *row=self.dragonPerfRows[indexPath.row];
+        BOOL info=[row[0] isEqualToString:@"info"];
+        cell.backgroundColor=[UIColor colorWithRed:.20 green:.10 blue:.14 alpha:.62];
+        cell.accessoryView=nil;
+        cell.accessoryType=row.count>3 && [row[3] boolValue]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
+        cell.tintColor=[UIColor colorWithRed:.94 green:.78 blue:.61 alpha:1];
+        cell.imageView.image=nil;
+        cell.textLabel.text=row[1];
+        cell.textLabel.numberOfLines=info?2:1;
+        cell.textLabel.font=[UIFont systemFontOfSize:info?13:15 weight:UIFontWeightMedium];
+        cell.textLabel.adjustsFontSizeToFitWidth=YES;
+        cell.textLabel.minimumScaleFactor=.8;
+        cell.textLabel.textColor=UIColor.whiteColor;
+        cell.detailTextLabel.text=nil;
+        return cell;
+    }
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
     NSInteger command=[@[@2,@4,@5,@7,@8,@3,@1,@0][indexPath.row] integerValue];
     cell.textLabel.text=command==5?localize(@"dragon.gamepad.navigation_mode",nil):command==2?@"HUD Studio":localize(self.menuArray[command],nil);
@@ -345,7 +451,7 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
 }
 // Long press on the existing row. Single tap, gamepad and switch keep their original behavior.
 - (UIContextMenuConfiguration *)tableView:(UITableView *)tableView contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)path point:(CGPoint)point API_AVAILABLE(ios(13.0)) {
-    if(tableView!=self.menuView || path.row!=4)return nil;
+    if(self.dragonPerfPage || tableView!=self.menuView || path.row!=4)return nil;
     __weak SurfaceViewController *owner=self;
     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested){
         NSMutableArray<UIMenuElement *> *items=[NSMutableArray array];
@@ -353,6 +459,8 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
             [items addObject:[UIAction actionWithTitle:@"Encerrar e salvar" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:0];}]];
         }else{
+            [items addObject:[UIAction actionWithTitle:@"Estabilidade · 4 min" image:nil identifier:nil
+                handler:^(UIAction *a){[owner dragonReportDuration:241];}]];
             [items addObject:[UIAction actionWithTitle:@"Medir 2 minutos" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:120];}]];
             [items addObject:[UIAction actionWithTitle:@"Medir 20 minutos" image:nil identifier:nil
@@ -369,6 +477,12 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
                 choice.state=idx==DragonSelectedProfile()?UIMenuElementStateOn:UIMenuElementStateOff;
                 [policies addObject:choice];
             }
+            UIAction *thermal=[UIAction actionWithTitle:@"Limite térmico 45/30" image:nil identifier:nil handler:^(UIAction *a){
+                DragonSetThermalGuard(!DragonThermalGuardEnabled());
+                [owner dragonRefreshPerformanceVisibility];
+            }];
+            thermal.state=DragonThermalGuardEnabled()?UIMenuElementStateOn:UIMenuElementStateOff;
+            [policies addObject:thermal];
             [items addObject:[UIMenu menuWithTitle:@"Monitor e consumo" children:policies]];
             if([owner dragonReportReady]){
                 [items addObject:[UIAction actionWithTitle:@"Ver resultado" image:[UIImage systemImageNamed:@"chart.bar"] identifier:nil
@@ -377,6 +491,14 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
                     handler:^(UIAction *a){[owner dragonShareReport];}]];
             }
         }
+        NSMutableArray *sizes=[NSMutableArray array];
+        for(int size=12;size<=20;size+=4){
+            UIAction *pick=[UIAction actionWithTitle:[NSString stringWithFormat:@"%d pt",size] image:nil identifier:nil
+                handler:^(UIAction *action){DragonSetPointerDiameter(size);}];
+            pick.state=size==DragonPointerDiameter()?UIMenuElementStateOn:UIMenuElementStateOff;
+            [sizes addObject:pick];
+        }
+        [items addObject:[UIMenu menuWithTitle:@"Tamanho do cursor" children:sizes]];
         return [UIMenu menuWithTitle:[owner dragonReportStatus] children:items];
     }];
 }
@@ -385,6 +507,7 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     [self.menuView reloadData];[self.menuView selectRowAtIndexPath:[NSIndexPath indexPathForRow:4 inSection:0] animated:NO scrollPosition:UITableViewScrollPositionNone];
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    if(self.dragonPerfPage){[self dragonPerformPerfAction:indexPath];return;}
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
     [self didSelectMenuItem:[@[@2,@4,@5,@7,@8,@3,@1,@0][indexPath.row] intValue]];
 }
