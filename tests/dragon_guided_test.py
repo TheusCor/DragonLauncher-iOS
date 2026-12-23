@@ -25,7 +25,8 @@ doc = dict(schema=3, source="synthetic", scenario="steady", renderer="angle",
 assert "Sem amostras" in g.render(doc)
 rows[59].update(over50=1, max_ms=100, over100=1, p99_ms=100, max_outside_ms=99,
                 outside_ms=1030, events=[dict(end_ms=59990, duration_ms=100,
-                present_ms=1, outside_ms=99, thread_cpu_ms=90)])
+                present_ms=1, outside_ms=99, thread_cpu_ms=90, paced_ms=5)])
+assert "5,00 ms em 1" in g.render(doc)
 # Two hits in one stall, GC repeated, sample delivered after the phase changed.
 rows[59]["probe"] = [[59830, 0, -1, 1048576, 4, 8]]
 rows[60]["probe"] = [[59890, 5, -1, 1048576, 5, 12], [59940, 1, 2, 1048576, 5, 12],

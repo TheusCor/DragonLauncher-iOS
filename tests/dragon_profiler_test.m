@@ -130,10 +130,10 @@ int main(int argc,char **argv) {
         assert([manager createDirectoryAtPath:reader.root withIntermediateDirectories:NO attributes:nil error:NULL]);
         reader.token=23;
         NSString *path=[reader.root stringByAppendingPathComponent:@"samples"];
-        long long stamp=(long long)(NSDate.date.timeIntervalSince1970*1000);
-        NSString *first=[NSString stringWithFormat:@"22,%lld,2,2,2,2,2\n23,%lld,1,5,3,0,7\n23,%lld,2",stamp,stamp,stamp];
+        long long probeStamp=(long long)(NSDate.date.timeIntervalSince1970*1000);
+        NSString *first=[NSString stringWithFormat:@"22,%lld,2,2,2,2,2\n23,%lld,1,5,3,0,7\n23,%lld,2",probeStamp,probeStamp,probeStamp];
         assert([first writeToFile:path atomically:YES encoding:NSASCIIStringEncoding error:NULL]);
-        reader.offsetMS=stamp-100;
+        reader.offsetMS=probeStamp-100;
         NSArray *trace=[reader takeUntil:NSDate.date.timeIntervalSince1970*1000-reader.offsetMS];
         assert(trace.count==1 && [trace[0][1] intValue]==1);
         NSString *full=[first stringByAppendingString:@",3,-1,-1,-1\n"];

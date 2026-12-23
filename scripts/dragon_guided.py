@@ -9,7 +9,7 @@ from dragon_report import read_report, require, summarize, THERMAL, SOURCES
 
 PHASES = ("Parado", "Girar câmera", "Caminho conhecido", "Explorar", "Voltar", "Habilidades ou ações")
 KINDS = ("Carregar chunks", "Gerar terreno", "Reconstruir cenário", "Entidades",
-         "Iluminação", "Mods", "Driver gráfico", "Tick")
+         "Iluminação", "Mods", "Chamadas LWJGL", "Tick")
 
 
 def fmt(value):
@@ -121,6 +121,9 @@ def render(doc):
         lines += ["", "Sessão parcial ou irregular. Evite comparar totais entre etapas."]
     lines += ["", "As etapas seguem as instruções do guia. O percurso efetivo depende do jogador. "
               "A RAM mede o processo inteiro. FPS estimado pela taxa de chamadas de apresentação."]
+    paced=[e["paced_ms"] for r in rows for e in r["events"] if e.get("paced_ms") is not None]
+    if paced:
+        lines += ["",f"Espera do limitador dentro das pausas · {fmt(sum(paced))} ms em {len(paced)} intervalos com medição. Inclui atraso de agendamento."]
     if not total:
         return "\n".join(lines + ["", "Sem amostras da sonda. Atividade da JVM indeterminada."])
     lines += ["", "## Memória Java", "", "| Etapa | Amostras | Pico heap MiB | Coletas GC | Tempo GC ms |",
@@ -133,9 +136,6 @@ def render(doc):
     for index, label in enumerate(KINDS):
         cells = [ratio(n, d) for t in (1, 2) for n, d in rates(total, t, 1 << index)]
         lines.append("| " + label + " | " + " | ".join(cells) + " |")
-    paced=[e["paced_ms"] for r in rows for e in r["events"] if e.get("paced_ms") is not None]
-    if paced:
-        lines += ["",f"Espera do limitador dentro das pausas · {fmt(sum(paced))} ms em {len(paced)} intervalos com medição. Inclui atraso de agendamento."]
     lines += ["", "## Terreno por etapa", "",
               "| Etapa | Operação | Cliente na pausa | Cliente fora | Servidor na pausa | Servidor fora |",
               "|---|---|---:|---:|---:|---:|"]
