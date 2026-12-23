@@ -14,7 +14,7 @@ Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio t�
 - [Dragon-QA-P9](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763/artifacts/17626116434)
 - [DragonLauncher-P9-full](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763/artifacts/17625764167)
 
-Confirmar se Limite térmico 45/30 foi ativado antes do teste. Investigar concentração de pausas no trecho final e espera longa isolada. Não atribuir os resultados ao limitador.
+Manter o limite opcional desligado por padrão. Investigar as pausas concentradas no final, separar espera do limitador por quadro e trabalho da thread antes de recomendar ajustes.
 
 Por decisão do proprietário em 23/12/2026, consolidar todas as subetapas de cada atualização em uma entrega Full, com subagentes, commits reversíveis, testes internos e um roteiro de validação física.
 
@@ -23,3 +23,7 @@ Por decisão do proprietário em 23/12/2026, consolidar todas as subetapas de ca
 ## 23/12/2026 — avaliação física P9
 
 P9 (#117) com captura física completa no perfil Economia. Apenas a meta de CPU foi atingida. Predominou estado térmico sério, sem limite de FPS registrado. O perfil difere do ABBA da P8. Sem homologação geral. 
+
+## 23/12/2026 — segunda captura P9
+
+O proprietário confirmou que deixou a proteção desligada na primeira sessão. Segunda captura P9 com Economia e proteção ativa confirmada, em estado sério desde o início. A cadência e as pausas pioraram nesta sessão. A comparação não isola causalidade. Só a meta de CPU foi atingida. Sem homologação geral. 
