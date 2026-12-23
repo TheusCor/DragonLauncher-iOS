@@ -67,8 +67,8 @@
   "checkpoint_date": "2026-12-23",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "experiment/dragon-performance",
-  "code_sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
-  "revision": "43 P8",
+  "code_sha": "86861d15c1de989f4e703227018093bf4320fac9",
+  "revision": "43 P9",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -79,6 +79,46 @@
     "run_id": 50667901816
   },
   "ci_snapshots": [
+    {
+      "id": 51243857763,
+      "job_id": 158286543385,
+      "lab_job_id": 158286543791,
+      "sha": "86861d15c1de989f4e703227018093bf4320fac9",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "success",
+      "observed_date": "2026-12-23",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763",
+      "artifacts": [
+        {
+          "id": 17626126195,
+          "name": "Dragon-Lab-P9",
+          "size": 2027,
+          "digest": "sha256:e64185972d3db1c3cd4122cf52023071071b83e22119d7665c6129883d731e1f",
+          "expired": false,
+          "expires": "2027-01-06T04:07:40Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763/artifacts/17626126195"
+        },
+        {
+          "id": 17626116434,
+          "name": "Dragon-QA-P9",
+          "size": 2074,
+          "digest": "sha256:5a7acf6984e8f826cb1ddc77cc214eb34e56713161c1bc241ba399441e708c8b",
+          "expired": false,
+          "expires": "2027-01-06T04:08:47Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763/artifacts/17626116434"
+        },
+        {
+          "id": 17625764167,
+          "name": "DragonLauncher-P9-full",
+          "size": 197537189,
+          "digest": "sha256:870bdc71b198d7413c804c5ee40e87f6589fd8d17d9d9d69db0c7ca669142f16",
+          "expired": false,
+          "expires": "2026-12-30T04:25:41Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763/artifacts/17625764167"
+        }
+      ]
+    },
     {
       "id": 50810975335,
       "job_id": 156808717919,
@@ -960,10 +1000,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas. P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral.",
+  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas. P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral. P9 aguarda validação no aparelho.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Analisar custo sustentado de CPU e esperas entre apresentações com a captura existente. Priorizar estabilidade em uso aquecido, mantendo 10 chunks e ajustes da JVM. Não selecionar perfil ou motor por este A/B.",
-  "rollback_sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
+  "next_action": "Uma rodada consolidada da P9 no iPhone 15. Conferir A curto, segurar A em Dragon Performance, escolher cursor e testar precisão no inventário. Ativar Limite térmico 45/30 para avaliar a opção. Selecionar Estabilidade · 4 min em 1.7.10 com DBC, 10 chunks e repetir percurso conhecido. Conferir X no menu e compartilhar o JSON em privado. Analisar as metas e a temperatura. Comparação com ABBA da P8 é apenas histórica.",
+  "rollback_sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -972,7 +1012,7 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Analisar custo sustentado de CPU e esperas entre apresentações com a captura existente. Priorizar estabilidade em uso aquecido, mantendo 10 chunks e ajustes da JVM. Não selecionar perfil ou motor por este A/B.",
+    "Uma rodada consolidada da P9 no iPhone 15. Conferir A curto, segurar A em Dragon Performance, escolher cursor e testar precisão no inventário. Ativar Limite térmico 45/30 para avaliar a opção. Selecionar Estabilidade · 4 min em 1.7.10 com DBC, 10 chunks e repetir percurso conhecido. Conferir X no menu e compartilhar o JSON em privado. Analisar as metas e a temperatura. Comparação com ABBA da P8 é apenas histórica.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
@@ -1005,20 +1045,23 @@
     "scripts/dragon_qa.sh",
     "tests/dragon_build43_r4_test.py",
     ".github/workflows/dragon-identity.yml",
-    "Natives/DragonBenchmark.h",
-    "tests/dragon_benchmark_test.c",
+    "Natives/SurfaceViewController.h",
     "Natives/DragonOptimizer.h",
-    "scripts/dragon_correlate.py",
-    "scripts/dragon_engines.py",
-    "scripts/dragon_hybrid.sh",
-    "tests/dragon_correlate_test.py",
-    "tests/dragon_engines_test.py",
-    "tests/dragon_hybrid.c",
-    "tests/dragon_hybrid.rs",
-    "tests/dragon_events_test.py",
-    "tests/dragon_optimizer_test.c"
+    "Natives/input/DragonNativeGamepad.m",
+    "Natives/input/DragonSelectionDot.h",
+    "Natives/input/ControllerInput.m",
+    "Natives/DragonThermal.h",
+    "Natives/PLLogOutputView.m",
+    "Natives/input/DragonPerfMenu.h",
+    "scripts/dragon_stability.py",
+    "tests/dragon_stability_test.py",
+    "tests/dragon_log_test.py",
+    "tests/dragon_pointer_test.py",
+    "tests/dragon_perf_menu_test.py",
+    "tests/dragon_thermal_test.c",
+    "tests/dragon_thermal_wiring_test.py"
   ],
-  "local_tests": "Suíte local Linux e QA no macOS concluídas. ASan/UBSan locais com LeakSanitizer desativado por ptrace. O laboratório do Actions verificou a equivalência do analisador C e Rust e de 55.296 pixels RGBA no Mesa. Verificação do IPA Full pelo Actions, incluindo identidade, Java 8/17 e intro. Nenhuma conclusão de FPS ou autonomia no aparelho.",
+  "local_tests": "Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio térmico, controle, cursor e regressões do analisador. A leitura de tempos parciais foi corrigida antes do envio. ASan e UBSan com LeakSanitizer desativado localmente. Laboratório C/Rust e Mesa, QA macOS, testes de regressão e IPA Full verificados no Actions. Sem medição de FPS ou autonomia da P9 no iPhone.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
@@ -1046,15 +1089,15 @@
   },
   "performance": {
     "branch": "experiment/dragon-performance",
-    "code_sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
-    "revision": "P8",
-    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50810975335",
+    "code_sha": "86861d15c1de989f4e703227018093bf4320fac9",
+    "revision": "P9",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763",
     "ci": "success",
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
-    "device_test": "capture_received_not_homologated",
-    "evidence": "Suíte local Linux e QA no macOS concluídas. ASan/UBSan locais com LeakSanitizer desativado por ptrace. O laboratório do Actions verificou a equivalência do analisador C e Rust e de 55.296 pixels RGBA no Mesa. Verificação do IPA Full pelo Actions, incluindo identidade, Java 8/17 e intro. Nenhuma conclusão de FPS ou autonomia no aparelho.",
+    "device_test": "pending",
+    "evidence": "Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio térmico, controle, cursor e regressões do analisador. A leitura de tempos parciais foi corrigida antes do envio. ASan e UBSan com LeakSanitizer desativado localmente. Laboratório C/Rust e Mesa, QA macOS, testes de regressão e IPA Full verificados no Actions. Sem medição de FPS ou autonomia da P9 no iPhone.",
     "tools": [
       "bash scripts/dragon_qa.sh",
       "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json",
@@ -1062,12 +1105,13 @@
       "python3 scripts/dragon_gl_probe.py",
       "python3 scripts/dragon_correlate.py /tmp/atual.json",
       "python3 scripts/dragon_engines.py --help",
-      "bash scripts/dragon_hybrid.sh"
+      "bash scripts/dragon_hybrid.sh",
+      "python3 scripts/dragon_stability.py /tmp/atual.json"
     ],
     "privacy": "Somente coleta voluntária. JSON local fora do Git.",
     "home_issue": "Fluidez homologada na P1.1 pelo proprietário em 20/12/2026.",
     "home_change": "A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.",
-    "report": "P5 registra até 32 pausas por janela, perda de detalhes, tempo dentro e fora do swap e CPU da thread. Correlação externa opcional com GC e marcadores de terreno, mods e driver. P6 compara capturas de renderizadores distintos em blocos ABBA. P7 permite ajustar a frequência visual dos monitores e comparar Padrão P4 e Economia em quatro minutos, sem reduzir a frequência dos controles. P8 compara C e Rust na análise de rajadas no laboratório. Java, JIT, memória, distância de renderização, motor e interface da Home preservados.",
+    "report": "P9.1 adiciona limite térmico opcional de 45 ou 30 FPS com recuperação gradual. P9.2 reduz trabalho de log oculto, consultas de thread e gravações parciais sob calor. P9.3 inclui menu Xbox com A curto ou segurado, direcional, B e X. P9.4 amplia o cursor para 16 pt com opções de 12 e 20 pt, pulso e centro preservado. P9.5 inclui Estabilidade de quatro minutos, resumo de metas no app e análise das sequências de pausas e da CPU por faixa de duração.",
     "first_capture": "Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.",
     "first_capture_context": {
       "source": "owner",
@@ -1080,16 +1124,17 @@
       "screen_recording": false
     },
     "prior_device_revision": {
-      "revision": "P4",
-      "sha": "0084462d8259fc88dfc64a864f4eac5b90704dd9",
-      "run_id": 50690678363,
-      "validation": "P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes."
+      "revision": "P8",
+      "sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
+      "run_id": 50810975335,
+      "validation": "P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral."
     },
     "lab": "C, Rust, análise híbrida, Mesa. Rota Java preservada.",
     "p4_capture": "P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes.",
     "p5_target": "O proprietário escolheu A como padrão desejado para a P5. Priorizar fluidez, baixo aquecimento e autonomia com 10 chunks. Buscar 45 FPS sustentados como referência, sem impor teto. Avaliar frequência de pausas ≥ 50 e ≥ 100 ms e duração da maior pausa em condições comparáveis. Meta ainda sem validação física.",
     "p5_p8_plan": "Entrega consolidada compilada. Uma única validação física no iPhone 15. Conferir as oito linhas em paisagem. Minecraft 1.7.10 com DBC e 10 chunks, frio, sem carga nem gravação. Segurar Dragon Performance, selecionar Comparar monitor · 4 min, fechar o menu e repetir o mesmo circuito de um minuto quatro vezes. Compartilhar o JSON em privado. Avaliar cobertura, temperatura e pausas. Meta A de 45 FPS sem teto. Não trocar motor ou promover à Alpha sem evidência e autorização.",
-    "p8_capture": "P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral."
+    "p8_capture": "P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral.",
+    "delivery_policy": "Por decisão do proprietário em 23/12/2026, consolidar todas as subetapas de cada atualização em uma entrega Full, com subagentes, commits reversíveis, testes internos e um roteiro de validação física."
   },
   "previous_interface_approved": {
     "revision": "DLW5",

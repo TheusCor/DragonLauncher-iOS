@@ -1,4 +1,32 @@
-# Dragon Performance P5–P8
+# P9 · Estabilidade, controle e cursor
+
+## Uma rodada no iPhone 15
+
+Atualize o Dragon Launcher por cima do app existente com a mesma conta de assinatura. Não apague a instalação. Abra Minecraft 1.7.10 com DBC no mesmo mundo, mantendo 10 chunks. Fora do carregador, evite gravação de tela. Se surgir aviso de temperatura do iOS, interrompa a partida e deixe o aparelho esfriar.
+
+1. Abra o menu lateral. Na linha **Dragon Performance**, A curto alterna o painel e A segurado por aproximadamente meio segundo abre as ações. Também funciona com toque longo na linha, fora do interruptor. Use o direcional para cima ou baixo e A para confirmar. B volta e X exibe o resultado no menu de desempenho ou na linha principal.
+2. Escolha **Cursor** para experimentar 12, 16 ou 20 pt. O padrão é 16 pt. O centro continua sendo o ponto de clique. Confira o inventário, depois volte à partida. O pulso de clique respeita Reduzir Movimento.
+3. Em **Monitor e consumo**, mantenha o perfil Adaptativo. Para avaliar a proteção experimental, ative **Limite térmico 45/30**. Volte com B e escolha **Estabilidade · 4 min**. Se usar toque, feche o menu para iniciar. Jogue sem abrir menus, em um percurso conhecido de cerca de um minuto repetido quatro vezes.
+4. Ao finalizar, selecione **Dragon Performance** e pressione X. Use **Compartilhar JSON** para enviar em privado. A folha de compartilhamento do iOS pode exigir toque.
+
+A opção Comparar monitor da P8 continua disponível e desativa a limitação durante o ensaio ABBA. O teste Estabilidade mede uma única configuração. As duas sessões não são comparações pareadas.
+
+## Funcionamento
+
+- O limite é opcional e inicia desligado. Ligado, aplica um intervalo mínimo aproximado de 22,22 ms em estado sério e 33,33 ms em crítico. Não adiciona atraso se o quadro já consumiu o orçamento. Não altera entrada, heap, JIT, mods, distância de renderização, motor ou proteções do iOS. O sistema pode reduzir mais a frequência.
+- A política lê o estado térmico aproximadamente uma vez por segundo durante o jogo. Para relaxar o limite, exige dez leituras consecutivas em estados mais frios. O tempo extra pode aumentar a latência de entrada. Desative a opção para voltar à cadência do jogo. Se o monitor estiver visível, uma seta mostra o limite ativo.
+- O log preserva as mensagens recebidas. Com o painel oculto, adia o trabalho da tabela até a reabertura. Durante medições sob calor sério ou crítico, o salvamento parcial passa de 30 para 60 janelas. Pausar ou concluir ainda solicita gravação. Se o processo for encerrado à força, o trecho mais recente pode faltar.
+- O formato 3 mantém os registros P8 e adiciona cap_fps e paced_ms. O primeiro representa o limite ao fechar a janela e o segundo mede a espera acumulada, inclusive eventual atraso do escalonador. Uma janela de transição pode misturar regimes. O tempo de espera contabilizado fora da apresentação pode incluir a própria limitação.
+
+## Análise privada
+
+Execute `python3 scripts/dragon_stability.py /tmp/atual.json` para conferir as metas de uma sessão completa de quatro minutos. Taxa estimada de pelo menos 45 chamadas de apresentação por segundo, menos de 100 pausas de 50 ms ou mais, pior intervalo abaixo de 150 ms e CPU média do processo abaixo de 125%. O resumo também apresenta a fração de CPU da thread nas pausas. O restante não identifica sozinho GC, GPU, chunks ou mods.
+
+Para observações realmente equivalentes há `--baseline /tmp/p8.json --equivalent`. Confirme rota, perfil, aparelho, percurso, mods, energia e ambiente. Não use essa opção para comparar o novo teste de estabilidade com ABBA. Uma captura sem a mesma configuração serve para referência histórica. Não publicar relatórios privados.
+
+## Histórico
+
+## Dragon Performance P5–P8
 
 ## Validação consolidada no iPhone 15
 

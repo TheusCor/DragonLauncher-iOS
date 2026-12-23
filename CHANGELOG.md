@@ -428,3 +428,13 @@ Suíte local Linux e QA no macOS concluídas. ASan/UBSan locais com LeakSanitize
 [Actions #116](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50810975335), código 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c. Recuperação P4 (#115) em 0084462d8259fc88dfc64a864f4eac5b90704dd9.
 
 Uma única validação física no iPhone 15. Conferir as oito linhas em paisagem. Minecraft 1.7.10 com DBC e 10 chunks, frio, sem carga nem gravação. Segurar Dragon Performance, selecionar Comparar monitor · 4 min, fechar o menu e repetir o mesmo circuito de um minuto quatro vezes. Compartilhar o JSON em privado. Avaliar cobertura, temperatura e pausas. Meta A de 45 FPS sem teto. Não trocar motor ou promover à Alpha sem evidência e autorização.
+
+## 23/12/2026 — P9 · Build 117
+
+P9.1 adiciona limite térmico opcional de 45 ou 30 FPS com recuperação gradual. P9.2 reduz trabalho de log oculto, consultas de thread e gravações parciais sob calor. P9.3 inclui menu Xbox com A curto ou segurado, direcional, B e X. P9.4 amplia o cursor para 16 pt com opções de 12 e 20 pt, pulso e centro preservado. P9.5 inclui Estabilidade de quatro minutos, resumo de metas no app e análise das sequências de pausas e da CPU por faixa de duração.
+
+Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio térmico, controle, cursor e regressões do analisador. A leitura de tempos parciais foi corrigida antes do envio. ASan e UBSan com LeakSanitizer desativado localmente. Laboratório C/Rust e Mesa, QA macOS, testes de regressão e IPA Full verificados no Actions. Sem medição de FPS ou autonomia da P9 no iPhone.
+
+[Actions #117](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763), código 86861d15c1de989f4e703227018093bf4320fac9. Recuperação P8 (#116) em 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c.
+
+Uma rodada consolidada da P9 no iPhone 15. Conferir A curto, segurar A em Dragon Performance, escolher cursor e testar precisão no inventário. Ativar Limite térmico 45/30 para avaliar a opção. Selecionar Estabilidade · 4 min em 1.7.10 com DBC, 10 chunks e repetir percurso conhecido. Conferir X no menu e compartilhar o JSON em privado. Analisar as metas e a temperatura. Comparação com ABBA da P8 é apenas histórica.
