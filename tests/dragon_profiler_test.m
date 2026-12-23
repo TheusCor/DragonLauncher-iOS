@@ -107,15 +107,29 @@ int main(int argc,char **argv) {
         }
         assert(baseline==24600 && cache.count==1200);
         puts("P3: 40 atomic payloads equivalent, 24600 -> 1200 encoded rows, no duplicate after pause");
-        puts("Dragon P8: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
+        puts("Dragon P9: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
         NSMutableArray *paired=[NSMutableArray array];
         for(int i=0;i<240;i++){
             [paired addObject:@{@"seconds":@1,@"block":@(1+i/60),@"thermal":@1,
                 @"swaps":@45,@"intervals":@45,@"split_count":@45}];
         }
         assert([DragonReportSummary(paired) containsString:@"Economia · 45.0"]);
+        NSMutableArray *stable=[NSMutableArray array];
+        for(int i=0;i<240;i++){
+            [stable addObject:@{@"seconds":@1,@"block":@0,@"thermal":@2,@"cpu_pct":@120,
+                @"swaps":@45,@"intervals":@45,@"split_count":@45}];
+        }
+        assert([DragonReportSummary(stable) containsString:@"4 de 4"]);
+        stable[0]=@{@"seconds":@1,@"thermal":@3};
+        assert([DragonReportSummary(stable) containsString:@"inconclusivas"]);
         [paired removeLastObject];
         assert([DragonReportSummary(paired) containsString:@"inconclusivo"]);
+        [p start:241];
+        assert(p.remaining==240 && ![p.policy isEqualToString:@"abba"]);
+        [p finish];
+        [p start:240];
+        assert(p.remaining==240 && [p.policy isEqualToString:@"abba"]);
+        [p finish];
         [p start:20];[p finish];
         assert(!p.completedFile && !p.summary);
         assert(!enabled && !p.running && !p.samples.count);

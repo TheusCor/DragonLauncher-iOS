@@ -51,6 +51,8 @@ def read_report(path):
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", doc["revision"]))
     samples = doc["samples"]
     require(isinstance(samples, list) and 1 <= len(samples) <= 1800)
+    if doc["schema"] == 3 and isinstance(samples[0], dict) and "cap_fps" in samples[0]:
+        fields = fields.union(("cap_fps", "paced_ms"))
     last_end = last_segment = 0
     for row in samples:
         require(isinstance(row, dict) and row.keys() == fields)
@@ -71,6 +73,8 @@ def read_report(path):
             segment, lost, events = row["segment"], row["events_dropped"], row["events"]
             require(type(segment) is int and segment >= max(1, last_segment))
             last_segment = segment
+            if "cap_fps" in fields:
+                require(type(row["cap_fps"]) is int and row["cap_fps"] in (0, 30, 45))
             require(type(row["block"]) is int and (1 <= row["block"] <= 4 if doc["profile"] == "abba" else row["block"] == 0))
             require(type(lost) is int and isinstance(events, list) and len(events) <= 32)
             require(len(events) + lost == row["over50"])
@@ -136,6 +140,8 @@ def summarize(doc):
             result[key] = total(key) / count if count else None
             result["max_" + key] = max(r["max_" + key] for r in rows) if count else None
     if doc["schema"] == 3:
+        if all("paced_ms" in row for row in rows):
+            result.update(paced_ms=total("paced_ms"))
         result.update(profile=doc["profile"], events=total("over50")-total("events_dropped"), lost=total("events_dropped"))
     return result
 
@@ -212,6 +218,8 @@ def render(now, ref=None):
     if now["pauses"]:
         lines.append("Há intervalos de pelo menos 50 ms. Investigue a coincidência com atividade da JVM, "
                      "carregamento de terreno e sincronização gráfica. O relatório isolado não identifica a causa.")
+    if "paced_ms" in now:
+        lines.append(f"Espera medida do limite térmico · {now['paced_ms']/1000:.3f} s.")
     if "profile" in now:
         lines.append(f"Monitor {now['profile']} · {now['events']} pausas detalhadas · {now['lost']} sem detalhe.")
     if ref is None:

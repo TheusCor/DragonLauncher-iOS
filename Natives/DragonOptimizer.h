@@ -1,6 +1,6 @@
 #pragma once
-// The only adjustable workload is the launcher's diagnostics. Game timing,
-// controller polling, render distance and the VM are outside this policy.
+#include "DragonThermal.h"
+// Monitoring profiles are independent of the optional frame budget.
 enum { DragonAdaptive, DragonEco, DragonStandard };
 static inline int DragonProfile(int value) {
     return value==DragonEco || value==DragonStandard ? value : DragonAdaptive;
@@ -21,6 +21,12 @@ static inline int DragonBlockProfile(int block) {
     return block==2 || block==3 ? DragonEco : DragonStandard;
 }
 #ifdef __OBJC__
+static inline BOOL DragonThermalGuardEnabled(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:@"org.theuscor.dragonlauncher.thermalGuard"];
+}
+static inline void DragonSetThermalGuard(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"org.theuscor.dragonlauncher.thermalGuard"];
+}
 static inline int DragonSelectedProfile(void) {
     return DragonProfile((int)[NSUserDefaults.standardUserDefaults integerForKey:@"org.theuscor.dragonlauncher.hudPolicy"]);
 }

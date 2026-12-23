@@ -9,6 +9,7 @@
 #include <stdatomic.h>
 #include <time.h>
 #include "DragonBenchmark.h"
+#include "DragonThermal.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -113,8 +114,32 @@ void pojavSetWindowHint(int hint, int value) {
     }
 }
 
-// Optional, observational only: count game swap requests, not UIKit refresh ticks.
-// No synchronization with the renderer, no new presentation calls.
+// UI publishes a cap only for an active game and explicit opt-in. No queue,
+// allocation, lock or UIKit access on the render thread.
+static _Atomic(int) dragonFrameCap;
+static _Atomic(uint64_t) dragonPacedNs;
+void DragonSetFrameCap(int cap) {
+    atomic_store_explicit(&dragonFrameCap,cap,memory_order_relaxed);
+}
+uint64_t DragonTakePacedNs(void) {
+    return atomic_exchange_explicit(&dragonPacedNs,0,memory_order_relaxed);
+}
+static inline void DragonPaceGame(bool measuring) {
+    static _Thread_local DragonPacer pace;
+    int cap=atomic_load_explicit(&dragonFrameCap,memory_order_relaxed);
+    if(!cap){ pace.previous=0; return; }
+    if(pthread_main_np())return;
+    uint64_t now=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+    uint64_t wait=DragonWaitNs(&pace,cap,now);
+    if(!wait)return;
+    struct timespec delay={0,(long)wait};
+    nanosleep(&delay,NULL);
+    uint64_t after=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+    pace.previous=after;
+    if(measuring && after>=now)
+        atomic_fetch_add_explicit(&dragonPacedNs,after-now,memory_order_relaxed);
+}
+// Optional swap diagnostics.
 static DragonBenchmark dragonCapture = DRAGON_BENCHMARK_INIT;
 static _Atomic(bool) dragonCaptureEnabled;
 void DragonCaptureSetActive(bool enabled) {
@@ -134,6 +159,7 @@ uint64_t DragonPerformanceSwapCount(void) {
 }
 void pojavSwapBuffers() {
     bool capture=atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire);
+    DragonPaceGame(capture);
     uint64_t generation=0, entry=0;
     if(capture){
         generation=atomic_load_explicit(&dragonCapture.generation,memory_order_relaxed);
@@ -144,8 +170,8 @@ void pojavSwapBuffers() {
         uint64_t exitTime=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
         if(atomic_load_explicit(&dragonCaptureEnabled,memory_order_acquire)){
             uint64_t cpu=clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
-            uint64_t threadId=0;
-            if(pthread_threadid_np(NULL,&threadId)!=0) threadId=0;
+            static _Thread_local uint64_t threadId;
+            if(!threadId && pthread_threadid_np(NULL,&threadId)!=0)threadId=0;
             DragonBenchmarkRecordSwapCPU(&dragonCapture,entry,exitTime,generation,
                                          threadId,cpu ? cpu : UINT64_MAX);
         }

@@ -4,6 +4,9 @@
 
 @interface PLLogOutputView()<UITableViewDataSource, UITableViewDelegate>
 @property(nonatomic) UITableView* logTableView;
+// Keep the data source stable while hidden. logLines retains every line.
+@property(nonatomic) NSUInteger displayedRows;
+- (void)dragonSyncLog;
 @property(nonatomic) UINavigationBar* navigationBar;
 @end
 
@@ -56,7 +59,7 @@ static PLLogOutputView* current;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return logLines.count;
+    return self.displayedRows;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -100,6 +103,7 @@ static PLLogOutputView* current;
 
 - (void)actionClearLogOutput {
     [logLines removeAllObjects];
+    self.displayedRows = 0;
     [self.logTableView reloadData];
 }
 
@@ -128,7 +132,7 @@ static PLLogOutputView* current;
         return;
     }
 
-    UIViewAnimationOptions opt = self.navController.view.hidden ? UIViewAnimationOptionCurveEaseOut : UIViewAnimationOptionCurveEaseIn;
+    if (self.navController.view.hidden) [self dragonSyncLog];
     [UIView transitionWithView:self duration:0.4 options:UIViewAnimationOptionCurveEaseOut animations:^(void){
         CGRect frame = self.frame;
         frame.origin.y = self.navController.view.hidden ? 0 : frame.size.height;
@@ -144,19 +148,25 @@ static PLLogOutputView* current;
         return;
     }
 
-    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:logLines.count inSection:0];
     [logLines addObject:line];
-    UIView.animationsEnabled = NO;
-    [current.logTableView beginUpdates];
-    [current.logTableView
-        insertRowsAtIndexPaths:@[indexPath]
-        withRowAnimation:UITableViewRowAnimationNone];
-    [current.logTableView endUpdates];
-    UIView.animationsEnabled = YES;
+}
 
-    [current.logTableView 
-        scrollToRowAtIndexPath:indexPath
-        atScrollPosition:UITableViewScrollPositionBottom animated:NO];
+// All callers run on the main queue. A reopen or multiline batch requires
+// at most one reload and scroll, without allocating paths for hidden rows.
+- (void)dragonSyncLog {
+    NSUInteger count = logLines.count;
+    if (self.displayedRows == count || !count) return;
+    BOOL single = self.displayedRows > 0 && count == self.displayedRows + 1;
+    self.displayedRows = count;
+    NSIndexPath *last = [NSIndexPath indexPathForRow:count - 1 inSection:0];
+    [UIView performWithoutAnimation:^{
+        if (single) {
+            [self.logTableView insertRowsAtIndexPaths:@[last] withRowAnimation:UITableViewRowAnimationNone];
+        } else {
+            [self.logTableView reloadData];
+        }
+        [self.logTableView scrollToRowAtIndexPath:last atScrollPosition:UITableViewScrollPositionBottom animated:NO];
+    }];
 }
 
 + (void)appendToLog:(NSString *)string {
@@ -166,6 +176,7 @@ static PLLogOutputView* current;
         for (NSString *line in lines) {
             [self _appendToLog:line];
         }
+        if (!current.navController.view.hidden) [current dragonSyncLog];
     });
 }
 
@@ -203,6 +214,7 @@ static PLLogOutputView* current;
         for (int i = (lines.count > 100) ? lines.count - 100 : 0; i < lines.count; i++) {
             [self _appendToLog:lines[i]];
         }
+        [current dragonSyncLog];
 
         fatalErrorOccurred = YES;
     });
