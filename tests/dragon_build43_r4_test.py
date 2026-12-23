@@ -32,8 +32,8 @@ alpha = re.search(r"Dragon Launcher - Build 43 (R[1-9][0-9]*)", run_name)
 assert alpha
 assert "Dragon Launcher - DLW5" in run_name
 assert 'branches: [alpha-v0.3-controls, experiment/dragon-living-world, experiment/dragon-performance]' in w
-assert "Dragon Launcher - Performance P8" in run_name
-expected = f'("P8" if performance else "DLW5" if experimental else "{alpha.group(1)}")'
+assert "Dragon Launcher - Performance P9" in run_name
+expected = f'("P9" if performance else "DLW5" if experimental else "{alpha.group(1)}")'
 assert f'info["DragonBuildRevision"] = {expected[1:-1]}' in w
 assert f'assert info["DragonBuildRevision"] == {expected}' in w
 assert 'dragon_id = "org.theuscor.dragonlauncher"' in w

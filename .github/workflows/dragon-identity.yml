@@ -1,5 +1,5 @@
 name: Dragon Launcher - v0.3.0 Alpha
-run-name: ${{ github.ref_name == 'experiment/dragon-performance' && 'Dragon Launcher - Performance P8' || github.ref_name == 'experiment/dragon-living-world' && 'Dragon Launcher - DLW5' || 'Dragon Launcher - Build 43 R28' }}
+run-name: ${{ github.ref_name == 'experiment/dragon-performance' && 'Dragon Launcher - Performance P9' || github.ref_name == 'experiment/dragon-living-world' && 'Dragon Launcher - DLW5' || 'Dragon Launcher - Build 43 R28' }}
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         if: env.DRAGON_PERFORMANCE == '1'
         uses: actions/upload-artifact@v4
         with:
-          name: Dragon-QA-P8
+          name: Dragon-QA-P9
           path: artifacts/dragon-qa/
           if-no-files-found: error
           retention-days: 14
@@ -99,7 +99,7 @@ jobs:
           info["CFBundleName"] = "DragonLauncher"
           info["CFBundleShortVersionString"] = "0.3.0"
           info["CFBundleVersion"] = "43"
-          info["DragonBuildRevision"] = "P8" if performance else "DLW5" if experimental else "R28"
+          info["DragonBuildRevision"] = "P9" if performance else "DLW5" if experimental else "R28"
           info.pop("UILaunchStoryboardName", None)
           info["UILaunchScreen"] = {"UIColorName": "DragonLaunchBackground", "UIImageName": "DragonLaunchMark", "UIImageRespectsSafeAreaInsets": True}
           for item in info.get("CFBundleURLTypes", []):
@@ -248,7 +248,7 @@ jobs:
                   assert info["CFBundleDisplayName"] == "Dragon Launcher"
                   assert info["CFBundleShortVersionString"] == "0.3.0"
                   assert info["CFBundleVersion"] == "43"
-                  assert info["DragonBuildRevision"] == ("P8" if performance else "DLW5" if experimental else "R28")
+                  assert info["DragonBuildRevision"] == ("P9" if performance else "DLW5" if experimental else "R28")
                   assert info["UILaunchScreen"]["UIImageName"] == "DragonLaunchMark"
                   assert "UILaunchStoryboardName" not in info
                   assert prefix + info["CFBundleExecutable"] in z.namelist()
@@ -273,7 +273,7 @@ jobs:
         if: env.DRAGON_PERFORMANCE != '1' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P8-full' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
+          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P9-full' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-full' || 'DragonLauncher-v0.3.0-alpha-full' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-full.ipa
           if-no-files-found: error
           retention-days: 7
@@ -282,7 +282,7 @@ jobs:
         if: env.DRAGON_PERFORMANCE != '1'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P8-slim' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
+          name: ${{ env.DRAGON_PERFORMANCE == '1' && 'DragonLauncher-P9-slim' || env.DRAGON_EXPERIMENT == '1' && 'DragonLauncher-DLW5-slim' || 'DragonLauncher-v0.3.0-alpha-slim' }}
           path: artifacts/dragon/DragonLauncher-v0.3.0-alpha-slim.ipa
           if-no-files-found: error
           retention-days: 7
@@ -313,7 +313,7 @@ jobs:
           cat artifacts/lab/gles.md
       - uses: actions/upload-artifact@v4
         with:
-          name: Dragon-Lab-P8
+          name: Dragon-Lab-P9
           path: artifacts/lab/
           if-no-files-found: error
           retention-days: 14

@@ -9,6 +9,13 @@ mkdir -p "$out"
 cc="${CC:-cc}"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror)
 python3 tests/dragon_menu_fit_test.py
+python3 tests/dragon_perf_menu_test.py
+python3 tests/dragon_pointer_test.py
+python3 tests/dragon_log_test.py
+python3 tests/dragon_thermal_wiring_test.py
+python3 tests/dragon_stability_test.py
+"$cc" "${flags[@]}" tests/dragon_thermal_test.c -o "$work/thermal"
+"$work/thermal"
 python3 tests/dragon_home_pacing_test.py
 "$cc" "${flags[@]}" tests/dragon_home_pacing_test.c -lm -o "$work/home"
 "$work/home"
