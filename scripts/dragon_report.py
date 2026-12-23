@@ -53,11 +53,14 @@ def read_report(path):
     require(isinstance(samples, list) and 1 <= len(samples) <= 1800)
     if doc["schema"] == 3 and isinstance(samples[0], dict) and "cap_fps" in samples[0]:
         fields = fields.union(("cap_fps", "paced_ms"))
+    if doc["schema"] == 3 and isinstance(samples[0], dict) and "phase" in samples[0]:
+        fields = fields.union(("phase", "probe", "window_end_ms"))
+    last_window = -1
     last_end = last_segment = 0
     for row in samples:
         require(isinstance(row, dict) and row.keys() == fields)
         for key, value in row.items():
-            if key == "events":
+            if key in ("events","probe"):
                 continue
             if key in ("cpu_pct", "memory_mib") and value is None:
                 continue
@@ -73,6 +76,17 @@ def read_report(path):
             segment, lost, events = row["segment"], row["events_dropped"], row["events"]
             require(type(segment) is int and segment >= max(1, last_segment))
             last_segment = segment
+            if "phase" in fields:
+                require(type(row["phase"]) is int and 0 <= row["phase"] <= 6)
+                require(row["window_end_ms"] > last_window)
+                last_window = row["window_end_ms"]
+                require(isinstance(row["probe"],list) and len(row["probe"]) <= 128)
+                require(row["phase"] or not row["probe"])
+                for point in row["probe"]:
+                    require(isinstance(point,list) and len(point)==6)
+                    require(type(point[0]) in (int,float) and 0 <= point[0] <= last_window+2)
+                    require(all(type(x) is int and -1 <= x <= 255 for x in point[1:3]))
+                    require(all(type(x) is int and -1 <= x <= 2**53 for x in point[3:]))
             if "cap_fps" in fields:
                 require(type(row["cap_fps"]) is int and row["cap_fps"] in (0, 30, 45))
             require(type(row["block"]) is int and (1 <= row["block"] <= 4 if doc["profile"] == "abba" else row["block"] == 0))
@@ -80,7 +94,10 @@ def read_report(path):
             require(len(events) + lost == row["over50"])
             severe = 0
             for ev in events:
-                require(isinstance(ev, dict) and ev.keys() == {"end_ms", "duration_ms", "present_ms", "outside_ms", "thread_cpu_ms"})
+                keys={"end_ms","duration_ms","present_ms","outside_ms","thread_cpu_ms"}
+                require(isinstance(ev,dict) and ev.keys() in (keys,keys | {"paced_ms"}))
+                if ev.get("paced_ms") is not None:
+                    require(ev["outside_ms"] is not None and ev["paced_ms"] <= ev["outside_ms"]+1e-6)
                 for k, v in ev.items():
                     if k not in ("end_ms", "duration_ms") and v is None:
                         continue

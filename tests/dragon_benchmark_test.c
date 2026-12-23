@@ -160,6 +160,12 @@ static void thread_cpu(void) {
 }
 
 int main(int argc, char **argv) {
+    DragonBenchmark paced=DRAGON_BENCHMARK_INIT;
+    DragonBenchmarkReset(&paced);
+    uint64_t pe=atomic_load(&paced.generation);
+    DragonBenchmarkRecordSwapPaced(&paced,0,1,pe,1,1,0);
+    DragonBenchmarkRecordSwapPaced(&paced,59000001,60000001,pe,1,20,9000000);
+    assert(DragonBenchmarkSnapshot(&paced).events[0].pacedNs==9000000);
     if (argc == 3 && !strcmp(argv[1], "--json")) {
         if (strcmp(argv[2], "steady") && strcmp(argv[2], "stutter")) return 2;
         replay(!strcmp(argv[2], "stutter"), true);

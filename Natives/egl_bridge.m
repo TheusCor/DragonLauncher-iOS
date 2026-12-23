@@ -124,7 +124,9 @@ void DragonSetFrameCap(int cap) {
 uint64_t DragonTakePacedNs(void) {
     return atomic_exchange_explicit(&dragonPacedNs,0,memory_order_relaxed);
 }
+static _Thread_local uint64_t dragonFrameWait;
 static inline void DragonPaceGame(bool measuring) {
+    dragonFrameWait=0;
     static _Thread_local DragonPacer pace;
     int cap=atomic_load_explicit(&dragonFrameCap,memory_order_relaxed);
     if(!cap){ pace.previous=0; return; }
@@ -136,8 +138,10 @@ static inline void DragonPaceGame(bool measuring) {
     nanosleep(&delay,NULL);
     uint64_t after=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
     pace.previous=after;
-    if(measuring && after>=now)
-        atomic_fetch_add_explicit(&dragonPacedNs,after-now,memory_order_relaxed);
+    if(measuring && after>=now){
+        dragonFrameWait=after-now;
+        atomic_fetch_add_explicit(&dragonPacedNs,dragonFrameWait,memory_order_relaxed);
+    }
 }
 // Optional swap diagnostics.
 static DragonBenchmark dragonCapture = DRAGON_BENCHMARK_INIT;
@@ -172,8 +176,8 @@ void pojavSwapBuffers() {
             uint64_t cpu=clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
             static _Thread_local uint64_t threadId;
             if(!threadId && pthread_threadid_np(NULL,&threadId)!=0)threadId=0;
-            DragonBenchmarkRecordSwapCPU(&dragonCapture,entry,exitTime,generation,
-                                         threadId,cpu ? cpu : UINT64_MAX);
+            DragonBenchmarkRecordSwapPaced(&dragonCapture,entry,exitTime,generation,
+                                         threadId,cpu ? cpu : UINT64_MAX,dragonFrameWait);
         }
     }
     if(atomic_load_explicit(&dragonPerfCounting,memory_order_relaxed))

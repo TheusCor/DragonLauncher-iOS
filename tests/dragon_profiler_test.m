@@ -107,7 +107,7 @@ int main(int argc,char **argv) {
         }
         assert(baseline==24600 && cache.count==1200);
         puts("P3: 40 atomic payloads equivalent, 24600 -> 1200 encoded rows, no duplicate after pause");
-        puts("Dragon P9: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
+        puts("Dragon P10: 120 s simulated, 7200 swaps, menu pause excluded, summary and final export passed");
         NSMutableArray *paired=[NSMutableArray array];
         for(int i=0;i<240;i++){
             [paired addObject:@{@"seconds":@1,@"block":@(1+i/60),@"thermal":@1,
@@ -124,6 +124,27 @@ int main(int argc,char **argv) {
         assert([DragonReportSummary(stable) containsString:@"inconclusivas"]);
         [paired removeLastObject];
         assert([DragonReportSummary(paired) containsString:@"inconclusivo"]);
+        DragonTraceReader *reader=[DragonTraceReader new];
+        reader.root=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        NSFileManager *manager=NSFileManager.defaultManager;
+        assert([manager createDirectoryAtPath:reader.root withIntermediateDirectories:NO attributes:nil error:NULL]);
+        reader.token=23;
+        NSString *path=[reader.root stringByAppendingPathComponent:@"samples"];
+        long long stamp=(long long)(NSDate.date.timeIntervalSince1970*1000);
+        NSString *first=[NSString stringWithFormat:@"22,%lld,2,2,2,2,2\n23,%lld,1,5,3,0,7\n23,%lld,2",stamp,stamp,stamp];
+        assert([first writeToFile:path atomically:YES encoding:NSASCIIStringEncoding error:NULL]);
+        reader.offsetMS=stamp-100;
+        NSArray *trace=[reader takeUntil:NSDate.date.timeIntervalSince1970*1000-reader.offsetMS];
+        assert(trace.count==1 && [trace[0][1] intValue]==1);
+        NSString *full=[first stringByAppendingString:@",3,-1,-1,-1\n"];
+        assert([full writeToFile:path atomically:YES encoding:NSASCIIStringEncoding error:NULL]);
+        trace=[reader takeUntil:NSDate.date.timeIntervalSince1970*1000-reader.offsetMS];
+        assert(trace.count==1 && [trace[0][1] intValue]==2);
+        [reader stop];
+        assert([manager removeItemAtPath:reader.root error:NULL]);
+        [p start:360];
+        assert(p.guided && p.remaining==360 && !enabled);
+        [p finish];
         [p start:241];
         assert(p.remaining==240 && ![p.policy isEqualToString:@"abba"]);
         [p finish];

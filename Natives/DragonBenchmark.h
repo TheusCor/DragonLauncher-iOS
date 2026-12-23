@@ -10,6 +10,7 @@
 enum { DragonEventCapacity = 32 };
 typedef struct {
     uint64_t endNs, durationNs, presentNs, outsideNs;
+    uint64_t pacedNs;
     uint64_t cpuNs; // CPU on the swap thread over this interval, UINT64_MAX if unavailable.
     bool split;
 } DragonStallEvent;
@@ -59,8 +60,8 @@ static inline void DragonBenchmarkReset(DragonBenchmark *b) {
 }
 
 // The caller supplies monotonic nanoseconds. Never retry on the render path.
-static inline void DragonBenchmarkRecordSwapCPU(DragonBenchmark *b, uint64_t entry,
-        uint64_t now, uint64_t generation, uint64_t threadId, uint64_t cpuNs) {
+static inline void DragonBenchmarkRecordSwapPaced(DragonBenchmark *b, uint64_t entry,
+        uint64_t now, uint64_t generation, uint64_t threadId, uint64_t cpuNs, uint64_t pacedNs) {
     if (atomic_flag_test_and_set_explicit(&b->gate, memory_order_acquire)) {
         atomic_fetch_add_explicit(&b->losses, 1u, memory_order_relaxed);
         return;
@@ -102,6 +103,7 @@ static inline void DragonBenchmarkRecordSwapCPU(DragonBenchmark *b, uint64_t ent
                         cpuNs - b->previousCpuNs <= ns;
                     w->events[w->stalls50] = (DragonStallEvent){
                         .endNs = now, .durationNs = ns, .split = split,
+                        .pacedNs = split && pacedNs<=entry-b->previous ? pacedNs : UINT64_MAX,
                         .cpuNs = validCPU ? cpuNs - b->previousCpuNs : UINT64_MAX,
                         .presentNs = split ? now - entry : 0,
                         .outsideNs = split ? entry - b->previous : 0
@@ -121,6 +123,10 @@ static inline void DragonBenchmarkRecordSwapCPU(DragonBenchmark *b, uint64_t ent
     atomic_flag_clear_explicit(&b->gate, memory_order_release);
 }
 
+static inline void DragonBenchmarkRecordSwapCPU(DragonBenchmark *b, uint64_t entry,
+        uint64_t now, uint64_t generation, uint64_t threadId, uint64_t cpuNs) {
+    DragonBenchmarkRecordSwapPaced(b,entry,now,generation,threadId,cpuNs,0);
+}
 static inline void DragonBenchmarkRecordSwap(DragonBenchmark *b, uint64_t entry,
                                               uint64_t now, uint64_t generation) {
     DragonBenchmarkRecordSwapCPU(b,entry,now,generation,0,UINT64_MAX);

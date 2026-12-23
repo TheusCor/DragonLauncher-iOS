@@ -4,6 +4,8 @@
 #import <dispatch/dispatch.h>
 #include <sys/resource.h>
 #include "DragonBenchmark.h"
+#import "DragonTraceReader.h"
+#include "DragonGuide.h"
 #include <time.h>
 #import "DragonOptimizer.h"
 
@@ -110,7 +112,17 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     if(dropped || observed<rows.count)
         [text appendFormat:@"\nMedição parcial · %lu/%lu janelas com intervalos · %lu perdas",
             (unsigned long)observed,(unsigned long)rows.count,(unsigned long)dropped];
-    if(![rows.firstObject[@"block"] intValue] && seconds>=240 && seconds<=242){
+    if([rows.firstObject[@"phase"] intValue]){
+        NSUInteger count=0,client=0,server=0;
+        for(NSDictionary *row in rows)for(NSArray *point in row[@"probe"]){
+            count++;
+            if([point[1] intValue]>=0)client++;
+            if([point[2] intValue]>=0)server++;
+        }
+        [text appendFormat:@"\nGuia · etapa %d/6",[rows.lastObject[@"phase"] intValue]];
+        if(count)[text appendFormat:@"\nJava · %lu cliente · %lu servidor",(unsigned long)client,(unsigned long)server];
+        else [text appendString:@"\nSem amostras Java · análise nativa"];
+    }else if(![rows.firstObject[@"block"] intValue] && seconds>=240 && seconds<=242){
         BOOL complete=!dropped && !eventLoss && worst<3 && observed==rows.count && cpuSeconds==seconds;
         for(NSDictionary *r in rows)
             if(![r[@"intervals"] isEqual:r[@"split_count"]])complete=NO;
@@ -152,7 +164,8 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
 @property(nonatomic,copy) void (^didFinishSaving)(void);
 @property(nonatomic,copy) NSString *status;
 @property(nonatomic) double remaining,previousCPU;
-@property(nonatomic) BOOL running,recording;
+@property(nonatomic) BOOL running,recording,guided;
+@property(nonatomic,strong) DragonTraceReader *trace;
 @property(nonatomic) NSUInteger generation,segment;
 @property(nonatomic) uint64_t origin;
 @property(nonatomic) int capFPS;
@@ -178,6 +191,8 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     self.buffer=[DragonReportBuffer new];
     self.renderer=nil;
     self.capFPS=0;self.pacedMS=0;
+    self.guided=seconds==360;
+    self.trace=self.guided?[DragonTraceReader new]:nil;
     self.remaining=seconds==241?240:seconds;
     self.policy=seconds==240?@"abba":DragonPolicyName();
     self.origin=clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
@@ -195,7 +210,7 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     dispatch_once(&token,^{writer=dispatch_queue_create("org.theuscor.dragonlauncher.reports",DISPATCH_QUEUE_SERIAL);});
     NSURL *file=self.file;
     NSUInteger generation=self.generation;
-    NSString *revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"DragonBuildRevision"]?:@"P9";
+    NSString *revision=[NSBundle.mainBundle objectForInfoDictionaryKey:@"DragonBuildRevision"]?:@"P10";
     DragonReportBuffer *buffer=self.buffer;
     NSDictionary *payload=@{@"schema":@3,@"profile":self.policy,@"renderer":self.renderer?:@"unknown",@"source":@"device",@"scenario":@"gameplay",
                             @"revision":revision,@"samples":[self.samples copy]};
@@ -224,6 +239,7 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     if(!self.recording)return;
     self.recording=NO;
     DragonCaptureSetActive(false);
+    [self.trace stop];
     self.status=@"Pausado no menu";
     [self save:NO];
 }
@@ -234,11 +250,13 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
     self.segment++;
     self.recording=YES;
     self.status=@"Coletando";
+    [self.trace startAt:self.origin];
     DragonCaptureSetActive(true);
 }
 - (void)finish {
     if(!self.running)return;
     if(self.recording)DragonCaptureSetActive(false);
+    [self.trace stop];
     self.running=self.recording=NO;
     self.status=self.samples.count?@"Salvando…":@"Sem amostras";
     [self save:YES];
@@ -246,6 +264,8 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
 - (void)collect:(double)seconds memory:(NSNumber *)memory {
     if(!self.recording || seconds<1)return;
     DragonBenchmarkSample s=DragonCaptureRead();
+    double windowEnd=(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)-self.origin)/1e6;
+    NSArray *points=[self.trace takeUntil:windowEnd]?:@[];
     double cpu=DragonProcessSeconds();
     id percent=self.previousCPU>=0 && cpu>=self.previousCPU ?
         @((cpu-self.previousCPU)*100./seconds) : (id)NSNull.null;
@@ -257,9 +277,11 @@ static NSString *DragonReportSummary(NSArray<NSDictionary *> *rows) {
             @"duration_ms":@(e.durationNs/1e6),
             @"present_ms":e.split?@(e.presentNs/1e6):(id)NSNull.null,
             @"outside_ms":e.split?@(e.outsideNs/1e6):(id)NSNull.null,
+            @"paced_ms":e.pacedNs==UINT64_MAX?(id)NSNull.null:@(e.pacedNs/1e6),
             @"thread_cpu_ms":e.cpuNs==UINT64_MAX?(id)NSNull.null:@(e.cpuNs/1e6)}];
     }
-    [self.samples addObject:@{@"cap_fps":@(self.capFPS),@"paced_ms":@(self.pacedMS),@"events":[events copy],@"events_dropped":@(s.eventDropped),
+    [self.samples addObject:@{@"phase":@(self.guided?DragonGuidePhase(self.remaining):0),
+        @"window_end_ms":@(windowEnd),@"probe":points,@"cap_fps":@(self.capFPS),@"paced_ms":@(self.pacedMS),@"events":[events copy],@"events_dropped":@(s.eventDropped),
         @"block":@([self.policy isEqualToString:@"abba"]?DragonBlock(self.remaining):0),@"segment":@(self.segment),@"seconds":@(seconds),@"swaps":@(s.swaps),@"intervals":@(s.intervals),
         @"dropped":@(s.dropped),@"p50_ms":@(s.p50_ms),@"p95_ms":@(s.p95_ms),@"p99_ms":@(s.p99_ms),
         @"max_ms":@(s.max_ms),@"over50":@(s.stalls50),@"over100":@(s.stalls100),
