@@ -1,4 +1,42 @@
-# P9 · Estabilidade, controle e cursor
+# P10 · Investigação das travadas
+
+## Uma rodada no iPhone 15
+
+1. Atualize com o IPA Full verificado por cima do app existente, mantendo a conta de assinatura. Abra o Minecraft 1.7.10 com Forge e DBC, Java 8, 10 chunks e a mesma configuração gráfica da P9.
+2. No menu lateral do jogo, segure **A** sobre **Dragon Performance** por meio segundo ou mantenha o dedo na linha, fora do interruptor. Abra **Monitor e consumo**. Use **Economia**, deixe **Limite térmico 45/30** desligado para esta rodada e ative **Sonda Java 8 · próxima partida**.
+3. Salve e saia normalmente do jogo. Inicie o Minecraft pelo launcher de novo. Reabrir só o mundo não reinicia o Java. A opção é consumida uma vez. A indicação **Sonda solicitada nesta partida** confirma o pedido de inicialização. Confira a presença de amostras no JSON.
+4. Entre no mesmo mundo perto de uma área ainda não explorada. Espere estabilizar. Evite carregar o celular ou gravar a tela durante a coleta. Em **Dragon Performance**, escolha **Teste guiado · 6 min**. Feche o menu e siga a contagem na tela. Interrompa se o iOS emitir um alerta térmico.
+5. Após salvar, abra **Dragon Performance → Compartilhar JSON** e envie o arquivo em privado.
+
+| Minuto | O que fazer |
+|---|---|
+| 1 | Fique parado sem mexer na câmera. |
+| 2 | Gire a câmera sem andar. |
+| 3 | Corra por um caminho conhecido. |
+| 4 | Continue em direção a uma área nova. |
+| 5 | Volte pelo mesmo caminho em velocidade parecida. |
+| 6 | Use habilidades DBC ou ações típicas da partida. |
+
+O relógio pausa quando o launcher suspende a coleta. Se não alcançar uma região nova, avise junto com o JSON. O guia registra a instrução exibida, sem ler coordenadas nem confirmar quais chunks são inéditos. Sem a sonda, o relatório nativo ainda funciona.
+
+## Análise privada
+
+```sh
+python3 scripts/dragon_report.py /tmp/atual.json
+python3 scripts/dragon_guided.py /tmp/atual.json
+python3 scripts/dragon_correlate.py /tmp/atual.json
+```
+
+Verifique perdas, temperatura, cobertura das pilhas e quantas pausas de pelo menos 50 ms tiveram amostras. Compare principalmente as etapas 3, 4 e 5. Verifique as proporções de carregamento, geração e reconstrução dentro e fora das pausas no cliente e no servidor integrado. A volta pode ocorrer com o aparelho mais quente. Uma coincidência não comprova a causa.
+
+- O campo `events[].paced_ms` indica a espera medida do limitador dentro de `outside_ms`, incluindo atraso de agendamento. Nulo indica medição indisponível. Não some CPU da thread, apresentação e espera como tempos independentes.
+- O agente Java 8 opcional não reescreve classes. Na coleta guiada tenta amostrar a cerca de 20 Hz, com recuo quando o custo cresce. O arquivo temporário comporta aproximadamente 4 MiB. Guarda números sem nomes das pilhas. O leitor separa segmentos e rejeita desvio de relógio acima de 100 ms.
+- Heap Java difere da memória total do processo. Os contadores de GC são acumulados, podem estar indisponíveis e não localizam pausas individuais. Chamadas LWJGL não medem tempo de GPU. A amostragem pode afetar a cadência e perder trabalho breve ou de outras threads. Ausência de amostras significa atividade desconhecida.
+- Para regressões, execute `bash scripts/dragon_qa.sh` e `bash scripts/dragon_probe.sh`. O CI deve validar a sessão Objective-C no macOS, o agente no JDK 8 e a inclusão do JAR idêntico no IPA antes da entrega.
+
+---
+
+## P9 · Estabilidade, controle e cursor
 
 ## Uma rodada no iPhone 15
 

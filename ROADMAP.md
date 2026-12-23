@@ -377,3 +377,15 @@ Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio t�
 [Actions #117](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763), código 86861d15c1de989f4e703227018093bf4320fac9. Recuperação P8 (#116) em 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c.
 
 Uma rodada consolidada da P9 no iPhone 15. Conferir A curto, segurar A em Dragon Performance, escolher cursor e testar precisão no inventário. Ativar Limite térmico 45/30 para avaliar a opção. Selecionar Estabilidade · 4 min em 1.7.10 com DBC, 10 chunks e repetir percurso conhecido. Conferir X no menu e compartilhar o JSON em privado. Analisar as metas e a temperatura. Comparação com ABBA da P8 é apenas histórica.
+
+## 23/12/2026 — P10 · Actions #120
+
+Teste guiado de seis minutos no toque e Xbox. O painel orienta o jogador a ficar parado, girar a câmera, correr em terreno conhecido, explorar, retornar e usar habilidades. A sonda opcional vale para uma inicialização compatível do jogo em Java 8. A análise alinha amostras do cliente e do servidor integrado aos intervalos de pelo menos 50 ms e separa a espera medida do limitador. Nenhuma alteração no motor, heap, JIT, distância de renderização ou proteção do iOS.
+
+QA Linux, regressão Build 43 R4, agente Java com alvo 8, ASan e UBSan aprovados. LeakSanitizer desligado no ensaio local. Simulação adicional com 360 janelas, 7.200 amostras e 10 intervalos lentos separou exploração e retorno. Também houve validação sem sonda e rejeição de espera incompatível. No Actions passou o laboratório C/Rust e Mesa. Etapa macOS sem IPA verificado. Estado registrado queued / pendente. Sem medição física de desempenho da P10.
+
+[Actions #120](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336), código 7e0feafd04256b615aa83d449d01cdb1ffc19793. Recuperação P9 (#117) em 86861d15c1de989f4e703227018093bf4320fac9.
+
+A #118 parou no teste Objective-C por duas declarações de stamp. O commit bc95e08 usou probeStamp para o relógio da sonda. Também verificou que a análise exibe a espera do limitador sem amostras Java. A #119 teve dois cancelamentos antes do primeiro passo no macOS Intel (158849119467 e 158859658218). A #120 passou a macos-15 Apple Silicon com Zulu 8 para as ferramentas de build. Mesmo Xcode 26.3 e runtimes iOS, sem remover verificações.
+
+Retomar a execução macOS e verificar o pacote antes da entrega. No iPhone 15, coletar uma única sessão guiada de Minecraft 1.7.10 com Forge e DBC, 10 chunks, Economia, limite opcional desligado. Ativar a sonda pela opção de próxima partida e reiniciar o jogo pelo launcher. Analisar em privado a cobertura, temperatura, custo da espera, terreno e atividade Java. Não atribuir causa sem evidência.

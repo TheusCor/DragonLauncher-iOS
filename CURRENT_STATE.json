@@ -67,8 +67,8 @@
   "checkpoint_date": "2026-12-23",
   "repository": "TheusCor/DragonLauncher-iOS",
   "active_branch": "experiment/dragon-performance",
-  "code_sha": "86861d15c1de989f4e703227018093bf4320fac9",
-  "revision": "43 P9",
+  "code_sha": "7e0feafd04256b615aa83d449d01cdb1ffc19793",
+  "revision": "43 P10",
   "app_version": "0.3.0-alpha",
   "bundle_id": "org.theuscor.dragonlauncher",
   "latest_owner_approved": {
@@ -79,6 +79,72 @@
     "run_id": 50667901816
   },
   "ci_snapshots": [
+    {
+      "id": 51415555336,
+      "job_id": 158870532872,
+      "lab_job_id": 158870533858,
+      "sha": "7e0feafd04256b615aa83d449d01cdb1ffc19793",
+      "branch": "experiment/dragon-performance",
+      "status": "queued",
+      "conclusion": null,
+      "observed_date": "2026-12-23",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336",
+      "artifacts": [
+        {
+          "id": 17695439763,
+          "name": "Dragon-Lab-P10",
+          "size": 2024,
+          "digest": "sha256:e0700963cf8eb29aa9bbb5ba27d78846267c27190802d4d5e9fd873340d7b206",
+          "expired": false,
+          "expires": "2027-01-06T19:11:27Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336/artifacts/17695439763"
+        }
+      ]
+    },
+    {
+      "id": 51409352215,
+      "job_id": 158859658218,
+      "lab_job_id": 158859662444,
+      "sha": "bc95e086eb454be2863a8b97c4adf85c777621fc",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed_date": "2026-12-23",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51409352215",
+      "artifacts": [
+        {
+          "id": 17695740420,
+          "name": "Dragon-Lab-P10",
+          "size": 2028,
+          "digest": "sha256:29a67e671ff1e638ee8607a9e697ff10c648b5718084c62e75b9c625b83a91bb",
+          "expired": false,
+          "expires": "2027-01-06T18:40:40Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51409352215/artifacts/17695740420"
+        }
+      ]
+    },
+    {
+      "id": 51406847159,
+      "job_id": 158840415659,
+      "lab_job_id": 158840416544,
+      "sha": "b68e8caf563aa42384371587d0f9e5350ba17ac6",
+      "branch": "experiment/dragon-performance",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed_date": "2026-12-23",
+      "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51406847159",
+      "artifacts": [
+        {
+          "id": 17692333993,
+          "name": "Dragon-Lab-P10",
+          "size": 2025,
+          "digest": "sha256:2ac37c24a7d99185eae20f1ec98d638735bad82713ff9207cafaf2d375afaade",
+          "expired": false,
+          "expires": "2027-01-06T18:29:02Z",
+          "url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51406847159/artifacts/17692333993"
+        }
+      ]
+    },
     {
       "id": 51243857763,
       "job_id": 158286543385,
@@ -1000,10 +1066,10 @@
       "updated_at": "2026-12-14T02:48:38Z"
     }
   ],
-  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas. P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral. P9 (#117) com captura física completa no perfil Economia. Apenas a meta de CPU foi atingida. Predominou estado térmico sério, sem limite de FPS registrado. O perfil difere do ABBA da P8. Sem homologação geral. O proprietário confirmou que deixou a proteção desligada na primeira sessão. Segunda captura P9 com Economia e proteção ativa confirmada, em estado sério desde o início. A cadência e as pausas pioraram nesta sessão. A comparação não isola causalidade. Só a meta de CPU foi atingida. Sem homologação geral.",
+  "device_validation": "O proprietário homologou a fluidez da Home na P1.1 (#113). A P1.2 (#114) gerou um JSON físico válido em 1.7.10 com DBC, 10 chunks, sem carga nem gravação. Referência privada com predominância térmica séria. Não publicar o relatório. P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes. Alpha e referência DLW5 preservadas. P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral. P9 (#117) com captura física completa no perfil Economia. Apenas a meta de CPU foi atingida. Predominou estado térmico sério, sem limite de FPS registrado. O perfil difere do ABBA da P8. Sem homologação geral. O proprietário confirmou que deixou a proteção desligada na primeira sessão. Segunda captura P9 com Economia e proteção ativa confirmada, em estado sério desde o início. A cadência e as pausas pioraram nesta sessão. A comparação não isola causalidade. Só a meta de CPU foi atingida. Sem homologação geral. P10 aguarda validação no aparelho.",
   "authorized_work": "Diagnóstico e correções comprovadas na branch experimental. Nenhuma promoção à Alpha ou alteração especulativa de Java, heap, JIT ou renderização.",
-  "next_action": "Manter o limite opcional desligado por padrão. Investigar as pausas concentradas no final, separar espera do limitador por quadro e trabalho da thread antes de recomendar ajustes.",
-  "rollback_sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
+  "next_action": "Retomar a execução macOS e verificar o pacote antes da entrega. No iPhone 15, coletar uma única sessão guiada de Minecraft 1.7.10 com Forge e DBC, 10 chunks, Economia, limite opcional desligado. Ativar a sonda pela opção de próxima partida e reiniciar o jogo pelo launcher. Analisar em privado a cobertura, temperatura, custo da espera, terreno e atividade Java. Não atribuir causa sem evidência.",
+  "rollback_sha": "86861d15c1de989f4e703227018093bf4320fac9",
   "pending_backlog": [
     "R28 pendente no iPhone. Preservar interface aprovada e decisões anteriores.",
     "Validate R16 on iPhone: no clipped text, explicit column/row focus, favorites migration, DBC grouping, icon fallback, assignment buttons, fine cursor; actual Java slot detection pending.",
@@ -1012,7 +1078,7 @@
     "Conferir posição dos monitores R16 no aparelho e medir o impacto em partida.",
     "Conflitos de teclas e indicador Key Sync (propostos)",
     "Build44 minigames after gamepad approval",
-    "Manter o limite opcional desligado por padrão. Investigar as pausas concentradas no final, separar espera do limitador por quadro e trabalho da thread antes de recomendar ajustes.",
+    "Retomar a execução macOS e verificar o pacote antes da entrega. No iPhone 15, coletar uma única sessão guiada de Minecraft 1.7.10 com Forge e DBC, 10 chunks, Economia, limite opcional desligado. Ativar a sonda pela opção de próxima partida e reiniciar o jogo pelo launcher. Analisar em privado a cobertura, temperatura, custo da espera, terreno e atividade Java. Não atribuir causa sem evidência.",
     "Intro vista na abertura da R13. Conferir áudio, pulo, retorno e enquadramento em sessão consolidada.",
     "Após concluir o gamepad e as demais pendências da etapa atual, avançar com um protótipo separado de cliente nativo em Rust para iOS. Avaliar Pomme, licença, viabilidade no iPhone 15 e compatibilidade antes de integrar. Preservar o caminho Java para Forge, Fabric e DBC. Sem implementação Rust agora ou alteração da ordem já prevista para a Build 44.",
     "Reformulação completa da configuração interna do Gamepad Studio segue pendente. Preservar simplificação do teclado e sensibilidade aprovada. Monitorar estado térmico Sério sem atribuir causa pelo vídeo."
@@ -1032,7 +1098,7 @@
     "original_chat_sha256": "6e48cbf12a1ad682331e2347330b89ed9625f834780320d17e3115f6eb0151a6",
     "original_chat_size": 2637686
   },
-  "last_ci_correction": "Alpha 50369995908 falhou no macOS por redefinição de M_PI no teste gait.c. Proteção #ifndef M_PI no commit 8835c53, mantendo -Werror e todas as verificações.",
+  "last_ci_correction": "A #118 parou no teste Objective-C por duas declarações de stamp. O commit bc95e08 usou probeStamp para o relógio da sonda. Também verificou que a análise exibe a espera do limitador sem amostras Java. A #119 teve dois cancelamentos antes do primeiro passo no macOS Intel (158849119467 e 158859658218). A #120 passou a macos-15 Apple Silicon com Zulu 8 para as ferramentas de build. Mesmo Xcode 26.3 e runtimes iOS, sem remover verificações.",
   "validation_policy": "Agrupar correções relacionadas em branch de trabalho, revisar e executar os testes aplicáveis antes de enviar o lote uma vez para alpha-v0.3-controls. Manter a suíte automática completa no Alpha. Uma sessão física por lote, com retorno único sobre falhas. Antecipar correção crítica se necessário. Não recompilar só para atualizar documentação.",
   "changed_files": [
     "Natives/SurfaceViewController.m",
@@ -1045,23 +1111,21 @@
     "scripts/dragon_qa.sh",
     "tests/dragon_build43_r4_test.py",
     ".github/workflows/dragon-identity.yml",
-    "Natives/SurfaceViewController.h",
     "Natives/DragonOptimizer.h",
-    "Natives/input/DragonNativeGamepad.m",
-    "Natives/input/DragonSelectionDot.h",
-    "Natives/input/ControllerInput.m",
-    "Natives/DragonThermal.h",
-    "Natives/PLLogOutputView.m",
-    "Natives/input/DragonPerfMenu.h",
-    "scripts/dragon_stability.py",
-    "tests/dragon_stability_test.py",
-    "tests/dragon_log_test.py",
-    "tests/dragon_pointer_test.py",
-    "tests/dragon_perf_menu_test.py",
-    "tests/dragon_thermal_test.c",
-    "tests/dragon_thermal_wiring_test.py"
+    "Natives/DragonBenchmark.h",
+    "tests/dragon_benchmark_test.c",
+    "Natives/JavaLauncher.m",
+    "Natives/DragonGuide.h",
+    "Natives/DragonTraceReader.h",
+    "Natives/DragonProbe.h",
+    "java/dragonprobe/DragonProbe.java",
+    "tests/DragonProbeTest.java",
+    "scripts/dragon_probe.sh",
+    "scripts/dragon_guided.py",
+    "tests/dragon_guided_test.py",
+    "tests/dragon_guide_test.py"
   ],
-  "local_tests": "Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio térmico, controle, cursor e regressões do analisador. A leitura de tempos parciais foi corrigida antes do envio. ASan e UBSan com LeakSanitizer desativado localmente. Laboratório C/Rust e Mesa, QA macOS, testes de regressão e IPA Full verificados no Actions. Sem medição de FPS ou autonomia da P9 no iPhone.",
+  "local_tests": "QA Linux, regressão Build 43 R4, agente Java com alvo 8, ASan e UBSan aprovados. LeakSanitizer desligado no ensaio local. Simulação adicional com 360 janelas, 7.200 amostras e 10 intervalos lentos separou exploração e retorno. Também houve validação sem sonda e rejeição de espera incompatível.",
   "execution_protocol": {
     "adopted_date": "2026-12-18",
     "instructions": "AGENTS.md#protocolo-de-execução-econômica--18122026",
@@ -1089,15 +1153,15 @@
   },
   "performance": {
     "branch": "experiment/dragon-performance",
-    "code_sha": "86861d15c1de989f4e703227018093bf4320fac9",
-    "revision": "P9",
-    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51243857763",
-    "ci": "success",
+    "code_sha": "7e0feafd04256b615aa83d449d01cdb1ffc19793",
+    "revision": "P10",
+    "ci_url": "https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/51415555336",
+    "ci": "queued",
     "guide": "docs/DRAGON_PERFORMANCE.md",
     "baseline_branch": "recovery/dlw5-interface",
     "baseline_sha": "e5f7471167e5c49f392770808d3ad1577beb499c",
-    "device_test": "capture_received_not_homologated",
-    "evidence": "Suíte local Linux aprovada, incluindo simulação de 6.000 quadros, relógio térmico, controle, cursor e regressões do analisador. A leitura de tempos parciais foi corrigida antes do envio. ASan e UBSan com LeakSanitizer desativado localmente. Laboratório C/Rust e Mesa, QA macOS, testes de regressão e IPA Full verificados no Actions. Sem medição de FPS ou autonomia da P9 no iPhone.",
+    "device_test": "pending",
+    "evidence": "QA Linux, regressão Build 43 R4, agente Java com alvo 8, ASan e UBSan aprovados. LeakSanitizer desligado no ensaio local. Simulação adicional com 360 janelas, 7.200 amostras e 10 intervalos lentos separou exploração e retorno. Também houve validação sem sonda e rejeição de espera incompatível. No Actions passou o laboratório C/Rust e Mesa. Etapa macOS sem IPA verificado. Estado registrado queued / pendente. Sem medição física de desempenho da P10.",
     "tools": [
       "bash scripts/dragon_qa.sh",
       "python3 scripts/dragon_report.py /tmp/atual.json --baseline /tmp/referencia.json",
@@ -1106,12 +1170,14 @@
       "python3 scripts/dragon_correlate.py /tmp/atual.json",
       "python3 scripts/dragon_engines.py --help",
       "bash scripts/dragon_hybrid.sh",
-      "python3 scripts/dragon_stability.py /tmp/atual.json"
+      "python3 scripts/dragon_stability.py /tmp/atual.json",
+      "python3 scripts/dragon_guided.py /tmp/atual.json",
+      "bash scripts/dragon_probe.sh"
     ],
     "privacy": "Somente coleta voluntária. JSON local fora do Git.",
     "home_issue": "Fluidez homologada na P1.1 pelo proprietário em 20/12/2026.",
     "home_change": "A abertura mantém o crescimento com fade e o relógio sincronizado da P1.1. Removidos o gesto de dois toques para reiniciar o terreno e a chamada do dragão ao tocar no céu vazio. O toque sobre o dragão visível ainda ativa o fogo. A cada 60 s de animação ativa, são 14 s de voo e 46 s de intervalo. A retomada do terreno não reinicia o ciclo de voo.",
-    "report": "P9.1 adiciona limite térmico opcional de 45 ou 30 FPS com recuperação gradual. P9.2 reduz trabalho de log oculto, consultas de thread e gravações parciais sob calor. P9.3 inclui menu Xbox com A curto ou segurado, direcional, B e X. P9.4 amplia o cursor para 16 pt com opções de 12 e 20 pt, pulso e centro preservado. P9.5 inclui Estabilidade de quatro minutos, resumo de metas no app e análise das sequências de pausas e da CPU por faixa de duração.",
+    "report": "Teste guiado de seis minutos no toque e Xbox. O painel orienta o jogador a ficar parado, girar a câmera, correr em terreno conhecido, explorar, retornar e usar habilidades. A sonda opcional vale para uma inicialização compatível do jogo em Java 8. A análise alinha amostras do cliente e do servidor integrado aos intervalos de pelo menos 50 ms e separa a espera medida do limitador. Nenhuma alteração no motor, heap, JIT, distância de renderização ou proteção do iOS.",
     "first_capture": "Primeira captura física de gameplay P1.2 recebida em privado e validada pelo analisador. Todas as janelas contêm intervalos e nenhuma perda foi sinalizada. A cadência ficou abaixo da meta mesmo nas janelas sem pausas longas. Houve também travadas pontuais. O estado térmico sério predominou, sem evidência suficiente para atribuir a causa ao calor, à JVM, aos mods ou à GPU. A versão do jogo, o percurso e a configuração não constam do formato. Os dados do aparelho permanecem fora do repositório.",
     "first_capture_context": {
       "source": "owner",
@@ -1124,10 +1190,10 @@
       "screen_recording": false
     },
     "prior_device_revision": {
-      "revision": "P8",
-      "sha": "11291838b04d84fea50cd5a2dc5ec72efb7b4c2c",
-      "run_id": 50810975335,
-      "validation": "P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral."
+      "revision": "P9",
+      "sha": "86861d15c1de989f4e703227018093bf4320fac9",
+      "run_id": 51243857763,
+      "validation": "O proprietário confirmou que deixou a proteção desligada na primeira sessão. Segunda captura P9 com Economia e proteção ativa confirmada, em estado sério desde o início. A cadência e as pausas pioraram nesta sessão. A comparação não isola causalidade. Só a meta de CPU foi atingida. Sem homologação geral."
     },
     "lab": "C, Rust, análise híbrida, Mesa. Rota Java preservada.",
     "p4_capture": "P4 (#115) com captura física válida em GL4ES e cobertura integral. Pausas longas concentradas fora de br_swap_buffers. Condições térmicas diferentes da P1.2 impedem atribuir ganho ao código. Menu e homologação geral pendentes.",
