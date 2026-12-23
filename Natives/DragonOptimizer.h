@@ -21,6 +21,7 @@ static inline int DragonBlockProfile(int block) {
     return block==2 || block==3 ? DragonEco : DragonStandard;
 }
 #ifdef __OBJC__
+#import "DragonProbe.h"
 static inline BOOL DragonThermalGuardEnabled(void) {
     return [NSUserDefaults.standardUserDefaults boolForKey:@"org.theuscor.dragonlauncher.thermalGuard"];
 }

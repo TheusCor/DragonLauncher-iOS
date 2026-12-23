@@ -14,6 +14,7 @@
 
 #import "ios_uikit_bridge.h"
 #import "JavaLauncher.h"
+#import "DragonProbe.h"
 #import "LauncherPreferences.h"
 #import "MinecraftOptionUtils.h"
 #import "PLLogOutputView.h"
@@ -292,6 +293,10 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
         return 1;
     }
 
+    // One eligible game launch only. Never instrument tools or newer JVMs.
+    NSString * __attribute__((objc_precise_lifetime)) dragonAgent =
+        DragonProbePrepare(isJava8 && [launchTarget isKindOfClass:NSDictionary.class]);
+    if (dragonAgent) margv[++margc] = dragonAgent.UTF8String;
     // Setup Caciocavallo
     margv[++margc] = "-Djava.awt.headless=false";
     margv[++margc] = "-Dcacio.font.fontmanager=sun.awt.X11FontManager";
