@@ -4,6 +4,7 @@
 #import <objc/runtime.h>
 #include <mach/mach.h>
 #import "DragonProfiler.h"
+#import "DragonGuide.h"
 #include <stdint.h>
 #include <stdbool.h>
 extern void DragonSetFrameCap(int cap);
@@ -651,6 +652,7 @@ extern bool isUseStackQueueCall;
 @property(nonatomic) BOOL dragonGuardEnabled;
 @property(nonatomic) DragonHeatPolicy dragonHeat;
 @property(nonatomic,strong) UILabel *dragonPerformanceLabel;
+@property(nonatomic,strong) UILabel *dragonGuideLabel;
 @property(nonatomic) CFTimeInterval dragonPerformanceLastSample;
 @property(nonatomic) uint64_t dragonPerformanceLastSwaps;
 
@@ -786,6 +788,19 @@ extern bool isUseStackQueueCall;
     self.dragonPerformanceLabel.layer.borderColor=[UIColor colorWithWhite:1 alpha:.42].CGColor;
     self.dragonPerformanceLabel.clipsToBounds=YES;
     [self.view insertSubview:self.dragonPerformanceLabel aboveSubview:self.rootView];
+    UILabel *guide=[UILabel new];
+    guide.hidden=YES;
+    guide.userInteractionEnabled=NO;
+    guide.font=[UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightSemibold];
+    guide.textColor=[UIColor colorWithRed:1 green:.91 blue:.79 alpha:1];
+    guide.backgroundColor=[UIColor colorWithRed:.22 green:.055 blue:.09 alpha:.95];
+    guide.textAlignment=NSTextAlignmentCenter;
+    guide.adjustsFontSizeToFitWidth=YES;
+    guide.minimumScaleFactor=.76;
+    guide.layer.cornerRadius=13;
+    guide.clipsToBounds=YES;
+    self.dragonGuideLabel=guide;
+    [self.view insertSubview:guide aboveSubview:self.dragonPerformanceLabel];
 
     
     UIHoverGestureRecognizer *hoverGesture = [[NSClassFromString(@"UIHoverGestureRecognizer") alloc] initWithTarget:self action:@selector(surfaceOnHover:)];
@@ -1357,6 +1372,29 @@ extern bool isUseStackQueueCall;
         capsule.origin.y=CGRectGetMaxY(self.dragonGamepadMonitor.frame)+3;
     }
     self.dragonPerformanceLabel.frame=capsule;
+    CGFloat width=MIN(332,MAX(1,safe.size.width-16));
+    CGRect guide=CGRectMake(CGRectGetMidX(safe)-width*.5,CGRectGetMaxY(capsule)+4,width,28);
+    if(self.dragonMonitorEnabled && CGRectIntersectsRect(guide,self.dragonGamepadMonitor.frame))
+        guide.origin.y=CGRectGetMaxY(self.dragonGamepadMonitor.frame)+4;
+    self.dragonGuideLabel.frame=guide;
+}
+- (void)dragonUpdateGuide {
+    DragonProfiler *session=self.dragonProfiler;
+    if(!session.guided || !session.running || !session.recording || session.remaining<=0){
+        self.dragonGuideLabel.hidden=YES;
+        return;
+    }
+    static NSArray<NSString *> *steps;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        steps=@[@"Fique parado", @"Gire a câmera sem andar",
+                @"Corra por um caminho conhecido", @"Explore terreno novo",
+                @"Volte pelo mesmo caminho", @"Use habilidades DBC ou jogue"];
+    });
+    int phase=DragonGuidePhase(session.remaining);
+    self.dragonGuideLabel.text=[NSString stringWithFormat:@"  %d/6  ·  %@  ·  %d s  ",
+        phase, steps[phase-1], DragonGuideSeconds(session.remaining)];
+    self.dragonGuideLabel.hidden=NO;
 }
 - (BOOL)dragonReportActive { return self.dragonProfiler.running; }
 - (NSString *)dragonReportStatus {
@@ -1414,6 +1452,7 @@ extern bool isUseStackQueueCall;
     [self presentViewController:sheet animated:YES completion:nil];
 }
 - (void)dragonStopPerformance {
+    self.dragonGuideLabel.hidden=YES;
     [self.dragonProfiler pause];
     if(self.dragonPerformanceSampling)DragonPerformanceSetCounting(false);
     self.dragonPerformanceSampling=NO;self.dragonPerformanceLastSample=0;self.dragonPerformanceLabel.hidden=YES;
@@ -1445,6 +1484,7 @@ extern bool isUseStackQueueCall;
         self.dragonPerformanceLastSample=now;DragonPerformanceSetCounting(true);
         DragonTakePacedNs();
         [self.dragonProfiler resume];
+        [self dragonUpdateGuide];
         self.dragonPerformanceLabel.text=@"FPS —    ·    RAM —    ·    —";self.dragonPerformanceLabel.hidden=NO;return;
     }
     CFTimeInterval elapsed=now-self.dragonPerformanceLastSample;if(elapsed<1.0)return;
@@ -1462,6 +1502,8 @@ extern bool isUseStackQueueCall;
         _dragonProfiler.capFPS=_dragonCurrentCap;
         _dragonProfiler.pacedMS=DragonTakePacedNs()/1e6;
         [self.dragonProfiler collect:elapsed memory:memory];
+        // Guide and measurement use the same clock even in Economy mode.
+        if(_dragonProfiler.guided)[self dragonUpdateGuide];
         if(!_dragonProfiler.running || oldBlock!=DragonBlock(_dragonProfiler.remaining))_dragonNextPolicy=_dragonNextHUD=0;
         // Decimate only the UI. Capture remains on a one-second cadence.
         if(_dragonHUDRate==15 && _dragonProfiler.running && (_dragonProfiler.samples.count%2))return;

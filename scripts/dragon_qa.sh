@@ -9,6 +9,8 @@ mkdir -p "$out"
 cc="${CC:-cc}"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror)
 python3 tests/dragon_menu_fit_test.py
+python3 tests/dragon_guide_test.py
+python3 tests/dragon_guided_test.py
 python3 tests/dragon_perf_menu_test.py
 python3 tests/dragon_pointer_test.py
 python3 tests/dragon_log_test.py

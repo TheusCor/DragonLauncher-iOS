@@ -321,6 +321,7 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
         if([self dragonReportActive]){
             [rows addObject:@[@"stop",@"Encerrar e salvar"]];
         }else{
+            [rows addObject:@[@"guided",@"Teste guiado · 6 min"]];
             [rows addObject:@[@"stable",@"Estabilidade · 4 min"]];
             [rows addObject:@[@"compare",@"Comparar monitor · 4 min"]];
             [rows addObject:@[@"short",@"Medir 2 minutos"]];
@@ -343,6 +344,8 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
         NSArray *names=@[@"Adaptativo",@"Economia",@"Padrão P4"];
         for(int i=0;i<3;i++)[rows addObject:@[@"profile",names[i],@(i),@(i==DragonSelectedProfile())]];
         [rows addObject:@[@"thermal",@"Limite térmico 45/30",@0,@(DragonThermalGuardEnabled())]];
+        [rows addObject:@[@"probe",@"Sonda Java 8 · próxima partida",@0,@(DragonProbeEnabled())]];
+        [rows addObject:@[@"info",DragonProbeLaunched()?@"Sonda solicitada nesta partida":@"Sem sonda nesta partida"]];
     }else if(page==4){
         for(int size=12;size<=20;size+=4)
             [rows addObject:@[@"diameter",[NSString stringWithFormat:@"Cursor · %d pt",size],@(size),@(size==DragonPointerDiameter())]];
@@ -372,8 +375,9 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
     else if([action isEqualToString:@"diameter"]){
         DragonSetPointerDiameter([row[2] intValue]);
         [self dragonPerfBack];
-    }else if([action isEqualToString:@"profile"] || [action isEqualToString:@"thermal"]){
-        if([action isEqualToString:@"thermal"])DragonSetThermalGuard(!DragonThermalGuardEnabled());
+    }else if([action isEqualToString:@"profile"] || [action isEqualToString:@"thermal"] || [action isEqualToString:@"probe"]){
+        if([action isEqualToString:@"probe"])DragonSetProbe(!DragonProbeEnabled());
+        else if([action isEqualToString:@"thermal"])DragonSetThermalGuard(!DragonThermalGuardEnabled());
         else [NSUserDefaults.standardUserDefaults setInteger:[row[2] intValue] forKey:@"org.theuscor.dragonlauncher.hudPolicy"];
         [self dragonRefreshPerformanceVisibility];
         [self dragonRefreshPerfPage];
@@ -382,7 +386,7 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
         [self dragonReportDuration:0];
         [self dragonRefreshPerfPage];
     }else if(![action isEqualToString:@"info"]){
-        NSNumber *duration=@{@"stable":@241,@"compare":@240,@"long":@1200,@"short":@120}[action];
+        NSNumber *duration=@{@"guided":@360,@"stable":@241,@"compare":@240,@"long":@1200,@"short":@120}[action];
         if(duration){
             [self dragonReportDuration:duration.unsignedIntegerValue];
             [self dragonSetMenuOpen:NO animated:NO];
@@ -419,6 +423,12 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
         cell.textLabel.minimumScaleFactor=.8;
         cell.textLabel.textColor=UIColor.whiteColor;
         cell.detailTextLabel.text=nil;
+        if([row[0] isEqualToString:@"guided"]){
+            cell.detailTextLabel.text=DragonProbeLaunched()?@"Sonda Java solicitada":@"Sem sonda nesta partida";
+            cell.detailTextLabel.font=[UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+            cell.detailTextLabel.textColor=[UIColor colorWithRed:.93 green:.75 blue:.59 alpha:1];
+            cell.detailTextLabel.adjustsFontSizeToFitWidth=YES;
+        }
         return cell;
     }
     // Visual ordering prioritizes controls, while Runtime menu command IDs stay unchanged.
@@ -459,6 +469,11 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
             [items addObject:[UIAction actionWithTitle:@"Encerrar e salvar" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:0];}]];
         }else{
+            [items addObject:[UIAction actionWithTitle:@"Teste guiado · 6 min" image:nil identifier:nil
+                handler:^(UIAction *a){
+                    [owner dragonReportDuration:360];
+                    [owner dragonSetMenuOpen:NO animated:NO];
+                }]];
             [items addObject:[UIAction actionWithTitle:@"Estabilidade · 4 min" image:nil identifier:nil
                 handler:^(UIAction *a){[owner dragonReportDuration:241];}]];
             [items addObject:[UIAction actionWithTitle:@"Medir 2 minutos" image:nil identifier:nil
@@ -483,6 +498,15 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
             }];
             thermal.state=DragonThermalGuardEnabled()?UIMenuElementStateOn:UIMenuElementStateOff;
             [policies addObject:thermal];
+            UIAction *probe=[UIAction actionWithTitle:@"Sonda Java 8 · próxima partida" image:nil identifier:nil handler:^(UIAction *a){
+                DragonSetProbe(!DragonProbeEnabled());
+            }];
+            probe.state=DragonProbeEnabled()?UIMenuElementStateOn:UIMenuElementStateOff;
+            [policies addObject:probe];
+            UIAction *status=[UIAction actionWithTitle:DragonProbeLaunched()?@"Sonda solicitada nesta partida":@"Sem sonda nesta partida"
+                image:nil identifier:nil handler:^(UIAction *a){}];
+            status.attributes=UIMenuElementAttributesDisabled;
+            [policies addObject:status];
             [items addObject:[UIMenu menuWithTitle:@"Monitor e consumo" children:policies]];
             if([owner dragonReportReady]){
                 [items addObject:[UIAction actionWithTitle:@"Ver resultado" image:[UIImage systemImageNamed:@"chart.bar"] identifier:nil
@@ -499,7 +523,9 @@ static DragonSideMenuSize DragonSideMenuFit(double safeWidth, double safeHeight)
             [sizes addObject:pick];
         }
         [items addObject:[UIMenu menuWithTitle:@"Tamanho do cursor" children:sizes]];
-        return [UIMenu menuWithTitle:[owner dragonReportStatus] children:items];
+        NSString *title=[owner dragonReportActive]?[owner dragonReportStatus]:
+            (DragonProbeLaunched()?@"Sonda Java solicitada":@"Sem sonda nesta partida");
+        return [UIMenu menuWithTitle:title children:items];
     }];
 }
 - (void)dragonPerformanceChanged:(UISwitch *)sender{
