@@ -827,4 +827,8 @@ Suíte local Linux e QA no macOS concluídas. ASan/UBSan locais com LeakSanitize
 
 [Actions #116](https://github.com/TheusCor/DragonLauncher-iOS/actions/runs/50810975335), código 11291838b04d84fea50cd5a2dc5ec72efb7b4c2c. Recuperação P4 (#115) em 0084462d8259fc88dfc64a864f4eac5b90704dd9.
 
-Uma única validação física no iPhone 15. Conferir as oito linhas em paisagem. Minecraft 1.7.10 com DBC e 10 chunks, frio, sem carga nem gravação. Segurar Dragon Performance, selecionar Comparar monitor · 4 min, fechar o menu e repetir o mesmo circuito de um minuto quatro vezes. Compartilhar o JSON em privado. Avaliar cobertura, temperatura e pausas. Meta A de 45 FPS sem teto. Não trocar motor ou promover à Alpha sem evidência e autorização.
+Analisar custo sustentado de CPU e esperas entre apresentações com a captura existente. Priorizar estabilidade em uso aquecido, mantendo 10 chunks e ajustes da JVM. Não selecionar perfil ou motor por este A/B.
+
+## 23/12/2026 — avaliação física
+
+P8 (#116) com captura física completa em GL4ES. Estado térmico moderado no início e sério durante quase toda a sessão. Comparação ABBA inconclusiva. Há pausas em sequência concentradas fora da apresentação. Sem causa isolada ou homologação geral. Analisar custo sustentado de CPU e esperas entre apresentações com a captura existente. Priorizar estabilidade em uso aquecido, mantendo 10 chunks e ajustes da JVM. Não selecionar perfil ou motor por este A/B.
